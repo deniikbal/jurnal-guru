@@ -12,6 +12,7 @@ import {
 } from "@/app/(app)/teachers/actions";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/confirm-dialog";
 import {
   Dialog,
   DialogContent,
@@ -195,22 +196,13 @@ function ResetPasswordDialog({
 export function TeachersManager({ teachers }: { teachers: TeacherItem[] }) {
   const router = useRouter();
   const [resetTarget, setResetTarget] = useState<TeacherItem | null>(null);
-  const [busyId, setBusyId] = useState<string | null>(null);
-  const [, startTransition] = useTransition();
+  const [toggleTarget, setToggleTarget] = useState<TeacherItem | null>(null);
+  const [isToggling, startTransition] = useTransition();
 
-  function handleToggle(teacher: TeacherItem) {
-    if (
-      teacher.isActive &&
-      !window.confirm(
-        `Nonaktifkan akun ${teacher.name}? Guru tidak akan bisa login.`,
-      )
-    ) {
-      return;
-    }
-    setBusyId(teacher.id);
+  function performToggle(teacher: TeacherItem) {
     startTransition(async () => {
       const res = await toggleTeacherActive(teacher.id);
-      setBusyId(null);
+      setToggleTarget(null);
       if (res?.error) {
         toast.error(res.error);
       } else {
@@ -220,6 +212,14 @@ export function TeachersManager({ teachers }: { teachers: TeacherItem[] }) {
         router.refresh();
       }
     });
+  }
+
+  function handleToggle(teacher: TeacherItem) {
+    if (teacher.isActive) {
+      setToggleTarget(teacher);
+    } else {
+      performToggle(teacher);
+    }
   }
 
   return (
@@ -275,10 +275,10 @@ export function TeachersManager({ teachers }: { teachers: TeacherItem[] }) {
                       title={
                         t.isActive ? "Nonaktifkan akun" : "Aktifkan akun"
                       }
-                      disabled={busyId === t.id}
+                      disabled={isToggling}
                       onClick={() => handleToggle(t)}
                     >
-                      {busyId === t.id ? (
+                      {isToggling && toggleTarget?.id === t.id ? (
                         <Loader2 className="size-3.5 animate-spin" />
                       ) : (
                         <Power className="size-3.5" />
@@ -298,6 +298,22 @@ export function TeachersManager({ teachers }: { teachers: TeacherItem[] }) {
           onClose={() => setResetTarget(null)}
         />
       )}
+
+      <ConfirmDialog
+        open={toggleTarget !== null}
+        onOpenChange={(value) => {
+          if (!value) setToggleTarget(null);
+        }}
+        title="Nonaktifkan Akun Guru?"
+        description={
+          toggleTarget
+            ? `Akun ${toggleTarget.name} akan dinonaktifkan dan guru tidak akan bisa login sampai akun diaktifkan kembali.`
+            : ""
+        }
+        confirmLabel="Nonaktifkan"
+        pending={isToggling}
+        onConfirm={() => toggleTarget && performToggle(toggleTarget)}
+      />
     </div>
   );
 }

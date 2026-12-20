@@ -12,6 +12,7 @@ import {
 import { formatDateTimeID } from "@/lib/format";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/confirm-dialog";
 import {
   Dialog,
   DialogContent,
@@ -187,8 +188,8 @@ export function StudentsManager({
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<StudentItem | null>(null);
-  const [busyId, setBusyId] = useState<string | null>(null);
-  const [, startTransition] = useTransition();
+  const [deleteTarget, setDeleteTarget] = useState<StudentItem | null>(null);
+  const [isDeleting, startTransition] = useTransition();
 
   function openAdd() {
     setEditing(null);
@@ -200,12 +201,12 @@ export function StudentsManager({
     setOpen(true);
   }
 
-  function handleDelete(student: StudentItem) {
-    if (!window.confirm(`Hapus student "${student.name}"?`)) return;
-    setBusyId(student.id);
+  function handleConfirmDelete() {
+    if (!deleteTarget) return;
+    const student = deleteTarget;
     startTransition(async () => {
       const res = await deleteStudent(student.id);
-      setBusyId(null);
+      setDeleteTarget(null);
       if (res?.error) {
         toast.error(res.error);
       } else {
@@ -239,7 +240,6 @@ export function StudentsManager({
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead className="w-16">ID</TableHead>
                 <TableHead>Nama</TableHead>
                 <TableHead>Gender</TableHead>
                 <TableHead>NIS</TableHead>
@@ -252,9 +252,6 @@ export function StudentsManager({
             <TableBody>
               {students.map((student) => (
                 <TableRow key={student.id}>
-                  <TableCell className="text-muted-foreground">
-                    {student.id}
-                  </TableCell>
                   <TableCell className="font-medium">{student.name}</TableCell>
                   <TableCell>
                     <Badge variant="secondary">
@@ -288,14 +285,9 @@ export function StudentsManager({
                       size="icon-xs"
                       aria-label="Hapus student"
                       title="Hapus"
-                      disabled={busyId === student.id}
-                      onClick={() => handleDelete(student)}
+                      onClick={() => setDeleteTarget(student)}
                     >
-                      {busyId === student.id ? (
-                        <Loader2 className="size-3.5 animate-spin" />
-                      ) : (
-                        <Trash2 className="size-3.5" />
-                      )}
+                      <Trash2 className="size-3.5" />
                     </Button>
                   </TableCell>
                 </TableRow>
@@ -304,6 +296,21 @@ export function StudentsManager({
           </Table>
         </div>
       )}
+
+      <ConfirmDialog
+        open={deleteTarget !== null}
+        onOpenChange={(value) => {
+          if (!value) setDeleteTarget(null);
+        }}
+        title="Hapus Student?"
+        description={
+          deleteTarget
+            ? `Data student "${deleteTarget.name}" (NIS ${deleteTarget.nis}) akan dihapus permanen dan tidak dapat dikembalikan.`
+            : ""
+        }
+        pending={isDeleting}
+        onConfirm={handleConfirmDelete}
+      />
 
       <StudentDialog
         editing={editing}

@@ -21,6 +21,8 @@ CSS v4**, **Drizzle ORM**, dan **Neon PostgreSQL**.
   `activities.id`, `activities.teacher_id`, `classes.id`, `students.id`,
   `students.classroom_id`, `subjects.id`
 - Sidebar di desktop (≥768px), header + nav horizontal di mobile
+- Tabel tidak menampilkan kolom ID; konfirmasi hapus/nonaktifkan memakai
+  AlertDialog shadcn (`src/components/confirm-dialog.tsx`), bukan `confirm()`
 - Halaman admin dilindungi di server (bukan hanya menu yang disembunyikan)
 
 ## Konfigurasi

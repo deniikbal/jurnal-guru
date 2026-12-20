@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Loader2, Pencil, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/confirm-dialog";
 import {
   Dialog,
   DialogContent,
@@ -56,8 +57,10 @@ export function SimpleListManager({
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<SimpleListItem | null>(null);
-  const [busyId, setBusyId] = useState<string | null>(null);
-  const [, startTransition] = useTransition();
+  const [deleteTarget, setDeleteTarget] = useState<SimpleListItem | null>(
+    null,
+  );
+  const [isDeleting, startDelete] = useTransition();
   const [state, formAction, pending] = useActionState(saveAction, null);
 
   useEffect(() => {
@@ -86,14 +89,12 @@ export function SimpleListManager({
     setOpen(true);
   }
 
-  function handleDelete(item: SimpleListItem) {
-    if (!window.confirm(`Hapus ${itemLabel.toLowerCase()} "${item.value}"?`)) {
-      return;
-    }
-    setBusyId(item.id);
-    startTransition(async () => {
+  function handleConfirmDelete() {
+    if (!deleteTarget) return;
+    const item = deleteTarget;
+    startDelete(async () => {
       const res = await deleteAction(item.id);
-      setBusyId(null);
+      setDeleteTarget(null);
       if (res?.error) {
         toast.error(res.error);
       } else {
@@ -180,7 +181,6 @@ export function SimpleListManager({
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead className="w-16">ID</TableHead>
                 <TableHead>{columnLabel}</TableHead>
                 <TableHead className="text-right">Aksi</TableHead>
               </TableRow>
@@ -188,9 +188,6 @@ export function SimpleListManager({
             <TableBody>
               {items.map((item) => (
                 <TableRow key={item.id}>
-                  <TableCell className="text-muted-foreground">
-                    {item.id}
-                  </TableCell>
                   <TableCell className="font-medium">{item.value}</TableCell>
                   <TableCell className="whitespace-nowrap text-right">
                     <Button
@@ -207,14 +204,9 @@ export function SimpleListManager({
                       size="icon-xs"
                       aria-label={`Hapus ${itemLabel.toLowerCase()}`}
                       title="Hapus"
-                      disabled={busyId === item.id}
-                      onClick={() => handleDelete(item)}
+                      onClick={() => setDeleteTarget(item)}
                     >
-                      {busyId === item.id ? (
-                        <Loader2 className="size-3.5 animate-spin" />
-                      ) : (
-                        <Trash2 className="size-3.5" />
-                      )}
+                      <Trash2 className="size-3.5" />
                     </Button>
                   </TableCell>
                 </TableRow>
@@ -223,6 +215,21 @@ export function SimpleListManager({
           </Table>
         </div>
       )}
+
+      <ConfirmDialog
+        open={deleteTarget !== null}
+        onOpenChange={(value) => {
+          if (!value) setDeleteTarget(null);
+        }}
+        title={`Hapus ${itemLabel}?`}
+        description={
+          deleteTarget
+            ? `${itemLabel} "${deleteTarget.value}" akan dihapus permanen dan tidak dapat dikembalikan.`
+            : ""
+        }
+        pending={isDeleting}
+        onConfirm={handleConfirmDelete}
+      />
     </div>
   );
 }
