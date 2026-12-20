@@ -31,6 +31,12 @@ CSS v4**, **Drizzle ORM**, dan **Neon PostgreSQL**.
   `gender`, `nis`, `classroom_id`, `created_at`, `updated_at`), Mapel (`id`,
   `mapel`) — CRUD. Siswa terhubung ke kelas lewat `classroom_id` (FK ke
   `classes.id`, `ON DELETE SET NULL`). Menu Siswa ada di rute `/students`.
+  Halaman `/classes` punya tombol **Import Excel** (`ClassImportDialog`):
+  unggah file `.xlsx`/`.xls` berisi satu kolom nama kelas (baris judul seperti
+  "Nama Kelas" dilewati, kelas yang sudah ada dan duplikat dalam file
+  dilewati, baris tidak valid dilaporkan) lewat server action `importClasses`
+  (library `xlsx`, validasi `classSchema`, insert batch, maks 2 MB); tersedia
+  juga tautan unduh template di `/api/classes/import-template` (admin).
 - **Jadwal Pembelajaran**: `hari` (Senin–Minggu), `jam_ke` (1–10),
   `jam_mulai`–`jam_selesai`, `mapel_id` (relasi `subjects`), `classroom_id`
   (relasi `classes`), `teacher_id` (relasi `users`, opsional). Bentrok kelas

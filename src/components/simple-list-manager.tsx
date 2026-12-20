@@ -47,6 +47,7 @@ export function SimpleListManager({
   addLabel,
   saveAction,
   deleteAction,
+  extraActions,
 }: {
   items: SimpleListItem[];
   itemLabel: string;
@@ -60,6 +61,7 @@ export function SimpleListManager({
     formData: FormData,
   ) => Promise<ListActionState>;
   deleteAction: (id: string) => Promise<{ ok?: boolean; error?: string }>;
+  extraActions?: React.ReactNode;
 }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -113,10 +115,12 @@ export function SimpleListManager({
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-xs text-muted-foreground">
           Total {items.length} {itemLabel.toLowerCase()}
         </p>
+        <div className="flex flex-wrap items-center gap-2">
+        {extraActions}
         <Dialog
           open={open}
           onOpenChange={(value) => {
@@ -174,6 +178,7 @@ export function SimpleListManager({
             </form>
           </DialogContent>
         </Dialog>
+        </div>
       </div>
 
       
