@@ -99,6 +99,52 @@
   body {
     @apply bg-background font-sans text-foreground text-sm;
   }
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  [role="combobox"]:not(:disabled),
+  [role="tab"]:not([aria-disabled="true"]),
+  summary {
+    cursor: pointer;
+  }
+  button:disabled,
+  [aria-disabled="true"] {
+    cursor: not-allowed;
+  }
+  @media (pointer: coarse) {
+    [data-slot="sidebar-menu-button"],
+    [data-slot="sidebar-menu-sub-button"],
+    [data-sidebar="menu-button"],
+    [data-sidebar="menu-sub-button"] {
+      min-height: 2.75rem;
+    }
+  }
+}
+
+/* Ring fokus antislop R-32: petrol penuh (9.16:1 di atas putih), bukan /50. */
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+summary:focus-visible,
+[role="button"]:focus-visible,
+[role="combobox"]:focus-visible,
+[role="tab"]:focus-visible,
+[role="switch"]:focus-visible {
+  --tw-ring-color: var(--ring);
+  outline-color: var(--ring);
+}
+
+/* Rail hanya untuk pointer presisi; di layar sentuh area 16px tidak memadai. */
+@media (pointer: coarse) {
+  [data-slot="sidebar-rail"] {
+    display: none;
+  }
+  [data-slot="breadcrumb-link"] {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+  }
 }
 
 /* Radix Select merender <select aria-hidden> sebagai anak terakhir. Di wadah

@@ -73,7 +73,8 @@ CSS v4**, **Drizzle ORM**, dan **Neon PostgreSQL**.
   melihat semua; guru hanya jadwal yang ditugaskan ke dia. Rekap
   `/journals` menampilkan materi, status penilaian, jumlah siswa dinilai,
   dan rata-rata.
-- **Desain (DESIGN.md e-Rapor)**: token warna di `src/app/globals.css` (light
+- **Desain (DESIGN.md e-Rapor)**: dokumen arah desain ada di root repo
+  (`DESIGN.md`, termasuk `Dial: ENERGY 1 / RHYTHM 2 / MOTION 1`). Token warna di `src/app/globals.css` (light
   saja, tanpa dark mode): petrol `hsl(190 72% 21%)` sebagai primary, netral
   hangat `hsl(30 12% 12%)` foreground, muted `hsl(40 24% 95%)`, aksen kunyit
   `hsl(36 85% 92%)` hanya untuk keadaan aktif sidebar, `--destructive

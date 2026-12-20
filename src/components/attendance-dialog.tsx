@@ -183,10 +183,10 @@ export function AttendanceDialog({
         <AlertDialogHeader>
           <AlertDialogTitle>
             {meta
-              ? `Isi Kehadiran — ${meta.mapel} · ${meta.classroom}`
+              ? `Isi Kehadiran: ${meta.mapel} · ${meta.classroom}`
               : "Isi Kehadiran"}
           </AlertDialogTitle>
-          <AlertDialogDescription className="px-0 py-0 text-table-header-foreground/80">
+          <AlertDialogDescription className="px-0 py-0 text-table-header-foreground">
             {meta
               ? `${formatDateID(date)} · ${meta.hari} jam ke-${meta.jamKe} (${meta.jamMulai}–${meta.jamSelesai})${meta.teacherName ? ` · ${meta.teacherName}` : ""}`
               : "Memuat data sesi..."}

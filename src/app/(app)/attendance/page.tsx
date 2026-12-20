@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { Metadata } from "next";
 import {
   and,
   asc,
@@ -42,9 +43,12 @@ import {
   Empty,
   EmptyDescription,
   EmptyHeader,
-  EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
+
+export const metadata: Metadata = {
+  title: "Kehadiran",
+};
 
 type SearchParams = {
   from?: string;
@@ -84,6 +88,7 @@ export default async function AttendancePage({
         jamKe: schedules.jamKe,
         jamMulai: schedules.jamMulai,
         jamSelesai: schedules.jamSelesai,
+        classroomId: schedules.classroomId,
         mapel: subjects.mapel,
         classroom: classes.classroom,
         teacherName: users.name,
@@ -122,7 +127,11 @@ export default async function AttendancePage({
       a.jamKe - b.jamKe ||
       a.classroom.localeCompare(b.classroom),
   );
-  const todaySessions = scheduleOptions.filter((s) => s.hari === todayName);
+  const todaySessions = scheduleOptions.filter(
+    (s) =>
+      s.hari === todayName &&
+      (!filterClass || s.classroomId === filterClass),
+  );
   const filledBySchedule = new Map(
     filledRows.map((row) => [row.scheduleId, Number(row.total)]),
   );
@@ -216,6 +225,15 @@ export default async function AttendancePage({
         </p>
       </div>
 
+      <AttendanceFilters
+        classes={classRows}
+        selectedClassroomId={filterClass ?? null}
+        from={from}
+        to={to}
+        defaultFrom={defaultFrom}
+        defaultTo={defaultTo}
+      />
+
       {scheduleOptions.length === 0 ? (
         <div className="rounded-md border border-foreground/30 bg-card p-6 text-xs text-muted-foreground">
           Belum ada jadwal.{" "}
@@ -245,8 +263,9 @@ export default async function AttendancePage({
 
           {todaySessions.length === 0 ? (
             <div className="rounded-md border border-foreground/30 bg-card p-4 text-xs text-muted-foreground">
-              Tidak ada jadwal mengajar hari ini. Kehadiran bisa diisi lewat
-              rekap sesi di bawah.
+              {filterClass
+                ? "Tidak ada jadwal hari ini untuk kelas yang dipilih."
+                : "Tidak ada jadwal mengajar hari ini. Kehadiran bisa diisi lewat rekap sesi di bawah."}
             </div>
           ) : (
             <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
@@ -304,18 +323,12 @@ export default async function AttendancePage({
         </section>
       )}
 
-      <AttendanceFilters
-        classes={classRows}
-        selectedClassroomId={filterClass ?? null}
-        from={from}
-        to={to}
-        defaultFrom={defaultFrom}
-        defaultTo={defaultTo}
-      />
-
-      <div className="grid grid-cols-2 gap-4 sm:grid-cols-5">
-        {stats.map((stat) => (
-          <Card key={stat.label}>
+      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
+        {stats.map((stat, index) => (
+          <Card
+            key={stat.label}
+            className={index === 4 ? "col-span-2 sm:col-span-1" : undefined}
+          >
             <CardHeader className="pb-2">
               <CardDescription>{stat.label}</CardDescription>
               <CardTitle className="text-2xl tabular-nums">
@@ -339,9 +352,6 @@ export default async function AttendancePage({
           <div className="rounded-md border border-foreground/30 bg-card">
             <Empty className="rounded-md border-0 py-8">
               <EmptyHeader>
-                <EmptyMedia variant="icon">
-                  <ClipboardCheck aria-hidden="true" />
-                </EmptyMedia>
                 <EmptyTitle>Belum ada data kehadiran</EmptyTitle>
                 <EmptyDescription>
                   Isi kehadiran dari kartu jadwal hari ini di atas, atau ubah

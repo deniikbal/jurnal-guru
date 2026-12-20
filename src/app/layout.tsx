@@ -23,7 +23,10 @@ const googleSans = localFont({
 });
 
 export const metadata: Metadata = {
-  title: "Jurnal Guru",
+  title: {
+    default: "Jurnal Guru",
+    template: "%s · Jurnal Guru",
+  },
   description: "Aplikasi pencatatan kegiatan mengajar guru",
 };
 
