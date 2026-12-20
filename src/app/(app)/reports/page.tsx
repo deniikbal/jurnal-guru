@@ -255,7 +255,7 @@ summaries.map((s) => (
 
       <div className="space-y-3">
         <h2 className="text-sm font-semibold">Detail kegiatan</h2>
-        <ActivitiesTable rows={rows} showTeacher allowActions={false} />
+        <ActivitiesTable rows={rows} showTeacher />
       </div>
     </div>
   );

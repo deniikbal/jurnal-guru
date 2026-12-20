@@ -1,7 +1,8 @@
 # Jurnal Guru
 
-Aplikasi pencatatan kegiatan mengajar guru: login guru, catat kegiatan harian,
-dashboard admin, laporan per periode (termasuk export CSV).
+Aplikasi pencatatan kegiatan mengajar guru: login guru, jadwal pembelajaran,
+kehadiran siswa, jurnal harian + penilaian siswa dengan bobot per mapel,
+master data, dashboard, dan laporan.
 
 Dibangun dengan **Next.js 15 (App Router, TypeScript)**, **shadcn/ui + Tailwind
 CSS v4**, **Drizzle ORM**, dan **Neon PostgreSQL**.
@@ -9,8 +10,12 @@ CSS v4**, **Drizzle ORM**, dan **Neon PostgreSQL**.
 ## Fitur
 
 - Login berbasis email + password (session HttpOnly cookie, JWT HS256, bcrypt)
-- **Guru**: mencatat, mengedit, menghapus kegiatannya sendiri (tanggal, jam,
-  mata pelajaran, kelas, catatan opsional), filter riwayat
+- **Menu Kegiatan lama dihapus**: route `/activities`, halaman, form, dan
+  komponen aksinya sudah dihapus (404). Dashboard kini memakai ringkasan
+  **Jurnal Harian** (jurnal bulan ini, total jurnal, jurnal dengan penilaian,
+  dan tabel jurnal terbaru). Menu **Laporan** (`/reports`) dan export CSV
+  masih membaca tabel lama `activities` (data kegiatan lama) sampai
+  dimigrasikan ke jurnal.
 - **Admin**: dashboard semua guru, kelola akun guru (tambah, reset password,
   aktif/nonaktif), laporan per periode + rekap per guru + export CSV
 - **Master Data (admin)**: Kelas (`id`, `classroom`), Siswa (`id`, `name`,

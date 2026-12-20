@@ -6,7 +6,6 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   BarChart3,
-  BookOpen,
   CalendarDays,
   ChevronRight,
   ChevronsUpDown,
@@ -211,7 +210,6 @@ export function AppShell({
 
   const mainItems: NavItem[] = [
     { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
-    { href: "/activities", label: "Kegiatan", icon: BookOpen },
     { href: "/schedules", label: "Jadwal", icon: CalendarDays },
     { href: "/attendance", label: "Kehadiran", icon: ClipboardCheck },
     { href: "/journals", label: "Jurnal Harian", icon: NotebookPen },

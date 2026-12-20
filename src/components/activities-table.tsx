@@ -1,8 +1,7 @@
-import { BookOpen, Pencil } from "lucide-react";
+import { BookOpen } from "lucide-react";
 import type { ActivityRow } from "@/lib/queries";
 import { formatDateID, formatTime } from "@/lib/format";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import {
   Empty,
   EmptyDescription,
@@ -18,20 +17,15 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { ActivityFormDialog } from "@/components/activity-form";
-import { DeleteActivityButton } from "@/components/delete-activity-button";
 
 export function ActivitiesTable({
   rows,
   showTeacher = false,
-  allowActions = true,
 }: {
   rows: ActivityRow[];
   showTeacher?: boolean;
-  allowActions?: boolean;
 }) {
-  const columnCount =
-    5 + (showTeacher ? 1 : 0) + (allowActions ? 1 : 0);
+  const columnCount = 5 + (showTeacher ? 1 : 0);
 
   return (
     <div className="overflow-x-auto max-h-[70vh] overflow-y-auto rounded-md border border-foreground/30 bg-card">
@@ -44,7 +38,6 @@ export function ActivitiesTable({
             <TableHead>Mata Pelajaran</TableHead>
             <TableHead>Kelas</TableHead>
             <TableHead>Catatan</TableHead>
-            {allowActions && <TableHead className="text-right">Aksi</TableHead>}
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -61,7 +54,7 @@ export function ActivitiesTable({
                     </EmptyMedia>
                     <EmptyTitle>Belum ada kegiatan</EmptyTitle>
                     <EmptyDescription>
-                      Klik &ldquo;Catat Kegiatan&rdquo; untuk menambahkan data.
+                      Belum ada data kegiatan pada periode ini.
                     </EmptyDescription>
                   </EmptyHeader>
                 </Empty>
@@ -87,24 +80,6 @@ export function ActivitiesTable({
                 >
                   {row.notes || "-"}
                 </TableCell>
-                {allowActions && (
-                  <TableCell className="whitespace-nowrap text-right">
-                    <ActivityFormDialog
-                      activity={row}
-                      trigger={
-                        <Button
-                          variant="ghost"
-                          size="icon-xs"
-                          aria-label="Edit kegiatan"
-                          title="Edit kegiatan"
-                        >
-                          <Pencil className="size-4" aria-hidden="true" />
-                        </Button>
-                      }
-                    />
-                    <DeleteActivityButton id={row.id} />
-                  </TableCell>
-                )}
               </TableRow>
             ))
           )}

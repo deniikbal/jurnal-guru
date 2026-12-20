@@ -44,7 +44,6 @@ export async function saveSubject(
   }
 
   revalidatePath("/subjects");
-  revalidatePath("/activities");
   revalidatePath("/schedules");
   revalidatePath("/dashboard");
   return { ok: true };
@@ -60,7 +59,6 @@ export async function deleteSubject(
     return { error: "Gagal menghapus mata pelajaran." };
   }
   revalidatePath("/subjects");
-  revalidatePath("/activities");
   revalidatePath("/schedules");
   revalidatePath("/dashboard");
   return { ok: true };
