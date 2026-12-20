@@ -14,8 +14,7 @@ import {
   users,
 } from "@/lib/db/schema";
 import { formatDateID, formatTime, todayISO } from "@/lib/format";
-import { ATTENDANCE_STATUSES } from "@/lib/validations";
-import { saveAttendance } from "@/app/(app)/attendance/actions";
+import { AttendanceForm } from "@/components/attendance-form";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import {
@@ -25,22 +24,6 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
-import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 
 type SearchParams = {
   scheduleId?: string;
@@ -101,9 +84,11 @@ export default async function AttendanceRecordPage({
       ),
   ]);
 
-  const existingByStudent = new Map(
-    existingRows.map((row) => [row.studentId, row]),
-  );
+  const existing: Record<string, { status: string; notes: string | null }> =
+    {};
+  for (const row of existingRows) {
+    existing[row.studentId] = { status: row.status, notes: row.notes };
+  }
 
   return (
     <div className="space-y-5">
@@ -145,69 +130,12 @@ export default async function AttendanceRecordPage({
           </CardContent>
         </Card>
       ) : (
-        <form action={saveAttendance} className="space-y-4">
-          <input type="hidden" name="scheduleId" value={schedule.id} />
-          <input type="hidden" name="date" value={date} />
-
-          <div className="overflow-x-auto max-h-[70vh] overflow-y-auto rounded-md border border-foreground/30 bg-card">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Nama</TableHead>
-                  <TableHead>NIS</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Catatan</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {studentRows.map((student) => {
-                  const existing = existingByStudent.get(student.id);
-                  return (
-                    <TableRow key={student.id}>
-                      <TableCell className="font-medium">
-                        {student.name}
-                      </TableCell>
-                      <TableCell>{student.nis}</TableCell>
-                      <TableCell>
-                        <Select
-                          name={`status_${student.id}`}
-                          defaultValue={existing?.status ?? "Hadir"}
-                        >
-                          <SelectTrigger className="w-[130px]">
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {ATTENDANCE_STATUSES.map((status) => (
-                              <SelectItem key={status} value={status}>
-                                {status}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                      </TableCell>
-                      <TableCell>
-                        <Input
-                          name={`notes_${student.id}`}
-                          defaultValue={existing?.notes ?? ""}
-                          placeholder="Opsional"
-                          maxLength={300}
-                          className="w-full min-w-[200px]"
-                        />
-                      </TableCell>
-                    </TableRow>
-                  );
-                })}
-              </TableBody>
-            </Table>
-          </div>
-
-          <div className="flex items-center justify-end gap-2">
-            <Button asChild variant="outline">
-              <Link href="/attendance">Batal</Link>
-            </Button>
-            <Button type="submit">Simpan Kehadiran</Button>
-          </div>
-        </form>
+        <AttendanceForm
+          scheduleId={schedule.id}
+          date={date}
+          students={studentRows}
+          existing={existing}
+        />
       )}
     </div>
   );

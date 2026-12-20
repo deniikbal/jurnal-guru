@@ -1,5 +1,14 @@
 import Link from "next/link";
-import { and, asc, desc, eq, gte, lte } from "drizzle-orm";
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  gte,
+  lte,
+  sql,
+} from "drizzle-orm";
 import { ClipboardCheck } from "lucide-react";
 import { isUuid } from "@/lib/ids";
 import { requireSession } from "@/lib/auth";
@@ -8,8 +17,8 @@ import {
   attendances,
   classes,
   schedules,
-  students,
   subjects,
+  users,
 } from "@/lib/db/schema";
 import {
   formatDateID,
@@ -18,6 +27,7 @@ import {
   todayISO,
 } from "@/lib/format";
 import { DAYS } from "@/lib/validations";
+import { AttendanceFilters } from "@/components/attendance-filters";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -27,41 +37,19 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty";
 
 type SearchParams = {
   from?: string;
   to?: string;
   classroomId?: string;
 };
-
-function statusVariant(status: string) {
-  switch (status) {
-    case "Hadir":
-      return "secondary" as const;
-    case "Alpa":
-      return "destructive" as const;
-    default:
-      return "outline" as const;
-  }
-}
 
 export default async function AttendancePage({
   searchParams,
@@ -72,30 +60,58 @@ export default async function AttendancePage({
   const isAdmin = session.role === "admin";
   const sp = await searchParams;
   const today = todayISO();
-  const from = sp.from || monthStartISO(today);
-  const to = sp.to || today;
-  const filterClass = isAdmin && isUuid(sp.classroomId) ? sp.classroomId : undefined;
+  const defaultFrom = monthStartISO(today);
+  const defaultTo = today;
+  const from = sp.from || defaultFrom;
+  const to = sp.to || defaultTo;
+  const filterClass =
+    isAdmin && isUuid(sp.classroomId) ? sp.classroomId : undefined;
 
-  const scheduleQuery = db
-    .select({
-      id: schedules.id,
-      hari: schedules.hari,
-      jamKe: schedules.jamKe,
-      jamMulai: schedules.jamMulai,
-      jamSelesai: schedules.jamSelesai,
-      mapel: subjects.mapel,
-      classroom: classes.classroom,
-    })
-    .from(schedules)
-    .innerJoin(subjects, eq(schedules.mapelId, subjects.id))
-    .innerJoin(classes, eq(schedules.classroomId, classes.id))
-    .where(isAdmin ? undefined : eq(schedules.teacherId, session.userId));
+  const todayNameRaw = new Intl.DateTimeFormat("id-ID", {
+    weekday: "long",
+    timeZone: "Asia/Jakarta",
+  }).format(new Date());
+  const todayName = (DAYS as readonly string[]).includes(todayNameRaw)
+    ? todayNameRaw
+    : "Senin";
 
-  const [scheduleRows, classRows] = await Promise.all([
-    scheduleQuery,
+  const [scheduleRows, classRows, filledRows] = await Promise.all([
+    db
+      .select({
+        id: schedules.id,
+        hari: schedules.hari,
+        jamKe: schedules.jamKe,
+        jamMulai: schedules.jamMulai,
+        jamSelesai: schedules.jamSelesai,
+        mapel: subjects.mapel,
+        classroom: classes.classroom,
+        teacherName: users.name,
+      })
+      .from(schedules)
+      .innerJoin(subjects, eq(schedules.mapelId, subjects.id))
+      .innerJoin(classes, eq(schedules.classroomId, classes.id))
+      .leftJoin(users, eq(schedules.teacherId, users.id))
+      .where(isAdmin ? undefined : eq(schedules.teacherId, session.userId)),
     isAdmin
-      ? db.select().from(classes).orderBy(asc(classes.classroom))
+      ? db
+          .select({ id: classes.id, label: classes.classroom })
+          .from(classes)
+          .orderBy(asc(classes.classroom))
       : Promise.resolve([]),
+    db
+      .select({
+        scheduleId: attendances.scheduleId,
+        total: count(),
+      })
+      .from(attendances)
+      .innerJoin(schedules, eq(attendances.scheduleId, schedules.id))
+      .where(
+        and(
+          eq(attendances.date, today),
+          isAdmin ? undefined : eq(schedules.teacherId, session.userId),
+        ),
+      )
+      .groupBy(attendances.scheduleId),
   ]);
 
   const dayIndex = (day: string) => (DAYS as readonly string[]).indexOf(day);
@@ -105,6 +121,10 @@ export default async function AttendancePage({
       a.jamKe - b.jamKe ||
       a.classroom.localeCompare(b.classroom),
   );
+  const todaySessions = scheduleOptions.filter((s) => s.hari === todayName);
+  const filledBySchedule = new Map(
+    filledRows.map((row) => [row.scheduleId, Number(row.total)]),
+  );
 
   const conds = [];
   if (!isAdmin) conds.push(eq(schedules.teacherId, session.userId));
@@ -112,40 +132,69 @@ export default async function AttendancePage({
   if (to) conds.push(lte(attendances.date, to));
   if (filterClass) conds.push(eq(schedules.classroomId, filterClass));
 
-  const rows = await db
+  const sessionRowsRaw = await db
     .select({
-      id: attendances.id,
+      scheduleId: attendances.scheduleId,
       date: attendances.date,
-      status: attendances.status,
-      notes: attendances.notes,
       hari: schedules.hari,
       jamKe: schedules.jamKe,
       jamMulai: schedules.jamMulai,
       jamSelesai: schedules.jamSelesai,
       mapel: subjects.mapel,
       classroom: classes.classroom,
-      studentName: students.name,
-      nis: students.nis,
+      teacherName: users.name,
+      total: count(),
+      hadir: sql<string>`count(*) filter (where ${attendances.status} = 'Hadir')`,
+      sakit: sql<string>`count(*) filter (where ${attendances.status} = 'Sakit')`,
+      izin: sql<string>`count(*) filter (where ${attendances.status} = 'Izin')`,
+      alpa: sql<string>`count(*) filter (where ${attendances.status} = 'Alpa')`,
     })
     .from(attendances)
     .innerJoin(schedules, eq(attendances.scheduleId, schedules.id))
     .innerJoin(subjects, eq(schedules.mapelId, subjects.id))
     .innerJoin(classes, eq(schedules.classroomId, classes.id))
-    .innerJoin(students, eq(attendances.studentId, students.id))
+    .leftJoin(users, eq(schedules.teacherId, users.id))
     .where(conds.length ? and(...conds) : undefined)
-    .orderBy(
-      desc(attendances.date),
-      asc(schedules.jamKe),
-      asc(students.name),
-    );
+    .groupBy(
+      attendances.scheduleId,
+      attendances.date,
+      schedules.hari,
+      schedules.jamKe,
+      schedules.jamMulai,
+      schedules.jamSelesai,
+      subjects.mapel,
+      classes.classroom,
+      users.name,
+    )
+    .orderBy(desc(attendances.date), asc(schedules.jamKe), asc(classes.classroom));
 
-  const summary = {
-    total: rows.length,
-    Hadir: rows.filter((r) => r.status === "Hadir").length,
-    Sakit: rows.filter((r) => r.status === "Sakit").length,
-    Izin: rows.filter((r) => r.status === "Izin").length,
-    Alpa: rows.filter((r) => r.status === "Alpa").length,
-  };
+  const sessions = sessionRowsRaw.map((row) => ({
+    scheduleId: row.scheduleId,
+    date: row.date,
+    hari: row.hari,
+    jamKe: row.jamKe,
+    jamMulai: row.jamMulai.slice(0, 5),
+    jamSelesai: row.jamSelesai.slice(0, 5),
+    mapel: row.mapel,
+    classroom: row.classroom,
+    teacherName: row.teacherName,
+    total: Number(row.total),
+    hadir: Number(row.hadir),
+    sakit: Number(row.sakit),
+    izin: Number(row.izin),
+    alpa: Number(row.alpa),
+  }));
+
+  const summary = sessions.reduce(
+    (acc, s) => ({
+      total: acc.total + s.total,
+      Hadir: acc.Hadir + s.hadir,
+      Sakit: acc.Sakit + s.sakit,
+      Izin: acc.Izin + s.izin,
+      Alpa: acc.Alpa + s.alpa,
+    }),
+    { total: 0, Hadir: 0, Sakit: 0, Izin: 0, Alpa: 0 },
+  );
 
   const stats = [
     { label: "Total presensi", value: summary.total },
@@ -172,7 +221,10 @@ export default async function AttendancePage({
           {isAdmin ? (
             <>
               Tambahkan jadwal dulu di menu{" "}
-              <Link href="/schedules" className="font-medium text-foreground underline">
+              <Link
+                href="/schedules"
+                className="font-medium text-foreground underline"
+              >
                 Jadwal
               </Link>
               .
@@ -182,191 +234,168 @@ export default async function AttendancePage({
           )}
         </div>
       ) : (
-        <form
-          action="/attendance/record"
-          method="get"
-          className="flex flex-wrap items-end gap-3 rounded-md border border-foreground/30 bg-card p-3"
-        >
-          <div className="space-y-1">
-            <Label htmlFor="scheduleId" className="text-xs">
-              Jadwal
-            </Label>
-            <Select name="scheduleId" defaultValue={scheduleOptions[0].id}>
-              <SelectTrigger id="scheduleId" className="w-[320px]">
-                <SelectValue placeholder="Pilih jadwal" />
-              </SelectTrigger>
-              <SelectContent>
-                {scheduleOptions.map((s) => (
-                  <SelectItem key={s.id} value={s.id}>
-                    {s.hari} jam ke-{s.jamKe} • {s.mapel} • {s.classroom}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+        <section className="space-y-3">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 className="text-sm font-semibold">Jadwal hari ini</h2>
+            <p className="text-xs text-muted-foreground">
+              {formatDateID(today)}
+            </p>
           </div>
-          <div className="space-y-1">
-            <Label htmlFor="date" className="text-xs">
-              Tanggal
-            </Label>
-            <Input
-              id="date"
-              name="date"
-              type="date"
-              defaultValue={today}
-              className="w-[160px]"
-              required
-            />
-          </div>
-          <Button type="submit">
-            <ClipboardCheck className="size-4" />
-            Catat Kehadiran
-          </Button>
-        </form>
+
+          {todaySessions.length === 0 ? (
+            <div className="rounded-md border border-foreground/30 bg-card p-4 text-xs text-muted-foreground">
+              Tidak ada jadwal mengajar hari ini. Kehadiran bisa diisi lewat
+              rekap sesi di bawah.
+            </div>
+          ) : (
+            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+              {todaySessions.map((s) => {
+                const filled = filledBySchedule.get(s.id) ?? 0;
+                return (
+                  <div
+                    key={s.id}
+                    className="flex flex-col gap-3 rounded-md border border-foreground/30 bg-card p-3"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-semibold">
+                          {s.mapel}
+                        </p>
+                        <p className="text-xs text-muted-foreground">
+                          {s.classroom} · Jam ke-{s.jamKe} ·{" "}
+                          {formatTime(s.jamMulai)}–
+                          {formatTime(s.jamSelesai)}
+                        </p>
+                        {isAdmin && s.teacherName && (
+                          <p className="text-xs text-muted-foreground">
+                            {s.teacherName}
+                          </p>
+                        )}
+                      </div>
+                      <Badge variant={filled > 0 ? "secondary" : "outline"}>
+                        {filled > 0 ? "Sudah diisi" : "Belum diisi"}
+                      </Badge>
+                    </div>
+                    <Button
+                      asChild
+                      variant={filled > 0 ? "outline" : "default"}
+                      size="sm"
+                      className="self-start sm:self-end"
+                    >
+                      <Link
+                        href={`/attendance/record?scheduleId=${s.id}&date=${today}`}
+                      >
+                        <ClipboardCheck
+                          className="size-4"
+                          aria-hidden="true"
+                        />
+                        {filled > 0
+                          ? `Edit Kehadiran (${filled} siswa)`
+                          : "Isi Kehadiran"}
+                      </Link>
+                    </Button>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </section>
       )}
 
-      <form
-        action="/attendance"
-        method="get"
-        className="flex flex-wrap items-end gap-3 rounded-md border border-foreground/30 bg-card p-3"
-      >
-        <div className="space-y-1">
-          <Label htmlFor="from" className="text-xs">
-            Dari tanggal
-          </Label>
-          <Input
-            id="from"
-            name="from"
-            type="date"
-            defaultValue={from}
-            className="w-[150px]"
-          />
-        </div>
-        <div className="space-y-1">
-          <Label htmlFor="to" className="text-xs">
-            Sampai tanggal
-          </Label>
-          <Input
-            id="to"
-            name="to"
-            type="date"
-            defaultValue={to}
-            className="w-[150px]"
-          />
-        </div>
-        {isAdmin && (
-          <div className="space-y-1">
-            <Label htmlFor="filter-class" className="text-xs">
-              Kelas
-            </Label>
-            <Select name="classroomId" defaultValue={filterClass ?? "all"}>
-              <SelectTrigger id="filter-class" className="w-[140px]">
-                <SelectValue placeholder="Semua kelas" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">Semua kelas</SelectItem>
-                {classRows.map((c) => (
-                  <SelectItem key={c.id} value={c.id}>
-                    {c.classroom}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-        )}
-        <Button type="submit" variant="secondary">
-          Filter
-        </Button>
-        <Button asChild variant="ghost">
-          <Link href="/attendance">Reset</Link>
-        </Button>
-      </form>
+      <AttendanceFilters
+        classes={classRows}
+        selectedClassroomId={filterClass ?? null}
+        from={from}
+        to={to}
+        defaultFrom={defaultFrom}
+        defaultTo={defaultTo}
+      />
 
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-5">
         {stats.map((stat) => (
           <Card key={stat.label}>
             <CardHeader className="pb-2">
               <CardDescription>{stat.label}</CardDescription>
-              <CardTitle className="text-2xl tabular-nums">{stat.value}</CardTitle>
+              <CardTitle className="text-2xl tabular-nums">
+                {stat.value}
+              </CardTitle>
             </CardHeader>
             <CardContent />
           </Card>
         ))}
       </div>
 
-      <div className="space-y-2">
-        <p className="text-xs text-muted-foreground">
-          Periode: {formatDateID(from)} – {formatDateID(to)}
-        </p>
-        
-          <div className="overflow-x-auto max-h-[70vh] overflow-y-auto rounded-md border border-foreground/30 bg-card">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Tanggal</TableHead>
-                  <TableHead>Hari</TableHead>
-                  <TableHead>Jam ke</TableHead>
-                  <TableHead>Jam</TableHead>
-                  <TableHead>Mata Pelajaran</TableHead>
-                  <TableHead>Kelas</TableHead>
-                  <TableHead>Siswa</TableHead>
-                  <TableHead>NIS</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Catatan</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-{rows.length === 0 ? (
-<TableRow className="hover:bg-transparent">
-  <TableCell colSpan={10} className="whitespace-normal p-0">
-    <Empty className="rounded-md border-0 py-8">
-      <EmptyHeader>
-        <EmptyMedia variant="icon">
-          <ClipboardCheck aria-hidden="true" />
-        </EmptyMedia>
-        <EmptyTitle>Belum ada data kehadiran</EmptyTitle>
-        <EmptyDescription>Pilih jadwal dan tanggal di atas, lalu klik &ldquo;Catat Kehadiran&rdquo;.</EmptyDescription>
-      </EmptyHeader>
-    </Empty>
-  </TableCell>
-</TableRow>
-) : (
-rows.map((row) => (
-                  <TableRow key={row.id}>
-                    <TableCell className="whitespace-nowrap">
-                      {formatDateID(row.date)}
-                    </TableCell>
-                    <TableCell>{row.hari}</TableCell>
-                    <TableCell>
-                      <Badge variant="secondary">{row.jamKe}</Badge>
-                    </TableCell>
-                    <TableCell className="whitespace-nowrap">
-                      {formatTime(row.jamMulai)} – {formatTime(row.jamSelesai)}
-                    </TableCell>
-                    <TableCell>{row.mapel}</TableCell>
-                    <TableCell>{row.classroom}</TableCell>
-                    <TableCell className="font-medium">
-                      {row.studentName}
-                    </TableCell>
-                    <TableCell>{row.nis}</TableCell>
-                    <TableCell>
-                      <Badge variant={statusVariant(row.status)}>
-                        {row.status}
-                      </Badge>
-                    </TableCell>
-                    <TableCell
-                      className="max-w-[220px] truncate text-muted-foreground"
-                      title={row.notes ?? ""}
-                    >
-                      {row.notes || "-"}
-                    </TableCell>
-                  </TableRow>
-                ))
-)}
-</TableBody>
-            </Table>
+      <section className="space-y-3">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="text-sm font-semibold">Rekap per sesi</h2>
+          <p className="text-xs text-muted-foreground">
+            Periode: {formatDateID(from)} – {formatDateID(to)}
+          </p>
+        </div>
+
+        {sessions.length === 0 ? (
+          <div className="rounded-md border border-foreground/30 bg-card">
+            <Empty className="rounded-md border-0 py-8">
+              <EmptyHeader>
+                <EmptyMedia variant="icon">
+                  <ClipboardCheck aria-hidden="true" />
+                </EmptyMedia>
+                <EmptyTitle>Belum ada data kehadiran</EmptyTitle>
+                <EmptyDescription>
+                  Isi kehadiran dari kartu jadwal hari ini di atas, atau ubah
+                  periode filter untuk melihat sesi lain.
+                </EmptyDescription>
+              </EmptyHeader>
+            </Empty>
           </div>
-        
-      </div>
+        ) : (
+          <ul className="space-y-2">
+            {sessions.map((s) => (
+              <li
+                key={`${s.scheduleId}|${s.date}`}
+                className="rounded-md border border-foreground/30 bg-card p-3"
+              >
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="min-w-0 space-y-1">
+                    <p className="text-xs text-muted-foreground">
+                      <span className="font-medium text-foreground">
+                        {formatDateID(s.date)}
+                      </span>{" "}
+                      · {s.hari}
+                    </p>
+                    <p className="text-sm font-semibold">
+                      {s.mapel}{" "}
+                      <span className="font-normal text-muted-foreground">
+                        · {s.classroom}
+                      </span>
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      Jam ke-{s.jamKe} · {formatTime(s.jamMulai)}–
+                      {formatTime(s.jamSelesai)}
+                      {isAdmin && s.teacherName ? ` · ${s.teacherName}` : ""}
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <Badge variant="secondary">Hadir {s.hadir}</Badge>
+                    <Badge variant="outline">Sakit {s.sakit}</Badge>
+                    <Badge variant="outline">Izin {s.izin}</Badge>
+                    <Badge variant={s.alpa > 0 ? "destructive" : "outline"}>
+                      Alpa {s.alpa}
+                    </Badge>
+                    <Button asChild variant="outline" size="sm">
+                      <Link
+                        href={`/attendance/record?scheduleId=${s.scheduleId}&date=${s.date}`}
+                      >
+                        Detail
+                      </Link>
+                    </Button>
+                  </div>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
     </div>
   );
 }

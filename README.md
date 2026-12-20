@@ -45,12 +45,20 @@ CSS v4**, **Drizzle ORM**, dan **Neon PostgreSQL**.
   `recorded_by` (FK `users`, set null), `created_at`, `updated_at`.
   Unique `(schedule_id, student_id, date)` sehingga simpan ulang = update
   (upsert). Admin bisa semua jadwal; guru hanya jadwal yang ditugaskan ke dia
-  (`schedules.teacher_id`). Halaman `/attendance` untuk rekap + filter,
-  `/attendance/record` untuk mengisi presensi.
+  (`schedules.teacher_id`).
+  Halaman `/attendance` menampilkan **kartu Jadwal hari ini** (sesi hari ini
+  sesuai hari WIB, badge Sudah/Belum diisi, tombol Isi/Edit Kehadiran),
+  **rekap per sesi** (kartu per tanggal+sesi dengan jumlah Hadir/Sakit/Izin/
+  Alpa dan tombol Detail — bukan tabel panjang per siswa), kartu ringkasan,
+  serta filter tanggal & kelas yang otomatis berpindah tanpa tombol Filter.
+  `/attendance/record` memakai **absensi cepat**: tombol status sekali ketuk
+  per siswa (Hadir/Sakit/Izin/Alpa, default Hadir), tombol "Tandai semua
+  Hadir", kolom catatan muncul bila status bukan Hadir atau sudah ada catatan,
+  ringkasan jumlah status langsung terlihat, dan bilah Simpan lengket di bawah.
 - **Jurnal Harian**: tabel `journals` — `id`, `schedule_id` (FK `schedules`,
   cascade), `date`, `teacher_id` (FK `users`, set null), `materi`,
-  `has_assessment` (boolean), `assessment_type` enum
-  `Tugas/Ulangan/Praktik/Proyek`, timestamps; unique `(schedule_id, date)`.
+  `has_assessment` (boolean), `grade_weight_id` (FK `grade_weights`, set
+  null), timestamps; unique `(schedule_id, date)`.
   Tabel `assessments` — `id`, `journal_id` (FK `journals`, cascade),
   `student_id` (FK `students`, cascade), `score` (double, 0–100),
   timestamps; unique `(journal_id, student_id)`. Form `/journals/record`
