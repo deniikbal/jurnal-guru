@@ -7,6 +7,7 @@ import { db } from "@/lib/db";
 import {
   assessments,
   classes,
+  gradeWeights,
   journals,
   schedules,
   students,
@@ -59,7 +60,7 @@ export default async function JournalRecordPage({
     redirect("/journals");
   }
 
-  const [studentRows, existingRows] = await Promise.all([
+  const [studentRows, existingRows, weightRows] = await Promise.all([
     db
       .select({ id: students.id, name: students.name, nis: students.nis })
       .from(students)
@@ -75,6 +76,14 @@ export default async function JournalRecordPage({
         ),
       )
       .limit(1),
+    db
+      .select({
+        id: gradeWeights.id,
+        name: gradeWeights.name,
+        weight: gradeWeights.weight,
+      })
+      .from(gradeWeights)
+      .orderBy(asc(gradeWeights.createdAt), asc(gradeWeights.name)),
   ]);
 
   const existingJournal = existingRows[0] ?? null;
@@ -94,7 +103,7 @@ export default async function JournalRecordPage({
     ? {
         materi: existingJournal.materi,
         hasAssessment: existingJournal.hasAssessment,
-        assessmentType: existingJournal.assessmentType,
+        gradeWeightId: existingJournal.gradeWeightId,
         scores,
       }
     : null;
@@ -121,6 +130,7 @@ export default async function JournalRecordPage({
         scheduleId={schedule.id}
         date={date}
         students={studentRows}
+        weights={weightRows}
         existing={existing}
       />
     </div>

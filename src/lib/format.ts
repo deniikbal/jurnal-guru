@@ -45,6 +45,14 @@ export function formatDateTimeID(value: Date | string) {
   return dateTimeFormatter.format(date);
 }
 
+const percentFormatter = new Intl.NumberFormat("id-ID", {
+  maximumFractionDigits: 2,
+});
+
+export function formatPercent(value: number) {
+  return `${percentFormatter.format(value)}%`;
+}
+
 export function initials(name: string) {
   return name
     .split(/\s+/)

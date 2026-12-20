@@ -9,7 +9,7 @@ import {
   saveJournal,
   type JournalActionState,
 } from "@/app/(app)/journals/actions";
-import { ASSESSMENT_TYPES } from "@/lib/validations";
+import { formatPercent } from "@/lib/format";
 import { Button } from "@/components/ui/button";
 import {
   Empty,
@@ -43,9 +43,11 @@ export type JournalStudent = { id: string; name: string; nis: string };
 export type JournalExisting = {
   materi: string;
   hasAssessment: boolean;
-  assessmentType: string | null;
+  gradeWeightId: string | null;
   scores: Record<string, number | null>;
 } | null;
+
+export type JournalWeight = { id: string; name: string; weight: number };
 
 const initialState: JournalActionState = null;
 
@@ -53,11 +55,13 @@ export function JournalForm({
   scheduleId,
   date,
   students,
+  weights,
   existing,
 }: {
   scheduleId: string;
   date: string;
   students: JournalStudent[];
+  weights: JournalWeight[];
   existing: JournalExisting;
 }) {
   const router = useRouter();
@@ -111,24 +115,37 @@ export function JournalForm({
 
       {hasAssessment && (
         <div className="space-y-4 rounded-md border border-foreground/30 bg-card p-4">
-          <div className="space-y-2">
-            <Label htmlFor="assessmentType">Jenis penilaian</Label>
-            <Select
-              name="assessmentType"
-              defaultValue={existing?.assessmentType ?? "Tugas"}
-            >
-              <SelectTrigger id="assessmentType" className="w-[200px]">
-                <SelectValue placeholder="Pilih jenis" />
-              </SelectTrigger>
-              <SelectContent>
-                {ASSESSMENT_TYPES.map((type) => (
-                  <SelectItem key={type} value={type}>
-                    {type}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
+          {weights.length === 0 ? (
+            <p className="text-xs text-muted-foreground">
+              Belum ada jenis penilaian. Minta admin menambahkan jenis
+              penilaian dan bobotnya di menu Bobot Nilai (misalnya Quiz 20%,
+              ASAS 30%).
+            </p>
+          ) : (
+            <div className="space-y-2">
+              <Label htmlFor="gradeWeightId">Jenis penilaian</Label>
+              <Select
+                name="gradeWeightId"
+                defaultValue={
+                  existing?.gradeWeightId &&
+                  weights.some((w) => w.id === existing.gradeWeightId)
+                    ? existing.gradeWeightId
+                    : weights[0].id
+                }
+              >
+                <SelectTrigger id="gradeWeightId" className="w-[260px]">
+                  <SelectValue placeholder="Pilih jenis" />
+                </SelectTrigger>
+                <SelectContent>
+                  {weights.map((weight) => (
+                    <SelectItem key={weight.id} value={weight.id}>
+                      {weight.name} ({formatPercent(weight.weight)})
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          )}
 
           {students.length === 0 ? (
             <Empty className="rounded-md border-0 py-6">

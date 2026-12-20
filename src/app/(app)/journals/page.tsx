@@ -7,6 +7,7 @@ import { db } from "@/lib/db";
 import {
   assessments,
   classes,
+  gradeWeights,
   journals,
   schedules,
   subjects,
@@ -14,6 +15,7 @@ import {
 } from "@/lib/db/schema";
 import {
   formatDateID,
+  formatPercent,
   formatTime,
   monthStartISO,
   todayISO,
@@ -106,7 +108,8 @@ export default async function JournalsPage({
         date: journals.date,
         materi: journals.materi,
         hasAssessment: journals.hasAssessment,
-        assessmentType: journals.assessmentType,
+        assessmentType: gradeWeights.name,
+        assessmentWeight: gradeWeights.weight,
         hari: schedules.hari,
         jamKe: schedules.jamKe,
         jamMulai: schedules.jamMulai,
@@ -120,6 +123,7 @@ export default async function JournalsPage({
       .innerJoin(subjects, eq(schedules.mapelId, subjects.id))
       .innerJoin(classes, eq(schedules.classroomId, classes.id))
       .leftJoin(users, eq(journals.teacherId, users.id))
+      .leftJoin(gradeWeights, eq(journals.gradeWeightId, gradeWeights.id))
       .where(conds.length ? and(...conds) : undefined)
       .orderBy(desc(journals.date), asc(schedules.jamKe)),
     db
@@ -358,6 +362,9 @@ rows.map((row) => {
                             <Badge variant="secondary">Ada</Badge>
                             <p className="text-xs text-muted-foreground whitespace-nowrap">
                               {row.assessmentType ?? "Penilaian"}
+                              {row.assessmentWeight != null
+                                ? ` (${formatPercent(row.assessmentWeight)})`
+                                : ""}
                               {stat
                                 ? ` • ${stat.jumlah} siswa${
                                     stat.rata !== null

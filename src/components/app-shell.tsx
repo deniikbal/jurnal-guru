@@ -17,6 +17,7 @@ import {
   Loader2,
   LogOut,
   NotebookPen,
+  Percent,
   School,
   Users,
   UsersRound,
@@ -199,6 +200,7 @@ export function AppShell({
         { href: "/classes", label: "Kelas", icon: School },
         { href: "/students", label: "Student", icon: UsersRound },
         { href: "/subjects", label: "Mapel", icon: Library },
+        { href: "/grade-weights", label: "Bobot Nilai", icon: Percent },
       ]
     : [];
 

@@ -4,10 +4,16 @@ import { and, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { requireSession } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { assessments, journals, schedules, students } from "@/lib/db/schema";
 import {
-  assessmentTypeSchema,
+  assessments,
+  gradeWeights,
+  journals,
+  schedules,
+  students,
+} from "@/lib/db/schema";
+import {
   attendanceSessionSchema,
+  journalAssessmentSchema,
   journalInputSchema,
 } from "@/lib/validations";
 
@@ -52,15 +58,28 @@ export async function saveJournal(
     formData.get("hasAssessment") === "on" ||
     formData.get("hasAssessment") === "true";
 
-  let assessmentType: "Tugas" | "Ulangan" | "Praktik" | "Proyek" | null = null;
+  let gradeWeightId: string | null = null;
   if (hasAssessment) {
-    const typeParsed = assessmentTypeSchema.safeParse(
-      formData.get("assessmentType"),
-    );
-    if (!typeParsed.success) {
-      return { error: "Jenis penilaian tidak valid." };
+    const weightParsed = journalAssessmentSchema.safeParse({
+      gradeWeightId: formData.get("gradeWeightId"),
+    });
+    if (!weightParsed.success) {
+      return {
+        error:
+          "Pilih jenis penilaian. Bila daftar kosong, tambahkan dulu di menu Bobot Nilai.",
+      };
     }
-    assessmentType = typeParsed.data;
+    const [weight] = await db
+      .select({ id: gradeWeights.id })
+      .from(gradeWeights)
+      .where(eq(gradeWeights.id, weightParsed.data.gradeWeightId))
+      .limit(1);
+    if (!weight) {
+      return {
+        error: "Jenis penilaian tidak ditemukan. Muat ulang halaman lalu pilih ulang.",
+      };
+    }
+    gradeWeightId = weight.id;
   }
 
   const classStudents = await db
@@ -108,7 +127,7 @@ export async function saveJournal(
         .set({
           materi,
           hasAssessment,
-          assessmentType,
+          gradeWeightId,
           teacherId: session.userId,
           updatedAt: new Date(),
         })
@@ -122,7 +141,7 @@ export async function saveJournal(
           date,
           materi,
           hasAssessment,
-          assessmentType,
+          gradeWeightId,
           teacherId: session.userId,
         })
         .returning({ id: journals.id });

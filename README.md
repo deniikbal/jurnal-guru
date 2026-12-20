@@ -62,6 +62,16 @@ CSS v4**, **Drizzle ORM**, dan **Neon PostgreSQL**.
   tersedia untuk semua halaman aplikasi. Tabel kosong memakai komponen shadcn
   `Empty` (`EmptyHeader`, `EmptyMedia`, `EmptyTitle`, `EmptyDescription`) di
   dalam satu baris `colSpan` penuh sehingga header tabel tetap terlihat.
+- **Bobot Nilai**: tabel `grade_weights` — `id` (uuid), `name` (unik),
+  `weight` (double, persen), `created_at`, `updated_at`. Menu `/grade-weights`
+  (admin) untuk CRUD jenis penilaian + bobot (mis. Quiz 20%, Tugas 20%,
+  Ulangan Harian 30%, ASAS 30%). Aturan: nama unik (case-insensitive), bobot
+  0,01–100, total seluruh bobot maksimal 100% (badge "Lengkap 100%" atau
+  "Kurang X%"). Jurnal Harian memilih jenis penilaian dari tabel ini lewat
+  `journals.grade_weight_id` (FK `grade_weights.id`, on delete set null);
+  enum lama `assessment_type` dihapus dan jurnal "Tugas" lama sudah
+  dimigrasikan. Default bobot di-seed oleh `scripts/seed-weights.mjs`
+  (idempoten). Rekap jurnal menampilkan nama jenis + bobotnya.
 - **Semua ID memakai UUID** (`uuid` + `gen_random_uuid()`): `users.id`,
   `activities.id`, `activities.teacher_id`, `classes.id`, `students.id`,
   `students.classroom_id`, `subjects.id`

@@ -115,14 +115,21 @@ export const attendanceSessionSchema = z.object({
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Tanggal tidak valid"),
 });
 
-export const ASSESSMENT_TYPES = [
-  "Tugas",
-  "Ulangan",
-  "Praktik",
-  "Proyek",
-] as const;
+export const gradeWeightSchema = z.object({
+  name: z
+    .string()
+    .trim()
+    .min(2, "Nama jenis penilaian minimal 2 karakter")
+    .max(60, "Nama jenis penilaian terlalu panjang"),
+  weight: z.coerce
+    .number({ error: "Bobot harus berupa angka" })
+    .min(0.01, "Bobot minimal 0,01%")
+    .max(100, "Bobot maksimal 100%"),
+});
 
-export const assessmentTypeSchema = z.enum(ASSESSMENT_TYPES);
+export const journalAssessmentSchema = z.object({
+  gradeWeightId: z.string().uuid("Jenis penilaian tidak valid"),
+});
 
 export const journalInputSchema = z.object({
   materi: z

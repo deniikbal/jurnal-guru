@@ -164,12 +164,21 @@ export const attendances = pgTable(
   ],
 );
 
-export const assessmentTypeEnum = pgEnum("assessment_type", [
-  "Tugas",
-  "Ulangan",
-  "Praktik",
-  "Proyek",
-]);
+export const gradeWeights = pgTable(
+  "grade_weights",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    name: text("name").notNull(),
+    weight: doublePrecision("weight").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [uniqueIndex("grade_weights_name_unique").on(t.name)],
+);
 
 export const journals = pgTable(
   "journals",
@@ -184,7 +193,9 @@ export const journals = pgTable(
     }),
     materi: text("materi").notNull(),
     hasAssessment: boolean("has_assessment").notNull().default(false),
-    assessmentType: assessmentTypeEnum("assessment_type"),
+    gradeWeightId: uuid("grade_weight_id").references(() => gradeWeights.id, {
+      onDelete: "set null",
+    }),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
@@ -232,4 +243,5 @@ export type Subject = typeof subjects.$inferSelect;
 export type Schedule = typeof schedules.$inferSelect;
 export type Attendance = typeof attendances.$inferSelect;
 export type Journal = typeof journals.$inferSelect;
+export type GradeWeight = typeof gradeWeights.$inferSelect;
 export type Assessment = typeof assessments.$inferSelect;
