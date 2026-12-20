@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { and, asc, avg, count, desc, eq, gte, lte } from "drizzle-orm";
-import { NotebookPen } from "lucide-react";
+import { NotebookPen, Pencil } from "lucide-react";
 import { isUuid } from "@/lib/ids";
 import { requireSession } from "@/lib/auth";
 import { db } from "@/lib/db";
@@ -101,6 +101,7 @@ export default async function JournalsPage({
     db
       .select({
         id: journals.id,
+        scheduleId: journals.scheduleId,
         date: journals.date,
         materi: journals.materi,
         hasAssessment: journals.hasAssessment,
@@ -311,6 +312,7 @@ export default async function JournalsPage({
                   <TableHead>Guru</TableHead>
                   <TableHead>Materi</TableHead>
                   <TableHead>Penilaian</TableHead>
+                  <TableHead className="text-right">Aksi</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -360,6 +362,21 @@ export default async function JournalsPage({
                         ) : (
                           <Badge variant="outline">Tidak</Badge>
                         )}
+                      </TableCell>
+                      <TableCell className="whitespace-nowrap text-right">
+                        <Button
+                          asChild
+                          variant="ghost"
+                          size="icon-xs"
+                          title="Edit jurnal"
+                        >
+                          <Link
+                            href={`/journals/record?scheduleId=${row.scheduleId}&date=${row.date}`}
+                            aria-label="Edit jurnal"
+                          >
+                            <Pencil className="size-3.5" />
+                          </Link>
+                        </Button>
                       </TableCell>
                     </TableRow>
                   );
