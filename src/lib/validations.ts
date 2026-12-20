@@ -115,6 +115,23 @@ export const attendanceSessionSchema = z.object({
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Tanggal tidak valid"),
 });
 
+export const ASSESSMENT_TYPES = [
+  "Tugas",
+  "Ulangan",
+  "Praktik",
+  "Proyek",
+] as const;
+
+export const assessmentTypeSchema = z.enum(ASSESSMENT_TYPES);
+
+export const journalInputSchema = z.object({
+  materi: z
+    .string()
+    .trim()
+    .min(3, "Materi wajib diisi (minimal 3 karakter)")
+    .max(2000, "Materi terlalu panjang (maksimal 2000 karakter)"),
+});
+
 export const studentSchema = z.object({
   name: z
     .string()

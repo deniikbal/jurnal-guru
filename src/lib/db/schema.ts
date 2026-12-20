@@ -1,6 +1,7 @@
 import {
   boolean,
   date,
+  doublePrecision,
   index,
   integer,
   pgEnum,
@@ -163,6 +164,66 @@ export const attendances = pgTable(
   ],
 );
 
+export const assessmentTypeEnum = pgEnum("assessment_type", [
+  "Tugas",
+  "Ulangan",
+  "Praktik",
+  "Proyek",
+]);
+
+export const journals = pgTable(
+  "journals",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    scheduleId: uuid("schedule_id")
+      .notNull()
+      .references(() => schedules.id, { onDelete: "cascade" }),
+    date: date("date", { mode: "string" }).notNull(),
+    teacherId: uuid("teacher_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    materi: text("materi").notNull(),
+    hasAssessment: boolean("has_assessment").notNull().default(false),
+    assessmentType: assessmentTypeEnum("assessment_type"),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("journals_schedule_date_unique").on(t.scheduleId, t.date),
+    index("journals_date_idx").on(t.date),
+  ],
+);
+
+export const assessments = pgTable(
+  "assessments",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    journalId: uuid("journal_id")
+      .notNull()
+      .references(() => journals.id, { onDelete: "cascade" }),
+    studentId: uuid("student_id")
+      .notNull()
+      .references(() => students.id, { onDelete: "cascade" }),
+    score: doublePrecision("score"),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("assessments_journal_student_unique").on(
+      t.journalId,
+      t.studentId,
+    ),
+  ],
+);
+
 export type User = typeof users.$inferSelect;
 export type Activity = typeof activities.$inferSelect;
 export type Student = typeof students.$inferSelect;
@@ -170,3 +231,5 @@ export type ClassRoom = typeof classes.$inferSelect;
 export type Subject = typeof subjects.$inferSelect;
 export type Schedule = typeof schedules.$inferSelect;
 export type Attendance = typeof attendances.$inferSelect;
+export type Journal = typeof journals.$inferSelect;
+export type Assessment = typeof assessments.$inferSelect;

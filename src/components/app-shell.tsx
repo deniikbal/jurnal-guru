@@ -16,6 +16,7 @@ import {
   Library,
   Loader2,
   LogOut,
+  NotebookPen,
   School,
   Users,
   UsersRound,
@@ -262,6 +263,7 @@ export function AppShell({
     { href: "/activities", label: "Kegiatan", icon: BookOpen },
     { href: "/schedules", label: "Jadwal", icon: CalendarDays },
     { href: "/attendance", label: "Kehadiran", icon: ClipboardCheck },
+    { href: "/journals", label: "Jurnal Harian", icon: NotebookPen },
   ];
 
   const masterItems: NavItem[] = isAdmin

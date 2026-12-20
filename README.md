@@ -31,6 +31,18 @@ CSS v4**, **Drizzle ORM**, dan **Neon PostgreSQL**.
   (upsert). Admin bisa semua jadwal; guru hanya jadwal yang ditugaskan ke dia
   (`schedules.teacher_id`). Halaman `/attendance` untuk rekap + filter,
   `/attendance/record` untuk mengisi presensi.
+- **Jurnal Harian**: tabel `journals` — `id`, `schedule_id` (FK `schedules`,
+  cascade), `date`, `teacher_id` (FK `users`, set null), `materi`,
+  `has_assessment` (boolean), `assessment_type` enum
+  `Tugas/Ulangan/Praktik/Proyek`, timestamps; unique `(schedule_id, date)`.
+  Tabel `assessments` — `id`, `journal_id` (FK `journals`, cascade),
+  `student_id` (FK `students`, cascade), `score` (double, 0–100),
+  timestamps; unique `(journal_id, student_id)`. Form `/journals/record`
+  punya Switch "Ada penilaian"; jika aktif, guru memilih jenis penilaian dan
+  mengisi nilai siswa di kelas jadwal itu (kosong = tidak dinilai). Admin
+  melihat semua; guru hanya jadwal yang ditugaskan ke dia. Rekap
+  `/journals` menampilkan materi, status penilaian, jumlah siswa dinilai,
+  dan rata-rata.
 - **Semua ID memakai UUID** (`uuid` + `gen_random_uuid()`): `users.id`,
   `activities.id`, `activities.teacher_id`, `classes.id`, `students.id`,
   `students.classroom_id`, `subjects.id`
