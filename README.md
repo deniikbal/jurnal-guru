@@ -17,6 +17,12 @@ CSS v4**, **Drizzle ORM**, dan **Neon PostgreSQL**.
   `gender`, `nis`, `classroom_id`, `created_at`, `updated_at`), Mapel (`id`,
   `mapel`) — CRUD. Student terhubung ke kelas lewat `classroom_id` (FK ke
   `classes.id`, `ON DELETE SET NULL`).
+- **Jadwal Pembelajaran**: `hari` (Senin–Minggu), `jam_ke` (1–10),
+  `jam_mulai`–`jam_selesai`, `mapel_id` (relasi `subjects`), `classroom_id`
+  (relasi `classes`), `teacher_id` (relasi `users`, opsional). Admin bisa
+  CRUD + filter hari/kelas; guru hanya melihat jadwalnya sendiri (read-only).
+  Bentrok kelas di slot yang sama dicegah via validasi + unique index
+  (`schedules_class_slot_unique`); bentrok guru juga divalidasi.
 - **Semua ID memakai UUID** (`uuid` + `gen_random_uuid()`): `users.id`,
   `activities.id`, `activities.teacher_id`, `classes.id`, `students.id`,
   `students.classroom_id`, `subjects.id`

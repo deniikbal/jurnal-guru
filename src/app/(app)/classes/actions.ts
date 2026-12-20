@@ -47,6 +47,7 @@ export async function saveClass(
 
   revalidatePath("/classes");
   revalidatePath("/activities");
+  revalidatePath("/schedules");
   revalidatePath("/dashboard");
   return { ok: true };
 }
@@ -62,6 +63,7 @@ export async function deleteClass(
   }
   revalidatePath("/classes");
   revalidatePath("/activities");
+  revalidatePath("/schedules");
   revalidatePath("/dashboard");
   return { ok: true };
 }

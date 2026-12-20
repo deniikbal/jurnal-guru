@@ -7,6 +7,7 @@ import { usePathname } from "next/navigation";
 import {
   BarChart3,
   BookOpen,
+  CalendarDays,
   ChevronDown,
   GraduationCap,
   KeyRound,
@@ -258,6 +259,7 @@ export function AppShell({
   const mainItems: NavItem[] = [
     { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
     { href: "/activities", label: "Kegiatan", icon: BookOpen },
+    { href: "/schedules", label: "Jadwal", icon: CalendarDays },
   ];
 
   const masterItems: NavItem[] = isAdmin

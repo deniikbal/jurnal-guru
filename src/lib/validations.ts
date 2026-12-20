@@ -67,6 +67,40 @@ export const subjectSchema = z.object({
     .max(100, "Nama mapel terlalu panjang"),
 });
 
+export const DAYS = [
+  "Senin",
+  "Selasa",
+  "Rabu",
+  "Kamis",
+  "Jumat",
+  "Sabtu",
+  "Minggu",
+] as const;
+
+export const scheduleSchema = z
+  .object({
+    hari: z.enum(DAYS),
+    jamKe: z.coerce
+      .number()
+      .int()
+      .min(1, "Jam ke minimal 1")
+      .max(10, "Jam ke maksimal 10"),
+    jamMulai: z.string().regex(/^\d{2}:\d{2}$/, "Jam mulai tidak valid"),
+    jamSelesai: z.string().regex(/^\d{2}:\d{2}$/, "Jam selesai tidak valid"),
+    mapelId: z.string().uuid("Mapel wajib dipilih"),
+    classroomId: z.string().uuid("Kelas wajib dipilih"),
+    teacherId: z
+      .string()
+      .uuid("Guru tidak valid")
+      .optional()
+      .or(z.literal("none"))
+      .or(z.literal("")),
+  })
+  .refine((data) => data.jamSelesai > data.jamMulai, {
+    message: "Jam selesai harus setelah jam mulai",
+    path: ["jamSelesai"],
+  });
+
 export const studentSchema = z.object({
   name: z
     .string()

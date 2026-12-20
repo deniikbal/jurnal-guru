@@ -2,11 +2,13 @@ import {
   boolean,
   date,
   index,
+  integer,
   pgEnum,
   pgTable,
   text,
   time,
   timestamp,
+  uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
 
@@ -77,8 +79,53 @@ export const students = pgTable("students", {
     .defaultNow(),
 });
 
+export const scheduleDayEnum = pgEnum("schedule_day", [
+  "Senin",
+  "Selasa",
+  "Rabu",
+  "Kamis",
+  "Jumat",
+  "Sabtu",
+  "Minggu",
+]);
+
+export const schedules = pgTable(
+  "schedules",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    hari: scheduleDayEnum("hari").notNull(),
+    jamKe: integer("jam_ke").notNull(),
+    jamMulai: time("jam_mulai").notNull(),
+    jamSelesai: time("jam_selesai").notNull(),
+    mapelId: uuid("mapel_id")
+      .notNull()
+      .references(() => subjects.id, { onDelete: "cascade" }),
+    classroomId: uuid("classroom_id")
+      .notNull()
+      .references(() => classes.id, { onDelete: "cascade" }),
+    teacherId: uuid("teacher_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("schedules_class_slot_unique").on(
+      t.hari,
+      t.jamKe,
+      t.classroomId,
+    ),
+    index("schedules_teacher_idx").on(t.teacherId),
+  ],
+);
+
 export type User = typeof users.$inferSelect;
 export type Activity = typeof activities.$inferSelect;
 export type Student = typeof students.$inferSelect;
 export type ClassRoom = typeof classes.$inferSelect;
 export type Subject = typeof subjects.$inferSelect;
+export type Schedule = typeof schedules.$inferSelect;

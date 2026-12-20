@@ -45,6 +45,7 @@ export async function saveSubject(
 
   revalidatePath("/subjects");
   revalidatePath("/activities");
+  revalidatePath("/schedules");
   revalidatePath("/dashboard");
   return { ok: true };
 }
@@ -60,6 +61,7 @@ export async function deleteSubject(
   }
   revalidatePath("/subjects");
   revalidatePath("/activities");
+  revalidatePath("/schedules");
   revalidatePath("/dashboard");
   return { ok: true };
 }
