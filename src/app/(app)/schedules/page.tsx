@@ -1,27 +1,18 @@
-import Link from "next/link";
 import { and, asc, eq } from "drizzle-orm";
 import { requireSession } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { classes, schedules, subjects, users } from "@/lib/db/schema";
 import { isUuid } from "@/lib/ids";
 import { DAYS } from "@/lib/validations";
+import { ScheduleFilters } from "@/components/schedule-filters";
 import {
   SchedulesManager,
   type ScheduleItem,
 } from "@/components/schedules-manager";
-import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 
 type SearchParams = {
-  hari?: string;
   classroomId?: string;
+  teacherId?: string;
 };
 
 export default async function SchedulesPage({
@@ -33,10 +24,8 @@ export default async function SchedulesPage({
   const isAdmin = session.role === "admin";
   const sp = await searchParams;
 
-  const filterHari = (DAYS as readonly string[]).includes(sp.hari ?? "")
-    ? (sp.hari as (typeof DAYS)[number])
-    : undefined;
   const filterClass = isUuid(sp.classroomId) ? sp.classroomId : undefined;
+  const filterTeacher = isUuid(sp.teacherId) ? sp.teacherId : undefined;
 
   const [subjectOptions, classOptions, teacherOptions] = await Promise.all([
     db
@@ -58,8 +47,12 @@ export default async function SchedulesPage({
 
   const conds = [];
   if (!isAdmin) conds.push(eq(schedules.teacherId, session.userId));
-  if (isAdmin && filterHari) conds.push(eq(schedules.hari, filterHari));
-  if (isAdmin && filterClass) conds.push(eq(schedules.classroomId, filterClass));
+  if (isAdmin && filterClass) {
+    conds.push(eq(schedules.classroomId, filterClass));
+  }
+  if (isAdmin && filterTeacher) {
+    conds.push(eq(schedules.teacherId, filterTeacher));
+  }
 
   const raw = await db
     .select({
@@ -108,57 +101,12 @@ export default async function SchedulesPage({
       </div>
 
       {isAdmin && (
-        <form
-          action="/schedules"
-          method="get"
-          className="flex flex-wrap items-end gap-3 rounded-md border border-foreground/30 bg-card p-3"
-        >
-          <div className="space-y-1">
-            <Label htmlFor="filter-hari" className="text-xs">
-              Hari
-            </Label>
-            <Select name="hari" defaultValue={filterHari ?? "all"}>
-              <SelectTrigger id="filter-hari" className="w-[140px]">
-                <SelectValue placeholder="Semua hari" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">Semua hari</SelectItem>
-                {DAYS.map((day) => (
-                  <SelectItem key={day} value={day}>
-                    {day}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="space-y-1">
-            <Label htmlFor="filter-kelas" className="text-xs">
-              Kelas
-            </Label>
-            <Select
-              name="classroomId"
-              defaultValue={filterClass ?? "all"}
-            >
-              <SelectTrigger id="filter-kelas" className="w-[140px]">
-                <SelectValue placeholder="Semua kelas" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">Semua kelas</SelectItem>
-                {classOptions.map((c) => (
-                  <SelectItem key={c.id} value={c.id}>
-                    {c.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <Button type="submit" variant="secondary">
-            Filter
-          </Button>
-          <Button asChild variant="ghost">
-            <Link href="/schedules">Reset</Link>
-          </Button>
-        </form>
+        <ScheduleFilters
+          classes={classOptions}
+          teachers={teacherOptions}
+          selectedClassroomId={filterClass ?? null}
+          selectedTeacherId={filterTeacher ?? null}
+        />
       )}
 
       <SchedulesManager

@@ -24,10 +24,18 @@ CSS v4**, **Drizzle ORM**, dan **Neon PostgreSQL**.
   `classes.id`, `ON DELETE SET NULL`). Menu Siswa ada di rute `/students`.
 - **Jadwal Pembelajaran**: `hari` (Senin–Minggu), `jam_ke` (1–10),
   `jam_mulai`–`jam_selesai`, `mapel_id` (relasi `subjects`), `classroom_id`
-  (relasi `classes`), `teacher_id` (relasi `users`, opsional). Admin bisa
-  CRUD + filter hari/kelas; guru hanya melihat jadwalnya sendiri (read-only).
-  Bentrok kelas di slot yang sama dicegah via validasi + unique index
+  (relasi `classes`), `teacher_id` (relasi `users`, opsional). Bentrok kelas
+  di slot yang sama dicegah via validasi + unique index
   (`schedules_class_slot_unique`); bentrok guru juga divalidasi.
+  Halaman `/schedules` memakai tampilan **timetable mingguan** (bukan tabel):
+  grid hari × jam ke (header hari ber-fill `table-header` dengan jumlah jadwal
+  per hari, kolom jam `Ke-1..10`), kartu jadwal menampilkan mapel, badge
+  kelas, rentang jam, dan nama guru; sel kosong bisa diklik admin untuk
+  membuka dialog tambah yang sudah terisi hari + jam ke. Di ponsel tampil
+  sebagai daftar kartu per hari. Filter admin (Kelas, Guru) memakai Select
+  yang langsung berpindah saat dipilih (tanpa tombol Filter) + tombol Reset;
+  guru hanya melihat jadwalnya sendiri (read-only). Edit/Hapus ada di kartu
+  jadwal (ikon dengan aria-label Indonesia) dan memakai dialog/AlertDialog.
 - **Kehadiran (presensi siswa per sesi jadwal)**: tabel `attendances` —
   `id`, `schedule_id` (FK `schedules`, cascade), `student_id` (FK `students`,
   cascade), `date`, `status` enum `Hadir/Sakit/Izin/Alpa`, `notes`,
