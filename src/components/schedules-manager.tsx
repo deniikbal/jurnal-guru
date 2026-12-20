@@ -3,7 +3,6 @@
 import { useActionState, useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
-  CalendarDays,
   Loader2,
   Pencil,
   Plus,
@@ -33,7 +32,6 @@ import {
   EmptyContent,
   EmptyDescription,
   EmptyHeader,
-  EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
 import { Input } from "@/components/ui/input";
@@ -420,9 +418,6 @@ export function SchedulesManager({
         <div className="rounded-md border border-foreground/30 bg-card">
           <Empty className="rounded-md border-0 py-10">
             <EmptyHeader>
-              <EmptyMedia variant="icon">
-                <CalendarDays aria-hidden="true" />
-              </EmptyMedia>
               <EmptyTitle>Belum ada jadwal</EmptyTitle>
               <EmptyDescription>
                 {canManage
@@ -445,10 +440,10 @@ export function SchedulesManager({
               <TabsTrigger
                 key={day}
                 value={day}
-                className="h-8 gap-1 rounded-md px-2 text-xs font-medium text-muted-foreground after:hidden hover:bg-muted hover:text-foreground data-active:bg-accent data-active:text-accent-foreground data-active:shadow-none group-data-[variant=default]/tabs-list:data-active:shadow-none"
+                className="h-8 gap-1 rounded-md px-2 text-xs font-medium text-muted-foreground after:hidden hover:bg-muted hover:text-foreground data-active:bg-accent data-active:text-accent-foreground data-active:shadow-none group-data-[variant=default]/tabs-list:data-active:shadow-none [@media(pointer:coarse)]:h-11"
               >
                 <span>{day}</span>
-                <span className="text-[11px] tabular-nums opacity-80">
+                <span className="text-[11px] tabular-nums">
                   {dayCounts.get(day) ?? 0}
                 </span>
               </TabsTrigger>
@@ -458,14 +453,11 @@ export function SchedulesManager({
           {DAYS.map((day) => {
             const items = dayRows(day);
             return (
-              <TabsContent key={day} value={day} className="mt-3">
+              <TabsContent key={day} value={day} className="mt-3 max-w-3xl">
                 {items.length === 0 ? (
                   <div className="rounded-md border border-foreground/30 bg-card">
                     <Empty className="rounded-md border-0 py-8">
                       <EmptyHeader>
-                        <EmptyMedia variant="icon">
-                          <CalendarDays aria-hidden="true" />
-                        </EmptyMedia>
                         <EmptyTitle>
                           Tidak ada jadwal hari {day}
                         </EmptyTitle>

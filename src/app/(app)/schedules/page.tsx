@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { and, asc, eq } from "drizzle-orm";
 import { requireSession } from "@/lib/auth";
 import { db } from "@/lib/db";
@@ -10,6 +11,10 @@ import {
   type ScheduleDay,
   type ScheduleItem,
 } from "@/components/schedules-manager";
+
+export const metadata: Metadata = {
+  title: "Jadwal Pembelajaran",
+};
 
 type SearchParams = {
   classroomId?: string;
