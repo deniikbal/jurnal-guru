@@ -8,7 +8,7 @@ import {
   BarChart3,
   BookOpen,
   CalendarDays,
-  ChevronDown,
+  ChevronsUpDown,
   ClipboardCheck,
   GraduationCap,
   KeyRound,
@@ -50,6 +50,25 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Separator } from "@/components/ui/separator";
+import {
+  Sidebar,
+  SidebarContent,
+  SidebarFooter,
+  SidebarGroup,
+  SidebarGroupContent,
+  SidebarGroupLabel,
+  SidebarHeader,
+  SidebarInset,
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  SidebarProvider,
+  SidebarRail,
+  SidebarTrigger,
+  useSidebar,
+} from "@/components/ui/sidebar";
+import { TooltipProvider } from "@/components/ui/tooltip";
 
 const initialPasswordState: ChangePasswordState = null;
 
@@ -135,115 +154,15 @@ function ChangePasswordDialog({
   );
 }
 
-function AccountMenu({
-  session,
-  variant,
-  onPasswordOpen,
-}: {
-  session: SessionPayload;
-  variant: "sidebar" | "mobile";
-  onPasswordOpen: () => void;
-}) {
-  const [isLoggingOut, startLogout] = useTransition();
+function MobileSidebarAutoClose() {
+  const { isMobile, setOpenMobile } = useSidebar();
+  const pathname = usePathname();
 
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        {variant === "sidebar" ? (
-          <Button
-            variant="ghost"
-            className="h-auto w-full justify-start gap-2 px-2 py-2"
-          >
-            <Avatar className="size-8">
-              <AvatarFallback className="text-xs">
-                {initials(session.name)}
-              </AvatarFallback>
-            </Avatar>
-            <span className="min-w-0 flex-1 text-left">
-              <span className="block truncate text-sm font-medium">
-                {session.name}
-              </span>
-              <span className="block truncate text-xs text-muted-foreground">
-                {session.email}
-              </span>
-            </span>
-            <ChevronDown className="size-4 shrink-0 text-muted-foreground" />
-          </Button>
-        ) : (
-          <Button variant="ghost" className="h-9 gap-1.5 px-2">
-            <Avatar className="size-7">
-              <AvatarFallback className="text-xs">
-                {initials(session.name)}
-              </AvatarFallback>
-            </Avatar>
-            <ChevronDown className="size-4" />
-          </Button>
-        )}
-      </DropdownMenuTrigger>
-      <DropdownMenuContent
-        align={variant === "sidebar" ? "start" : "end"}
-        side={variant === "sidebar" ? "top" : "bottom"}
-        className="w-60"
-      >
-        <DropdownMenuLabel className="space-y-1">
-          <div className="text-sm font-medium">{session.name}</div>
-          <div className="text-xs font-normal text-muted-foreground">
-            {session.email}
-          </div>
-          <Badge variant="secondary" className="mt-1">
-            {session.role === "admin" ? "Admin" : "Guru"}
-          </Badge>
-        </DropdownMenuLabel>
-        <DropdownMenuSeparator />
-        <DropdownMenuItem onSelect={onPasswordOpen}>
-          <KeyRound className="size-4" />
-          Ubah Password
-        </DropdownMenuItem>
-        <DropdownMenuItem
-          disabled={isLoggingOut}
-          onSelect={() =>
-            startLogout(async () => {
-              await logout();
-            })
-          }
-        >
-          {isLoggingOut ? (
-            <Loader2 className="size-4 animate-spin" />
-          ) : (
-            <LogOut className="size-4" />
-          )}
-          Keluar
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
-  );
-}
+  useEffect(() => {
+    if (isMobile) setOpenMobile(false);
+  }, [pathname, isMobile, setOpenMobile]);
 
-function NavLink({
-  item,
-  active,
-  compact = false,
-}: {
-  item: NavItem;
-  active: boolean;
-  compact?: boolean;
-}) {
-  const Icon = item.icon;
-  return (
-    <Link
-      href={item.href}
-      className={`flex items-center gap-2 rounded-md text-sm whitespace-nowrap transition-colors ${
-        compact ? "px-2.5 py-1.5" : "px-2.5 py-2"
-      } ${
-        active
-          ? "bg-muted font-medium text-foreground"
-          : "text-muted-foreground hover:bg-muted hover:text-foreground"
-      }`}
-    >
-      <Icon className="size-4" />
-      {item.label}
-    </Link>
-  );
+  return null;
 }
 
 export function AppShell({
@@ -255,6 +174,7 @@ export function AppShell({
 }) {
   const pathname = usePathname();
   const [passwordOpen, setPasswordOpen] = useState(false);
+  const [isLoggingOut, startLogout] = useTransition();
 
   const isAdmin = session.role === "admin";
 
@@ -291,92 +211,146 @@ export function AppShell({
       : []),
   ];
 
-  const allItems = [...mainItems, ...masterItems, ...adminItems];
-
   const isActive = (href: string) =>
     pathname === href || pathname.startsWith(`${href}/`);
 
   return (
-    <div className="min-h-svh bg-muted/20">
-      {/* Sidebar (desktop) */}
-      <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 flex-col border-r bg-background md:flex">
-        <Link
-          href="/dashboard"
-          className="flex h-14 shrink-0 items-center gap-2 border-b px-5 font-semibold"
-        >
-          <span className="flex size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-            <GraduationCap className="size-4" />
-          </span>
-          <span>Jurnal Guru</span>
-        </Link>
+    <SidebarProvider>
+      <TooltipProvider>
+        <MobileSidebarAutoClose />
+        <Sidebar collapsible="icon" variant="inset">
+          <SidebarHeader>
+            <SidebarMenu>
+              <SidebarMenuItem>
+                <SidebarMenuButton size="lg" asChild>
+                  <Link href="/dashboard">
+                    <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+                      <GraduationCap className="size-4" />
+                    </span>
+                    <span className="truncate font-semibold group-data-[collapsible=icon]:hidden">
+                      Jurnal Guru
+                    </span>
+                  </Link>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+            </SidebarMenu>
+          </SidebarHeader>
 
-        <nav className="flex-1 space-y-5 overflow-y-auto p-3">
-          {sections.map((section) => (
-            <div key={section.title} className="space-y-1">
-              <p className="px-2.5 pb-1 text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">
-                {section.title}
-              </p>
-              {section.items.map((item) => (
-                <NavLink
-                  key={item.href}
-                  item={item}
-                  active={isActive(item.href)}
-                />
-              ))}
-            </div>
-          ))}
-        </nav>
+          <SidebarContent>
+            {sections.map((section) => (
+              <SidebarGroup key={section.title}>
+                <SidebarGroupLabel>{section.title}</SidebarGroupLabel>
+                <SidebarGroupContent>
+                  <SidebarMenu>
+                    {section.items.map((item) => {
+                      const Icon = item.icon;
+                      return (
+                        <SidebarMenuItem key={item.href}>
+                          <SidebarMenuButton
+                            asChild
+                            isActive={isActive(item.href)}
+                            tooltip={item.label}
+                          >
+                            <Link href={item.href}>
+                              <Icon />
+                              <span>{item.label}</span>
+                            </Link>
+                          </SidebarMenuButton>
+                        </SidebarMenuItem>
+                      );
+                    })}
+                  </SidebarMenu>
+                </SidebarGroupContent>
+              </SidebarGroup>
+            ))}
+          </SidebarContent>
 
-        <div className="shrink-0 border-t p-3">
-          <AccountMenu
-            session={session}
-            variant="sidebar"
-            onPasswordOpen={() => setPasswordOpen(true)}
-          />
-        </div>
-      </aside>
+          <SidebarFooter>
+            <SidebarMenu>
+              <SidebarMenuItem>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <SidebarMenuButton
+                      size="lg"
+                      className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
+                    >
+                      <Avatar className="size-8 rounded-lg">
+                        <AvatarFallback className="rounded-lg text-xs">
+                          {initials(session.name)}
+                        </AvatarFallback>
+                      </Avatar>
+                      <div className="grid flex-1 text-left text-sm leading-tight group-data-[collapsible=icon]:hidden">
+                        <span className="truncate font-medium">
+                          {session.name}
+                        </span>
+                        <span className="truncate text-xs text-muted-foreground">
+                          {session.email}
+                        </span>
+                      </div>
+                      <ChevronsUpDown className="ml-auto size-4 group-data-[collapsible=icon]:hidden" />
+                    </SidebarMenuButton>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent
+                    side="top"
+                    align="start"
+                    className="w-60"
+                  >
+                    <DropdownMenuLabel className="space-y-1">
+                      <div className="text-sm font-medium">{session.name}</div>
+                      <div className="text-xs font-normal text-muted-foreground">
+                        {session.email}
+                      </div>
+                      <Badge variant="secondary" className="mt-1">
+                        {session.role === "admin" ? "Admin" : "Guru"}
+                      </Badge>
+                    </DropdownMenuLabel>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem onSelect={() => setPasswordOpen(true)}>
+                      <KeyRound className="size-4" />
+                      Ubah Password
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                      disabled={isLoggingOut}
+                      onSelect={() =>
+                        startLogout(async () => {
+                          await logout();
+                        })
+                      }
+                    >
+                      {isLoggingOut ? (
+                        <Loader2 className="size-4 animate-spin" />
+                      ) : (
+                        <LogOut className="size-4" />
+                      )}
+                      Keluar
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </SidebarMenuItem>
+            </SidebarMenu>
+          </SidebarFooter>
 
-      {/* Header (mobile) */}
-      <header className="sticky top-0 z-30 border-b bg-background/85 backdrop-blur md:hidden">
-        <div className="flex h-14 items-center gap-2 px-4">
-          <Link
-            href="/dashboard"
-            className="flex items-center gap-2 font-semibold"
-          >
-            <span className="flex size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-              <GraduationCap className="size-4" />
+          <SidebarRail />
+        </Sidebar>
+
+        <SidebarInset>
+          <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center gap-2 border-b bg-background/85 px-3 backdrop-blur">
+            <SidebarTrigger className="-ml-1" />
+            <Separator orientation="vertical" className="mr-1 h-4" />
+            <span className="text-sm font-medium text-muted-foreground">
+              Jurnal Guru
             </span>
-            <span>Jurnal Guru</span>
-          </Link>
-          <div className="ml-auto">
-            <AccountMenu
-              session={session}
-              variant="mobile"
-              onPasswordOpen={() => setPasswordOpen(true)}
-            />
+          </header>
+          <div className="mx-auto w-full max-w-6xl px-4 py-6 md:px-6">
+            {children}
           </div>
-        </div>
-        <nav className="flex items-center gap-1 overflow-x-auto border-t px-3 py-1.5">
-          {allItems.map((item) => (
-            <NavLink
-              key={item.href}
-              item={item}
-              active={isActive(item.href)}
-              compact
-            />
-          ))}
-        </nav>
-      </header>
+        </SidebarInset>
 
-      {/* Content */}
-      <div className="md:pl-64">
-        <main className="mx-auto max-w-6xl px-4 py-6">{children}</main>
-      </div>
-
-      <ChangePasswordDialog
-        open={passwordOpen}
-        onOpenChange={setPasswordOpen}
-      />
-    </div>
+        <ChangePasswordDialog
+          open={passwordOpen}
+          onOpenChange={setPasswordOpen}
+        />
+      </TooltipProvider>
+    </SidebarProvider>
   );
 }

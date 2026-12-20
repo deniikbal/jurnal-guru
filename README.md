@@ -46,7 +46,10 @@ CSS v4**, **Drizzle ORM**, dan **Neon PostgreSQL**.
 - **Semua ID memakai UUID** (`uuid` + `gen_random_uuid()`): `users.id`,
   `activities.id`, `activities.teacher_id`, `classes.id`, `students.id`,
   `students.classroom_id`, `subjects.id`
-- Sidebar di desktop (≥768px), header + nav horizontal di mobile
+- Sidebar memakai komponen resmi shadcn **Sidebar** (`SidebarProvider`,
+  `Sidebar` collapsible icon + variant inset, `SidebarHeader/Content/Footer`,
+  `SidebarGroup`, `SidebarMenu`, `SidebarRail`, `SidebarInset`,
+  `SidebarTrigger`); di mobile otomatis jadi Sheet dan menutup saat pindah menu.
 - Tabel tidak menampilkan kolom ID; konfirmasi hapus/nonaktifkan memakai
   AlertDialog shadcn (`src/components/confirm-dialog.tsx`), bukan `confirm()`
 - Semua kontrol UI memakai komponen shadcn (`src/components/ui/*`,
