@@ -1,0 +1,40 @@
+const dateFormatter = new Intl.DateTimeFormat("id-ID", {
+  weekday: "short",
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+  timeZone: "UTC",
+});
+
+export function todayISO(timeZone = "Asia/Jakarta") {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date())
+    .replace(/\//g, "-");
+}
+
+export function monthStartISO(date: string) {
+  return `${date.slice(0, 7)}-01`;
+}
+
+export function formatDateID(date: string) {
+  const parsed = new Date(`${date}T00:00:00Z`);
+  if (Number.isNaN(parsed.getTime())) return date;
+  return dateFormatter.format(parsed);
+}
+
+export function formatTime(time: string) {
+  return time.slice(0, 5);
+}
+
+export function initials(name: string) {
+  return name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((p) => p[0]?.toUpperCase() ?? "")
+    .join("");
+}

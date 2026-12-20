@@ -1,0 +1,82 @@
+# Jurnal Guru
+
+Aplikasi pencatatan kegiatan mengajar guru: login guru, catat kegiatan harian,
+dashboard admin, laporan per periode (termasuk export CSV).
+
+Dibangun dengan **Next.js 15 (App Router, TypeScript)**, **shadcn/ui + Tailwind
+CSS v4**, **Drizzle ORM**, dan **Neon PostgreSQL**.
+
+## Fitur
+
+- Login berbasis email + password (session HttpOnly cookie, JWT HS256, bcrypt)
+- **Guru**: mencatat, mengedit, menghapus kegiatannya sendiri (tanggal, jam,
+  mata pelajaran, kelas, catatan opsional), filter riwayat
+- **Admin**: dashboard semua guru, kelola akun guru (tambah, reset password,
+  aktif/nonaktif), laporan per periode + rekap per guru + export CSV
+- Halaman admin dilindungi di server (bukan hanya menu yang disembunyikan)
+
+## Konfigurasi
+
+Buat `.env.local` (jangan di-commit):
+
+```bash
+DATABASE_URL=postgresql://user:password@host.neon.tech/neondb?sslmode=require
+AUTH_SECRET=<string acak panjang>
+# Opsional: set 1 jika aplikasi diakses lewat HTTPS
+COOKIE_SECURE=0
+# Untuk seed admin awal
+SEED_ADMIN_EMAIL=admin@sekolah.id
+SEED_ADMIN_PASSWORD=admin123
+```
+
+## Perintah
+
+Gunakan Node.js 20+/22 (di VPS ini: `/home/ubuntu/.nvm/versions/node/v22.24.0/bin`).
+
+```bash
+npm install
+npm run db:push     # buat/sinkronkan tabel ke Neon
+npm run db:seed     # buat akun admin awal (jika belum ada)
+npm run build
+npm run start -- -H 127.0.0.1 -p 3000
+```
+
+Pengembangan: `npm run dev` (Turbopack).
+
+## Akses di VPS ini
+
+Service systemd sudah aktif dan berjalan di `127.0.0.1:3000`:
+
+```bash
+systemctl status jurnal-guru
+systemctl restart jurnal-guru
+journalctl -u jurnal-guru -f
+```
+
+Dari komputer Anda, buka lewat SSH tunnel:
+
+```bash
+ssh -L 3000:localhost:3000 root@43.157.205.128
+```
+
+Lalu buka `http://localhost:3000`.
+
+## Akun awal
+
+- Admin: `admin@sekolah.id` / `admin123` (dari `.env.local`)
+- Ganti password admin lewat menu akun → **Ubah Password** setelah login pertama.
+- Tambahkan akun guru lewat halaman **Guru** (menu khusus admin).
+
+## Struktur singkat
+
+```
+src/app/login            halaman login + server action
+src/app/(app)/           halaman terproteksi: dashboard, activities, reports, teachers
+src/app/api/reports/     export CSV (cek role admin)
+src/components/          app shell, tabel, form, manager guru (shadcn/ui)
+src/lib/db/              koneksi Neon + skema Drizzle
+src/lib/auth.ts          session cookie (jose + bcrypt)
+src/lib/queries.ts       query laporan & statistik
+scripts/seed.mjs         seed admin
+package.json             db:push, db:seed, typecheck
+```

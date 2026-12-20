@@ -1,0 +1,16 @@
+[Unit]
+Description=Jurnal Guru - aplikasi catatan kegiatan guru (Next.js)
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=/root/projects/jurnal-guru
+Environment=NODE_ENV=production
+Environment=NEXT_TELEMETRY_DISABLED=1
+Environment=PATH=/home/ubuntu/.nvm/versions/node/v22.24.0/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+ExecStart=/home/ubuntu/.nvm/versions/node/v22.24.0/bin/node /root/projects/jurnal-guru/node_modules/next/dist/bin/next start -H 127.0.0.1 -p 3000
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target
