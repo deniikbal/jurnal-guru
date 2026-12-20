@@ -11,13 +11,22 @@ CSS v4**, **Drizzle ORM**, dan **Neon PostgreSQL**.
 
 - Login berbasis email + password (session HttpOnly cookie, JWT HS256, bcrypt)
 - **Menu Kegiatan lama dihapus**: route `/activities`, halaman, form, dan
-  komponen aksinya sudah dihapus (404). Dashboard kini memakai ringkasan
+  komponen aksinya sudah dihapus (404). Dashboard memakai ringkasan
   **Jurnal Harian** (jurnal bulan ini, total jurnal, jurnal dengan penilaian,
-  dan tabel jurnal terbaru). Menu **Laporan** (`/reports`) dan export CSV
-  masih membaca tabel lama `activities` (data kegiatan lama) sampai
-  dimigrasikan ke jurnal.
+  dan tabel jurnal terbaru).
 - **Admin**: dashboard semua guru, kelola akun guru (tambah, reset password,
-  aktif/nonaktif), laporan per periode + rekap per guru + export CSV
+  aktif/nonaktif).
+- **Laporan (`/reports`, admin)**: filter otomatis Kelas (default kelas
+  pertama), Dari/Sampai tanggal, dan Reset. Ringkasan 3 kartu: Kehadiran
+  kelas (%), Jurnal tercatat, Penilaian. Tiga bagian per kelas:
+  **Rekap kehadiran** (tabel No, Nama, Hadir, Sakit, Izin, Alpa, % Kehadiran
+  per siswa dari presensi periode), **Rekap jurnal** (semua jurnal kelas pada
+  periode: tanggal, jam, mapel, guru, materi, penilaian + bobot + jumlah
+  siswa + rata-rata; jurnal tanpa penilaian ditandai "Tanpa penilaian"), dan
+  **Rekap nilai** (No, Nama, kolom per jenis penilaian/bobot dengan sub-kolom
+  Quiz 1, Quiz 2, dst + Rata-rata). Tabel dibungkus `overflow-x-auto` dengan
+  petunjuk geser di mobile. Laporan kegiatan lama (`activities`) beserta route
+  export CSV-nya sudah dihapus.
 - **Master Data (admin)**: Kelas (`id`, `classroom`), Siswa (`id`, `name`,
   `gender`, `nis`, `classroom_id`, `created_at`, `updated_at`), Mapel (`id`,
   `mapel`) — CRUD. Siswa terhubung ke kelas lewat `classroom_id` (FK ke
@@ -235,12 +244,12 @@ Lalu buka `http://localhost:3000`.
 
 ```
 src/app/login            halaman login + server action
-src/app/(app)/           halaman terproteksi: dashboard, activities, reports, teachers
-src/app/api/reports/     export CSV (cek role admin)
-src/components/          app shell, tabel, form, manager guru (shadcn/ui)
+src/app/(app)/           halaman terproteksi: dashboard, schedules, attendance, journals,
+                         assessments, reports, teachers, master data
+src/components/          app shell, tabel, form, dialog, filter (shadcn/ui)
 src/lib/db/              koneksi Neon + skema Drizzle
 src/lib/auth.ts          session cookie (jose + bcrypt)
-src/lib/queries.ts       query laporan & statistik
+src/lib/queries.ts       query guru & statistik
 scripts/seed.mjs         seed admin
 package.json             db:push, db:seed, typecheck
 ```
