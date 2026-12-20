@@ -50,3 +50,33 @@ export const resetPasswordSchema = z.object({
     .min(6, "Password minimal 6 karakter")
     .max(100, "Password terlalu panjang"),
 });
+
+export const classSchema = z.object({
+  classroom: z
+    .string()
+    .trim()
+    .min(1, "Nama kelas wajib diisi")
+    .max(50, "Nama kelas terlalu panjang"),
+});
+
+export const subjectSchema = z.object({
+  mapel: z
+    .string()
+    .trim()
+    .min(1, "Nama mapel wajib diisi")
+    .max(100, "Nama mapel terlalu panjang"),
+});
+
+export const studentSchema = z.object({
+  name: z
+    .string()
+    .trim()
+    .min(2, "Nama minimal 2 karakter")
+    .max(100, "Nama terlalu panjang"),
+  gender: z.enum(["L", "P"]),
+  nis: z
+    .string()
+    .trim()
+    .min(1, "NIS wajib diisi")
+    .max(30, "NIS terlalu panjang"),
+});

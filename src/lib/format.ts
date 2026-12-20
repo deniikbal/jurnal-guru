@@ -30,6 +30,21 @@ export function formatTime(time: string) {
   return time.slice(0, 5);
 }
 
+const dateTimeFormatter = new Intl.DateTimeFormat("id-ID", {
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+  hour: "2-digit",
+  minute: "2-digit",
+  timeZone: "Asia/Jakarta",
+});
+
+export function formatDateTimeID(value: Date | string) {
+  const date = typeof value === "string" ? new Date(value) : value;
+  if (Number.isNaN(date.getTime())) return String(value);
+  return dateTimeFormatter.format(date);
+}
+
 export function initials(name: string) {
   return name
     .split(/\s+/)

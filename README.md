@@ -13,6 +13,9 @@ CSS v4**, **Drizzle ORM**, dan **Neon PostgreSQL**.
   mata pelajaran, kelas, catatan opsional), filter riwayat
 - **Admin**: dashboard semua guru, kelola akun guru (tambah, reset password,
   aktif/nonaktif), laporan per periode + rekap per guru + export CSV
+- **Master Data (admin)**: Kelas (`id`, `classroom`), Student (`id`, `name`,
+  `gender`, `nis`, `created_at`, `updated_at`), Mapel (`id`, `mapel`) — CRUD
+- Sidebar di desktop (≥768px), header + nav horizontal di mobile
 - Halaman admin dilindungi di server (bukan hanya menu yang disembunyikan)
 
 ## Konfigurasi

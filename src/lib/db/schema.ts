@@ -50,5 +50,33 @@ export const activities = pgTable(
   ],
 );
 
+export const studentGenderEnum = pgEnum("student_gender", ["L", "P"]);
+
+export const classes = pgTable("classes", {
+  id: serial("id").primaryKey(),
+  classroom: text("classroom").notNull().unique(),
+});
+
+export const subjects = pgTable("subjects", {
+  id: serial("id").primaryKey(),
+  mapel: text("mapel").notNull().unique(),
+});
+
+export const students = pgTable("students", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  gender: studentGenderEnum("gender").notNull(),
+  nis: text("nis").notNull().unique(),
+  createdAt: timestamp("created_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+});
+
 export type User = typeof users.$inferSelect;
 export type Activity = typeof activities.$inferSelect;
+export type Student = typeof students.$inferSelect;
+export type ClassRoom = typeof classes.$inferSelect;
+export type Subject = typeof subjects.$inferSelect;

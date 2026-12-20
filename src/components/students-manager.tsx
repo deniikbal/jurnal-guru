@@ -1,0 +1,276 @@
+"use client";
+
+import { useActionState, useEffect, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import { Loader2, Pencil, Plus, Trash2 } from "lucide-react";
+import { toast } from "sonner";
+import {
+  deleteStudent,
+  saveStudent,
+  type StudentActionState,
+} from "@/app/(app)/students/actions";
+import { formatDateTimeID } from "@/lib/format";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+
+export type StudentItem = {
+  id: number;
+  name: string;
+  gender: "L" | "P";
+  nis: string;
+  createdAt: string;
+  updatedAt: string;
+};
+
+const initialState: StudentActionState = null;
+
+function StudentDialog({
+  editing,
+  open,
+  onOpenChange,
+}: {
+  editing: StudentItem | null;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}) {
+  const router = useRouter();
+  const [state, formAction, pending] = useActionState(
+    saveStudent,
+    initialState,
+  );
+
+  useEffect(() => {
+    if (state?.ok) {
+      toast.success(
+        editing
+          ? "Data student berhasil diperbarui."
+          : "Data student berhasil ditambahkan.",
+      );
+      onOpenChange(false);
+      router.refresh();
+    } else if (state?.error) {
+      toast.error(state.error);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state]);
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>
+            {editing ? "Edit Student" : "Tambah Student"}
+          </DialogTitle>
+          <DialogDescription>
+            {editing
+              ? "Ubah data student."
+              : "Tambahkan data student baru."}
+          </DialogDescription>
+        </DialogHeader>
+        <form
+          action={formAction}
+          key={editing ? `edit-${editing.id}` : "add"}
+          className="space-y-4"
+        >
+          {editing && <input type="hidden" name="id" value={editing.id} />}
+          <div className="space-y-2">
+            <Label htmlFor="name">Nama</Label>
+            <Input
+              id="name"
+              name="name"
+              defaultValue={editing?.name ?? ""}
+              placeholder="Contoh: Ahmad Rizki"
+              maxLength={100}
+              required
+            />
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-2">
+              <Label htmlFor="gender">Gender</Label>
+              <select
+                id="gender"
+                name="gender"
+                defaultValue={editing?.gender ?? "L"}
+                className="h-8 w-full rounded-lg border border-input bg-background px-2.5 text-sm"
+                required
+              >
+                <option value="L">Laki-laki</option>
+                <option value="P">Perempuan</option>
+              </select>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="nis">NIS</Label>
+              <Input
+                id="nis"
+                name="nis"
+                defaultValue={editing?.nis ?? ""}
+                placeholder="Contoh: 2024001"
+                maxLength={30}
+                required
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => onOpenChange(false)}
+            >
+              Batal
+            </Button>
+            <Button type="submit" disabled={pending}>
+              {pending && <Loader2 className="size-4 animate-spin" />}
+              Simpan
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+export function StudentsManager({ students }: { students: StudentItem[] }) {
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  const [editing, setEditing] = useState<StudentItem | null>(null);
+  const [busyId, setBusyId] = useState<number | null>(null);
+  const [, startTransition] = useTransition();
+
+  function openAdd() {
+    setEditing(null);
+    setOpen(true);
+  }
+
+  function openEdit(student: StudentItem) {
+    setEditing(student);
+    setOpen(true);
+  }
+
+  function handleDelete(student: StudentItem) {
+    if (!window.confirm(`Hapus student "${student.name}"?`)) return;
+    setBusyId(student.id);
+    startTransition(async () => {
+      const res = await deleteStudent(student.id);
+      setBusyId(null);
+      if (res?.error) {
+        toast.error(res.error);
+      } else {
+        toast.success("Data student dihapus.");
+        router.refresh();
+      }
+    });
+  }
+
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center justify-between gap-3">
+        <p className="text-sm text-muted-foreground">
+          Total {students.length} student
+        </p>
+        <Button onClick={openAdd}>
+          <Plus className="size-4" />
+          Tambah Student
+        </Button>
+      </div>
+
+      {students.length === 0 ? (
+        <div className="rounded-lg border bg-background p-10 text-center">
+          <p className="font-medium">Belum ada data student</p>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Klik &ldquo;Tambah Student&rdquo; untuk menambahkan data pertama.
+          </p>
+        </div>
+      ) : (
+        <div className="overflow-x-auto rounded-lg border bg-background">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead className="w-16">ID</TableHead>
+                <TableHead>Nama</TableHead>
+                <TableHead>Gender</TableHead>
+                <TableHead>NIS</TableHead>
+                <TableHead>Dibuat</TableHead>
+                <TableHead>Diperbarui</TableHead>
+                <TableHead className="text-right">Aksi</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {students.map((student) => (
+                <TableRow key={student.id}>
+                  <TableCell className="text-muted-foreground">
+                    {student.id}
+                  </TableCell>
+                  <TableCell className="font-medium">{student.name}</TableCell>
+                  <TableCell>
+                    <Badge variant="secondary">
+                      {student.gender === "L" ? "Laki-laki" : "Perempuan"}
+                    </Badge>
+                  </TableCell>
+                  <TableCell>{student.nis}</TableCell>
+                  <TableCell className="whitespace-nowrap text-muted-foreground">
+                    {formatDateTimeID(student.createdAt)}
+                  </TableCell>
+                  <TableCell className="whitespace-nowrap text-muted-foreground">
+                    {formatDateTimeID(student.updatedAt)}
+                  </TableCell>
+                  <TableCell className="whitespace-nowrap text-right">
+                    <Button
+                      variant="ghost"
+                      size="icon-xs"
+                      aria-label="Edit student"
+                      title="Edit"
+                      onClick={() => openEdit(student)}
+                    >
+                      <Pencil className="size-3.5" />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="icon-xs"
+                      aria-label="Hapus student"
+                      title="Hapus"
+                      disabled={busyId === student.id}
+                      onClick={() => handleDelete(student)}
+                    >
+                      {busyId === student.id ? (
+                        <Loader2 className="size-3.5 animate-spin" />
+                      ) : (
+                        <Trash2 className="size-3.5" />
+                      )}
+                    </Button>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </div>
+      )}
+
+      <StudentDialog
+        editing={editing}
+        open={open}
+        onOpenChange={(value) => {
+          setOpen(value);
+          if (!value) setEditing(null);
+        }}
+      />
+    </div>
+  );
+}
