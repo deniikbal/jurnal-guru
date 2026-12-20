@@ -70,6 +70,11 @@ CSS v4**, **Drizzle ORM**, dan **Neon PostgreSQL**.
   `SidebarHeader/Content/Footer`,
   `SidebarGroup`, `SidebarMenu`, `SidebarRail`, `SidebarInset`,
   `SidebarTrigger`); di mobile otomatis jadi Sheet dan menutup saat pindah menu.
+  Header memakai komponen shadcn **Breadcrumb** (`Breadcrumb`, `BreadcrumbList`,
+  `BreadcrumbItem`, `BreadcrumbLink`, `BreadcrumbPage`, `BreadcrumbSeparator`)
+  yang dihitung dari `usePathname()`: Dashboard / halaman (dan segmen detail
+  untuk `/attendance/record` → Catat Kehadiran, `/journals/record` → Isi Jurnal).
+  Di layar kecil hanya nama halaman aktif yang tampil.
 - Tabel tidak menampilkan kolom ID; konfirmasi hapus/nonaktifkan memakai
   AlertDialog shadcn (`src/components/confirm-dialog.tsx`), bukan `confirm()`
 - Semua kontrol UI memakai komponen shadcn (`src/components/ui/*`,

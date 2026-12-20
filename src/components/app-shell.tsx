@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useState, useTransition } from "react";
+import { Fragment, useActionState, useEffect, useState, useTransition } from "react";
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -31,6 +31,14 @@ import type { SessionPayload } from "@/lib/session-token";
 import { initials } from "@/lib/format";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
+import {
+  Breadcrumb,
+  BreadcrumbItem,
+  BreadcrumbLink,
+  BreadcrumbList,
+  BreadcrumbPage,
+  BreadcrumbSeparator,
+} from "@/components/ui/breadcrumb";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -214,6 +222,35 @@ export function AppShell({
   const isActive = (href: string) =>
     pathname === href || pathname.startsWith(`${href}/`);
 
+  const detailLabels: Record<string, string> = {
+    "/attendance/record": "Catat Kehadiran",
+    "/journals/record": "Isi Jurnal",
+  };
+
+  const allItems = [...mainItems, ...masterItems, ...adminItems];
+  const baseItem =
+    allItems
+      .filter((item) => isActive(item.href))
+      .sort((a, b) => b.href.length - a.href.length)[0] ?? null;
+  const detailLabel = detailLabels[pathname] ?? null;
+
+  const crumbs: { label: string; href?: string }[] = [];
+  if (pathname !== "/dashboard") {
+    crumbs.push({ label: "Dashboard", href: "/dashboard" });
+  }
+  if (baseItem) {
+    crumbs.push({
+      label: baseItem.label,
+      href: detailLabel ? baseItem.href : undefined,
+    });
+  }
+  if (detailLabel) {
+    crumbs.push({ label: detailLabel });
+  }
+  if (crumbs.length === 0) {
+    crumbs.push({ label: "Dashboard" });
+  }
+
   return (
     <SidebarProvider>
       <TooltipProvider>
@@ -342,9 +379,34 @@ export function AppShell({
               aria-label="Buka atau tutup menu samping"
             />
             <Separator orientation="vertical" className="mr-1 h-4" />
-            <span className="text-sm font-medium text-muted-foreground">
-              Jurnal Guru
-            </span>
+            <Breadcrumb>
+              <BreadcrumbList className="text-xs">
+                {crumbs.map((crumb, index) => (
+                  <Fragment key={`${crumb.label}-${index}`}>
+                    {index > 0 && (
+                      <BreadcrumbSeparator className="hidden sm:block" />
+                    )}
+                    <BreadcrumbItem
+                      className={
+                        index < crumbs.length - 1
+                          ? "hidden sm:inline-flex"
+                          : undefined
+                      }
+                    >
+                      {crumb.href ? (
+                        <BreadcrumbLink asChild>
+                          <Link href={crumb.href}>{crumb.label}</Link>
+                        </BreadcrumbLink>
+                      ) : (
+                        <BreadcrumbPage className="font-medium">
+                          {crumb.label}
+                        </BreadcrumbPage>
+                      )}
+                    </BreadcrumbItem>
+                  </Fragment>
+                ))}
+              </BreadcrumbList>
+            </Breadcrumb>
           </header>
           <div className="mx-auto w-full max-w-6xl px-4 py-6 md:px-6">
             {children}
