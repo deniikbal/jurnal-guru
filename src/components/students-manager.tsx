@@ -2,7 +2,13 @@
 
 import { useActionState, useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Loader2, Pencil, Plus, Trash2 } from "lucide-react";
+import {
+  Loader2,
+  Pencil,
+  Plus,
+  Trash2,
+  UsersRound,
+} from "lucide-react";
 import { toast } from "sonner";
 import {
   deleteStudent,
@@ -38,6 +44,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 
 export type ClassOption = { id: string; classroom: string };
 
@@ -238,14 +245,7 @@ export function StudentsManager({
         </Button>
       </div>
 
-      {students.length === 0 ? (
-        <div className="rounded-md border border-foreground/30 bg-card p-8 text-center">
-          <p className="font-medium">Belum ada data student</p>
-          <p className="mt-1 text-xs text-muted-foreground">
-            Klik &ldquo;Tambah Student&rdquo; untuk menambahkan data pertama.
-          </p>
-        </div>
-      ) : (
+      
         <div className="overflow-x-auto max-h-[70vh] overflow-y-auto rounded-md border border-foreground/30 bg-card">
           <Table>
             <TableHeader>
@@ -260,7 +260,22 @@ export function StudentsManager({
               </TableRow>
             </TableHeader>
             <TableBody>
-              {students.map((student) => (
+{students.length === 0 ? (
+<TableRow className="hover:bg-transparent">
+  <TableCell colSpan={7} className="whitespace-normal p-0">
+    <Empty className="rounded-md border-0 py-8">
+      <EmptyHeader>
+        <EmptyMedia variant="icon">
+          <UsersRound aria-hidden="true" />
+        </EmptyMedia>
+        <EmptyTitle>Belum ada data student</EmptyTitle>
+        <EmptyDescription>Klik &ldquo;Tambah Student&rdquo; untuk menambahkan data pertama.</EmptyDescription>
+      </EmptyHeader>
+    </Empty>
+  </TableCell>
+</TableRow>
+) : (
+students.map((student) => (
                 <TableRow key={student.id}>
                   <TableCell className="font-medium">{student.name}</TableCell>
                   <TableCell>
@@ -301,11 +316,12 @@ export function StudentsManager({
                     </Button>
                   </TableCell>
                 </TableRow>
-              ))}
-            </TableBody>
+              ))
+)}
+</TableBody>
           </Table>
         </div>
-      )}
+      
 
       <ConfirmDialog
         open={deleteTarget !== null}

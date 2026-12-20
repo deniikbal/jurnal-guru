@@ -3,7 +3,7 @@
 import { useActionState, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Loader2 } from "lucide-react";
+import { Loader2, UsersRound } from "lucide-react";
 import { toast } from "sonner";
 import {
   saveJournal,
@@ -11,6 +11,13 @@ import {
 } from "@/app/(app)/journals/actions";
 import { ASSESSMENT_TYPES } from "@/lib/validations";
 import { Button } from "@/components/ui/button";
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -124,9 +131,17 @@ export function JournalForm({
           </div>
 
           {students.length === 0 ? (
-            <p className="text-xs text-muted-foreground">
-              Belum ada student di kelas ini, jadi belum ada yang bisa dinilai.
-            </p>
+            <Empty className="rounded-md border-0 py-6">
+              <EmptyHeader>
+                <EmptyMedia variant="icon">
+                  <UsersRound aria-hidden="true" />
+                </EmptyMedia>
+                <EmptyTitle>Belum ada student di kelas ini</EmptyTitle>
+                <EmptyDescription>
+                  Tambahkan student ke kelas jadwal ini agar bisa dinilai.
+                </EmptyDescription>
+              </EmptyHeader>
+            </Empty>
           ) : (
             <>
               <div className="overflow-x-auto rounded-md border border-foreground/30">

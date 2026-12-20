@@ -45,6 +45,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 
 type SearchParams = {
   from?: string;
@@ -290,15 +291,7 @@ export default async function JournalsPage({
         <p className="text-xs text-muted-foreground">
           Periode: {formatDateID(from)} – {formatDateID(to)}
         </p>
-        {rows.length === 0 ? (
-          <div className="rounded-md border border-foreground/30 bg-card p-8 text-center">
-            <p className="font-medium">Belum ada jurnal</p>
-            <p className="mt-1 text-xs text-muted-foreground">
-              Pilih jadwal dan tanggal di atas, lalu klik &ldquo;Isi
-              Jurnal&rdquo;.
-            </p>
-          </div>
-        ) : (
+        
           <div className="overflow-x-auto max-h-[70vh] overflow-y-auto rounded-md border border-foreground/30 bg-card">
             <Table>
               <TableHeader>
@@ -316,7 +309,22 @@ export default async function JournalsPage({
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {rows.map((row) => {
+{rows.length === 0 ? (
+<TableRow className="hover:bg-transparent">
+  <TableCell colSpan={10} className="whitespace-normal p-0">
+    <Empty className="rounded-md border-0 py-8">
+      <EmptyHeader>
+        <EmptyMedia variant="icon">
+          <NotebookPen aria-hidden="true" />
+        </EmptyMedia>
+        <EmptyTitle>Belum ada jurnal</EmptyTitle>
+        <EmptyDescription>Pilih jadwal dan tanggal di atas, lalu klik &ldquo;Isi Jurnal&rdquo;.</EmptyDescription>
+      </EmptyHeader>
+    </Empty>
+  </TableCell>
+</TableRow>
+) : (
+rows.map((row) => {
                   const stat = statsByJournal.get(row.id);
                   return (
                     <TableRow key={row.id}>
@@ -380,11 +388,12 @@ export default async function JournalsPage({
                       </TableCell>
                     </TableRow>
                   );
-                })}
-              </TableBody>
+                })
+)}
+</TableBody>
             </Table>
           </div>
-        )}
+        
       </div>
     </div>
   );

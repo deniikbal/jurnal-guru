@@ -1,5 +1,8 @@
 import Link from "next/link";
-import { Download } from "lucide-react";
+import {
+  Download,
+  Users,
+} from "lucide-react";
 import { isUuid } from "@/lib/ids";
 import { requireAdmin } from "@/lib/auth";
 import {
@@ -36,6 +39,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 
 type SearchParams = {
   from?: string;
@@ -205,11 +209,7 @@ export default async function ReportsPage({
 
       <div className="space-y-3">
         <h2 className="text-sm font-semibold">Rekap per guru</h2>
-        {summaries.length === 0 ? (
-          <div className="rounded-md border border-foreground/30 bg-card p-6 text-center text-xs text-muted-foreground">
-            Belum ada guru terdaftar.
-          </div>
-        ) : (
+        
           <div className="overflow-x-auto max-h-[70vh] overflow-y-auto rounded-md border border-foreground/30 bg-card">
             <Table>
               <TableHeader>
@@ -220,7 +220,22 @@ export default async function ReportsPage({
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {summaries.map((s) => (
+{summaries.length === 0 ? (
+<TableRow className="hover:bg-transparent">
+  <TableCell colSpan={3} className="whitespace-normal p-0">
+    <Empty className="rounded-md border-0 py-8">
+      <EmptyHeader>
+        <EmptyMedia variant="icon">
+          <Users aria-hidden="true" />
+        </EmptyMedia>
+        <EmptyTitle>Belum ada guru terdaftar</EmptyTitle>
+        <EmptyDescription>Tambahkan akun guru di menu Guru untuk melihat rekap.</EmptyDescription>
+      </EmptyHeader>
+    </Empty>
+  </TableCell>
+</TableRow>
+) : (
+summaries.map((s) => (
                   <TableRow key={s.teacherId}>
                     <TableCell className="font-medium">{s.name}</TableCell>
                     <TableCell>
@@ -230,11 +245,12 @@ export default async function ReportsPage({
                     </TableCell>
                     <TableCell className="text-right">{s.total}</TableCell>
                   </TableRow>
-                ))}
-              </TableBody>
+                ))
+)}
+</TableBody>
             </Table>
           </div>
-        )}
+        
       </div>
 
       <div className="space-y-3">

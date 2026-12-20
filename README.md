@@ -59,7 +59,9 @@ CSS v4**, **Drizzle ORM**, dan **Neon PostgreSQL**.
   sticky dengan fill `table-header` dan sel `py-1.5 text-xs`, Dialog/AlertDialog
   header ber-fill `table-header` dan footer strip `bg-muted/60`. State memuat
   (`(app)/loading.tsx`) dan gagal dengan tombol coba lagi (`(app)/error.tsx`)
-  tersedia untuk semua halaman aplikasi.
+  tersedia untuk semua halaman aplikasi. Tabel kosong memakai komponen shadcn
+  `Empty` (`EmptyHeader`, `EmptyMedia`, `EmptyTitle`, `EmptyDescription`) di
+  dalam satu baris `colSpan` penuh sehingga header tabel tetap terlihat.
 - **Semua ID memakai UUID** (`uuid` + `gen_random_uuid()`): `users.id`,
   `activities.id`, `activities.teacher_id`, `classes.id`, `students.id`,
   `students.classroom_id`, `subjects.id`

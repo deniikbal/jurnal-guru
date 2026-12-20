@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { UsersRound } from "lucide-react";
 import { and, asc, eq } from "drizzle-orm";
 import { isUuid } from "@/lib/ids";
 import { requireSession } from "@/lib/auth";
@@ -17,6 +18,13 @@ import { ATTENDANCE_STATUSES } from "@/lib/validations";
 import { saveAttendance } from "@/app/(app)/attendance/actions";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -117,12 +125,23 @@ export default async function AttendanceRecordPage({
 
       {studentRows.length === 0 ? (
         <Card>
-          <CardContent className="py-8 text-center text-xs text-muted-foreground">
-            Belum ada student di kelas {schedule.classroom}.{" "}
-            <Link href="/students" className="font-medium text-foreground underline">
-              Tambahkan student
-            </Link>{" "}
-            terlebih dahulu.
+          <CardContent className="p-0">
+            <Empty className="rounded-md border-0 py-8">
+              <EmptyHeader>
+                <EmptyMedia variant="icon">
+                  <UsersRound aria-hidden="true" />
+                </EmptyMedia>
+                <EmptyTitle>
+                  Belum ada student di kelas {schedule.classroom}
+                </EmptyTitle>
+                <EmptyDescription>
+                  <Link href="/students" className="font-medium">
+                    Tambahkan student
+                  </Link>{" "}
+                  terlebih dahulu agar kehadiran bisa dicatat.
+                </EmptyDescription>
+              </EmptyHeader>
+            </Empty>
           </CardContent>
         </Card>
       ) : (

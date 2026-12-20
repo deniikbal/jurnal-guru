@@ -2,7 +2,13 @@
 
 import { useActionState, useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { KeyRound, Loader2, Plus, Power } from "lucide-react";
+import {
+  KeyRound,
+  Loader2,
+  Plus,
+  Power,
+  Users,
+} from "lucide-react";
 import { toast } from "sonner";
 import {
   createTeacher,
@@ -32,6 +38,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 
 export type TeacherItem = {
   id: string;
@@ -228,14 +235,7 @@ export function TeachersManager({ teachers }: { teachers: TeacherItem[] }) {
         <AddTeacherDialog />
       </div>
 
-      {teachers.length === 0 ? (
-        <div className="rounded-md border border-foreground/30 bg-card p-8 text-center">
-          <p className="font-medium">Belum ada akun guru</p>
-          <p className="mt-1 text-xs text-muted-foreground">
-            Klik &ldquo;Tambah Guru&rdquo; untuk membuat akun pertama.
-          </p>
-        </div>
-      ) : (
+      
         <div className="overflow-x-auto max-h-[70vh] overflow-y-auto rounded-md border border-foreground/30 bg-card">
           <Table>
             <TableHeader>
@@ -247,7 +247,22 @@ export function TeachersManager({ teachers }: { teachers: TeacherItem[] }) {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {teachers.map((t) => (
+{teachers.length === 0 ? (
+<TableRow className="hover:bg-transparent">
+  <TableCell colSpan={4} className="whitespace-normal p-0">
+    <Empty className="rounded-md border-0 py-8">
+      <EmptyHeader>
+        <EmptyMedia variant="icon">
+          <Users aria-hidden="true" />
+        </EmptyMedia>
+        <EmptyTitle>Belum ada akun guru</EmptyTitle>
+        <EmptyDescription>Klik &ldquo;Tambah Guru&rdquo; untuk membuat akun pertama.</EmptyDescription>
+      </EmptyHeader>
+    </Empty>
+  </TableCell>
+</TableRow>
+) : (
+teachers.map((t) => (
                 <TableRow key={t.id}>
                   <TableCell className="font-medium">{t.name}</TableCell>
                   <TableCell>{t.email}</TableCell>
@@ -286,11 +301,12 @@ export function TeachersManager({ teachers }: { teachers: TeacherItem[] }) {
                     </Button>
                   </TableCell>
                 </TableRow>
-              ))}
-            </TableBody>
+              ))
+)}
+</TableBody>
           </Table>
         </div>
-      )}
+      
 
       {resetTarget && (
         <ResetPasswordDialog

@@ -2,7 +2,13 @@
 
 import { useActionState, useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Loader2, Pencil, Plus, Trash2 } from "lucide-react";
+import {
+  Inbox,
+  Loader2,
+  Pencil,
+  Plus,
+  Trash2,
+} from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/confirm-dialog";
@@ -25,6 +31,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 
 export type ListActionState = { ok?: boolean; error?: string } | null;
 
@@ -169,14 +176,7 @@ export function SimpleListManager({
         </Dialog>
       </div>
 
-      {items.length === 0 ? (
-        <div className="rounded-md border border-foreground/30 bg-card p-8 text-center">
-          <p className="font-medium">Belum ada {itemLabel.toLowerCase()}</p>
-          <p className="mt-1 text-xs text-muted-foreground">
-            Klik &ldquo;{addLabel}&rdquo; untuk menambahkan data pertama.
-          </p>
-        </div>
-      ) : (
+      
         <div className="overflow-x-auto max-h-[70vh] overflow-y-auto rounded-md border border-foreground/30 bg-card">
           <Table>
             <TableHeader>
@@ -186,7 +186,22 @@ export function SimpleListManager({
               </TableRow>
             </TableHeader>
             <TableBody>
-              {items.map((item) => (
+{items.length === 0 ? (
+<TableRow className="hover:bg-transparent">
+  <TableCell colSpan={2} className="whitespace-normal p-0">
+    <Empty className="rounded-md border-0 py-8">
+      <EmptyHeader>
+        <EmptyMedia variant="icon">
+          <Inbox aria-hidden="true" />
+        </EmptyMedia>
+        <EmptyTitle>Belum ada {itemLabel.toLowerCase()}</EmptyTitle>
+        <EmptyDescription>Klik &ldquo;{addLabel}&rdquo; untuk menambahkan data pertama.</EmptyDescription>
+      </EmptyHeader>
+    </Empty>
+  </TableCell>
+</TableRow>
+) : (
+items.map((item) => (
                 <TableRow key={item.id}>
                   <TableCell className="font-medium">{item.value}</TableCell>
                   <TableCell className="whitespace-nowrap text-right">
@@ -210,11 +225,12 @@ export function SimpleListManager({
                     </Button>
                   </TableCell>
                 </TableRow>
-              ))}
-            </TableBody>
+              ))
+)}
+</TableBody>
           </Table>
         </div>
-      )}
+      
 
       <ConfirmDialog
         open={deleteTarget !== null}

@@ -1,8 +1,15 @@
-import { Pencil } from "lucide-react";
+import { BookOpen, Pencil } from "lucide-react";
 import type { ActivityRow } from "@/lib/queries";
 import { formatDateID, formatTime } from "@/lib/format";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty";
 import {
   Table,
   TableBody,
@@ -23,16 +30,8 @@ export function ActivitiesTable({
   showTeacher?: boolean;
   allowActions?: boolean;
 }) {
-  if (rows.length === 0) {
-    return (
-      <div className="rounded-md border border-foreground/30 bg-card p-8 text-center">
-        <p className="font-medium">Belum ada kegiatan</p>
-        <p className="mt-1 text-xs text-muted-foreground">
-          Klik &ldquo;Catat Kegiatan&rdquo; untuk menambahkan data.
-        </p>
-      </div>
-    );
-  }
+  const columnCount =
+    5 + (showTeacher ? 1 : 0) + (allowActions ? 1 : 0);
 
   return (
     <div className="overflow-x-auto max-h-[70vh] overflow-y-auto rounded-md border border-foreground/30 bg-card">
@@ -49,44 +48,66 @@ export function ActivitiesTable({
           </TableRow>
         </TableHeader>
         <TableBody>
-          {rows.map((row) => (
-            <TableRow key={row.id}>
-              <TableCell className="whitespace-nowrap">
-                {formatDateID(row.date)}
-              </TableCell>
-              <TableCell className="whitespace-nowrap">
-                {formatTime(row.time)}
-              </TableCell>
-              {showTeacher && <TableCell>{row.teacherName}</TableCell>}
-              <TableCell>
-                <Badge variant="secondary">{row.subject}</Badge>
-              </TableCell>
-              <TableCell>{row.className}</TableCell>
+          {rows.length === 0 ? (
+            <TableRow className="hover:bg-transparent">
               <TableCell
-                className="max-w-[240px] truncate text-muted-foreground"
-                title={row.notes ?? ""}
+                colSpan={columnCount}
+                className="whitespace-normal p-0"
               >
-                {row.notes || "-"}
+                <Empty className="rounded-md border-0 py-8">
+                  <EmptyHeader>
+                    <EmptyMedia variant="icon">
+                      <BookOpen aria-hidden="true" />
+                    </EmptyMedia>
+                    <EmptyTitle>Belum ada kegiatan</EmptyTitle>
+                    <EmptyDescription>
+                      Klik &ldquo;Catat Kegiatan&rdquo; untuk menambahkan data.
+                    </EmptyDescription>
+                  </EmptyHeader>
+                </Empty>
               </TableCell>
-              {allowActions && (
-                <TableCell className="whitespace-nowrap text-right">
-                  <ActivityFormDialog
-                    activity={row}
-                    trigger={
-                      <Button
-                        variant="ghost"
-                        size="icon-xs"
-                        aria-label="Edit kegiatan"
-                      >
-                        <Pencil className="size-4" />
-                      </Button>
-                    }
-                  />
-                  <DeleteActivityButton id={row.id} />
-                </TableCell>
-              )}
             </TableRow>
-          ))}
+          ) : (
+            rows.map((row) => (
+              <TableRow key={row.id}>
+                <TableCell className="whitespace-nowrap">
+                  {formatDateID(row.date)}
+                </TableCell>
+                <TableCell className="whitespace-nowrap">
+                  {formatTime(row.time)}
+                </TableCell>
+                {showTeacher && <TableCell>{row.teacherName}</TableCell>}
+                <TableCell>
+                  <Badge variant="secondary">{row.subject}</Badge>
+                </TableCell>
+                <TableCell>{row.className}</TableCell>
+                <TableCell
+                  className="max-w-[240px] truncate text-muted-foreground"
+                  title={row.notes ?? ""}
+                >
+                  {row.notes || "-"}
+                </TableCell>
+                {allowActions && (
+                  <TableCell className="whitespace-nowrap text-right">
+                    <ActivityFormDialog
+                      activity={row}
+                      trigger={
+                        <Button
+                          variant="ghost"
+                          size="icon-xs"
+                          aria-label="Edit kegiatan"
+                          title="Edit kegiatan"
+                        >
+                          <Pencil className="size-4" aria-hidden="true" />
+                        </Button>
+                      }
+                    />
+                    <DeleteActivityButton id={row.id} />
+                  </TableCell>
+                )}
+              </TableRow>
+            ))
+          )}
         </TableBody>
       </Table>
     </div>

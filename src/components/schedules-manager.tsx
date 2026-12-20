@@ -2,7 +2,13 @@
 
 import { useActionState, useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Loader2, Pencil, Plus, Trash2 } from "lucide-react";
+import {
+  CalendarDays,
+  Loader2,
+  Pencil,
+  Plus,
+  Trash2,
+} from "lucide-react";
 import { toast } from "sonner";
 import {
   deleteSchedule,
@@ -38,6 +44,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 
 export type ScheduleDay =
   | "Senin"
@@ -349,16 +356,7 @@ export function SchedulesManager({
         </div>
       )}
 
-      {rows.length === 0 ? (
-        <div className="rounded-md border border-foreground/30 bg-card p-8 text-center">
-          <p className="font-medium">Belum ada jadwal</p>
-          <p className="mt-1 text-xs text-muted-foreground">
-            {canManage
-              ? "Klik \u201cTambah Jadwal\u201d untuk menambahkan jadwal pertama."
-              : "Belum ada jadwal yang ditugaskan untuk Anda."}
-          </p>
-        </div>
-      ) : (
+      
         <div className="overflow-x-auto max-h-[70vh] overflow-y-auto rounded-md border border-foreground/30 bg-card">
           <Table>
             <TableHeader>
@@ -373,7 +371,22 @@ export function SchedulesManager({
               </TableRow>
             </TableHeader>
             <TableBody>
-              {rows.map((item) => (
+{rows.length === 0 ? (
+<TableRow className="hover:bg-transparent">
+  <TableCell colSpan={7} className="whitespace-normal p-0">
+    <Empty className="rounded-md border-0 py-8">
+      <EmptyHeader>
+        <EmptyMedia variant="icon">
+          <CalendarDays aria-hidden="true" />
+        </EmptyMedia>
+        <EmptyTitle>Belum ada jadwal</EmptyTitle>
+        <EmptyDescription>{canManage ? "Klik \u201cTambah Jadwal\u201d untuk menambahkan jadwal pertama." : "Belum ada jadwal yang ditugaskan untuk Anda."}</EmptyDescription>
+      </EmptyHeader>
+    </Empty>
+  </TableCell>
+</TableRow>
+) : (
+rows.map((item) => (
                 <TableRow key={item.id}>
                   <TableCell className="font-medium">{item.hari}</TableCell>
                   <TableCell>
@@ -412,11 +425,12 @@ export function SchedulesManager({
                     </TableCell>
                   )}
                 </TableRow>
-              ))}
-            </TableBody>
+              ))
+)}
+</TableBody>
           </Table>
         </div>
-      )}
+      
 
       {canManage && (
         <>
