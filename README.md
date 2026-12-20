@@ -88,10 +88,15 @@ CSS v4**, **Drizzle ORM**, dan **Neon PostgreSQL**.
   Kelas / Mata Pelajaran / Dari–Sampai tanggal + Reset, dan kartu per
   penilaian (tanggal · hari, mapel · kelas, badge jenis penilaian + bobot,
   jam, materi, jumlah siswa dinilai, tertinggi/terendah, rata-rata, guru).
-  Tombol **Lihat Nilai** membuka Dialog detail read-only (statistik + daftar
-  siswa & nilai lewat server action `getAssessmentDetail`), tombol **Edit**
-  membuka `JournalDialog` yang sama untuk mengubah nilai. Admin melihat semua;
-  guru hanya jadwalnya.
+  Tombol **Isi Nilai** membuka `AssessmentScoreDialog` yang fokus ke pengisian
+  nilai saja: judul dialog menyebut nama penilaian + bobot (mis. "Nilai Quiz
+  (20%)"), deskripsi mapel · kelas · tanggal · jam, lalu daftar siswa kelas
+  dengan input nilai 0–100 (prefill nilai lama, kosong = tidak dinilai; tanpa
+  textarea materi/switch). Data lewat server action `getAssessmentEntry` dan
+  `saveAssessmentScores` (validasi 0–100, minimal satu nilai, delete+insert
+  assessments, revalidate `/assessments` + `/journals`). Edit jurnal (materi,
+  penilaian) tetap hanya di halaman `/journals`. Admin melihat semua; guru
+  hanya jadwalnya.
 - **Desain (DESIGN.md e-Rapor)**: dokumen arah desain ada di root repo
   (`DESIGN.md`, termasuk `Dial: ENERGY 1 / RHYTHM 2 / MOTION 1`). Token warna di `src/app/globals.css` (light
   saja, tanpa dark mode): petrol `hsl(190 72% 21%)` sebagai primary, netral

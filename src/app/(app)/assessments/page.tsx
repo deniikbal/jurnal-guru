@@ -11,7 +11,7 @@ import {
   max,
   min,
 } from "drizzle-orm";
-import { Eye, Pencil } from "lucide-react";
+import { Pencil } from "lucide-react";
 import { isUuid } from "@/lib/ids";
 import { requireSession } from "@/lib/auth";
 import { db } from "@/lib/db";
@@ -31,9 +31,8 @@ import {
   monthStartISO,
   todayISO,
 } from "@/lib/format";
-import { AssessmentDetailDialog } from "@/components/assessment-detail-dialog";
 import { AssessmentFilters } from "@/components/assessment-filters";
-import { JournalDialog } from "@/components/journal-dialog";
+import { AssessmentScoreDialog } from "@/components/assessment-score-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -282,27 +281,15 @@ export default async function AssessmentsPage({
                     <p className="text-sm font-semibold tabular-nums">
                       Rata-rata {row.rata.toFixed(1)}
                     </p>
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <AssessmentDetailDialog
-                        journalId={row.id}
-                        trigger={
-                          <Button variant="outline" size="sm">
-                            <Eye className="size-4" aria-hidden="true" />
-                            Lihat Nilai
-                          </Button>
-                        }
-                      />
-                      <JournalDialog
-                        scheduleId={row.scheduleId}
-                        date={row.date}
-                        trigger={
-                          <Button variant="outline" size="sm">
-                            <Pencil className="size-4" aria-hidden="true" />
-                            Edit
-                          </Button>
-                        }
-                      />
-                    </div>
+                    <AssessmentScoreDialog
+                      journalId={row.id}
+                      trigger={
+                        <Button variant="outline" size="sm">
+                          <Pencil className="size-4" aria-hidden="true" />
+                          Isi Nilai
+                        </Button>
+                      }
+                    />
                   </div>
                 </div>
               </li>
