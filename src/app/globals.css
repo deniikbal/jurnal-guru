@@ -100,3 +100,10 @@
     @apply bg-background font-sans text-foreground text-sm;
   }
 }
+
+/* Radix Select merender <select aria-hidden> sebagai anak terakhir. Di wadah
+   space-y-*, tombol trigger ikut mendapat margin-bottom sehingga Select duduk
+   4px lebih tinggi dari Input. Nolkan margin itu agar sejajar. */
+[data-slot="select-trigger"]:has(+ select[aria-hidden="true"]) {
+  margin-bottom: 0;
+}
