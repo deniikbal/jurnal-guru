@@ -24,7 +24,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 
 export type ActivityFormData = {
-  id: number;
+  id: string;
   date: string;
   time: string;
   subject: string;

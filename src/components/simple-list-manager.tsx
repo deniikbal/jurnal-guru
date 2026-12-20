@@ -27,7 +27,7 @@ import {
 
 export type ListActionState = { ok?: boolean; error?: string } | null;
 
-export type SimpleListItem = { id: number; value: string };
+export type SimpleListItem = { id: string; value: string };
 
 export function SimpleListManager({
   items,
@@ -51,12 +51,12 @@ export function SimpleListManager({
     prev: ListActionState,
     formData: FormData,
   ) => Promise<ListActionState>;
-  deleteAction: (id: number) => Promise<{ ok?: boolean; error?: string }>;
+  deleteAction: (id: string) => Promise<{ ok?: boolean; error?: string }>;
 }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<SimpleListItem | null>(null);
-  const [busyId, setBusyId] = useState<number | null>(null);
+  const [busyId, setBusyId] = useState<string | null>(null);
   const [, startTransition] = useTransition();
   const [state, formAction, pending] = useActionState(saveAction, null);
 

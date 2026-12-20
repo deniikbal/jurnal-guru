@@ -13,7 +13,7 @@ import { db } from "./db";
 import { activities, users } from "./db/schema";
 
 export type ActivityFilters = {
-  teacherId?: number;
+  teacherId?: string;
   from?: string;
   to?: string;
   subject?: string;
@@ -21,8 +21,8 @@ export type ActivityFilters = {
 };
 
 export type ActivityRow = {
-  id: number;
-  teacherId: number;
+  id: string;
+  teacherId: string;
   teacherName: string;
   date: string;
   time: string;
@@ -63,7 +63,7 @@ export async function listActivities(
     .limit(filters.limit ?? 200);
 }
 
-export async function getActivityById(id: number) {
+export async function getActivityById(id: string) {
   const [row] = await db
     .select()
     .from(activities)
@@ -124,7 +124,7 @@ export async function listTeachers() {
 }
 
 export type TeacherSummary = {
-  teacherId: number;
+  teacherId: string;
   name: string;
   isActive: boolean;
   total: number;

@@ -31,11 +31,15 @@ import {
   TableRow,
 } from "@/components/ui/table";
 
+export type ClassOption = { id: string; classroom: string };
+
 export type StudentItem = {
-  id: number;
+  id: string;
   name: string;
   gender: "L" | "P";
   nis: string;
+  classroomId: string | null;
+  classroomName: string | null;
   createdAt: string;
   updatedAt: string;
 };
@@ -46,10 +50,12 @@ function StudentDialog({
   editing,
   open,
   onOpenChange,
+  classes,
 }: {
   editing: StudentItem | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  classes: ClassOption[];
 }) {
   const router = useRouter();
   const [state, formAction, pending] = useActionState(
@@ -128,6 +134,30 @@ function StudentDialog({
               />
             </div>
           </div>
+          <div className="space-y-2">
+            <Label htmlFor="classroomId">Kelas</Label>
+            <select
+              id="classroomId"
+              name="classroomId"
+              defaultValue={editing?.classroomId ?? ""}
+              className="h-8 w-full rounded-lg border border-input bg-background px-2.5 text-sm"
+              required
+            >
+              <option value="" disabled>
+                Pilih kelas
+              </option>
+              {classes.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.classroom}
+                </option>
+              ))}
+            </select>
+            {classes.length === 0 && (
+              <p className="text-xs text-destructive">
+                Belum ada kelas. Tambahkan dulu di menu Kelas.
+              </p>
+            )}
+          </div>
           <DialogFooter>
             <Button
               type="button"
@@ -147,11 +177,17 @@ function StudentDialog({
   );
 }
 
-export function StudentsManager({ students }: { students: StudentItem[] }) {
+export function StudentsManager({
+  students,
+  classes,
+}: {
+  students: StudentItem[];
+  classes: ClassOption[];
+}) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<StudentItem | null>(null);
-  const [busyId, setBusyId] = useState<number | null>(null);
+  const [busyId, setBusyId] = useState<string | null>(null);
   const [, startTransition] = useTransition();
 
   function openAdd() {
@@ -207,6 +243,7 @@ export function StudentsManager({ students }: { students: StudentItem[] }) {
                 <TableHead>Nama</TableHead>
                 <TableHead>Gender</TableHead>
                 <TableHead>NIS</TableHead>
+                <TableHead>Kelas</TableHead>
                 <TableHead>Dibuat</TableHead>
                 <TableHead>Diperbarui</TableHead>
                 <TableHead className="text-right">Aksi</TableHead>
@@ -225,6 +262,11 @@ export function StudentsManager({ students }: { students: StudentItem[] }) {
                     </Badge>
                   </TableCell>
                   <TableCell>{student.nis}</TableCell>
+                  <TableCell>
+                    {student.classroomName ?? (
+                      <span className="text-muted-foreground">-</span>
+                    )}
+                  </TableCell>
                   <TableCell className="whitespace-nowrap text-muted-foreground">
                     {formatDateTimeID(student.createdAt)}
                   </TableCell>
@@ -270,6 +312,7 @@ export function StudentsManager({ students }: { students: StudentItem[] }) {
           setOpen(value);
           if (!value) setEditing(null);
         }}
+        classes={classes}
       />
     </div>
   );

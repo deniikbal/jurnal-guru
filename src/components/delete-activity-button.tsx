@@ -7,7 +7,7 @@ import { toast } from "sonner";
 import { deleteActivity } from "@/app/(app)/activities/actions";
 import { Button } from "@/components/ui/button";
 
-export function DeleteActivityButton({ id }: { id: number }) {
+export function DeleteActivityButton({ id }: { id: string }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
 

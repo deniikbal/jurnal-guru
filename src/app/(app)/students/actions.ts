@@ -4,7 +4,7 @@ import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { students } from "@/lib/db/schema";
+import { classes, students } from "@/lib/db/schema";
 import { studentSchema } from "@/lib/validations";
 
 export type StudentActionState = { ok?: boolean; error?: string } | null;
@@ -19,14 +19,24 @@ export async function saveStudent(
     name: formData.get("name"),
     gender: formData.get("gender"),
     nis: formData.get("nis"),
+    classroomId: formData.get("classroomId"),
   });
   if (!parsed.success) {
     return { error: parsed.error.issues[0]?.message ?? "Input tidak valid." };
   }
 
-  const { name, gender, nis } = parsed.data;
+  const { name, gender, nis, classroomId } = parsed.data;
   const idRaw = formData.get("id");
-  const id = idRaw ? Number(idRaw) : null;
+  const id = idRaw ? String(idRaw) : null;
+
+  const [classroom] = await db
+    .select()
+    .from(classes)
+    .where(eq(classes.id, classroomId))
+    .limit(1);
+  if (!classroom) {
+    return { error: "Kelas tidak ditemukan." };
+  }
 
   const [existing] = await db
     .select()
@@ -41,10 +51,10 @@ export async function saveStudent(
     if (id) {
       await db
         .update(students)
-        .set({ name, gender, nis, updatedAt: new Date() })
+        .set({ name, gender, nis, classroomId, updatedAt: new Date() })
         .where(eq(students.id, id));
     } else {
-      await db.insert(students).values({ name, gender, nis });
+      await db.insert(students).values({ name, gender, nis, classroomId });
     }
   } catch {
     return { error: "Gagal menyimpan data student." };
@@ -55,7 +65,7 @@ export async function saveStudent(
 }
 
 export async function deleteStudent(
-  id: number,
+  id: string,
 ): Promise<{ ok?: boolean; error?: string }> {
   await requireAdmin();
   try {

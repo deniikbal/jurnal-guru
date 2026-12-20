@@ -22,7 +22,7 @@ export async function saveSubject(
 
   const mapel = parsed.data.mapel;
   const idRaw = formData.get("id");
-  const id = idRaw ? Number(idRaw) : null;
+  const id = idRaw ? String(idRaw) : null;
 
   const [existing] = await db
     .select()
@@ -50,7 +50,7 @@ export async function saveSubject(
 }
 
 export async function deleteSubject(
-  id: number,
+  id: string,
 ): Promise<{ ok?: boolean; error?: string }> {
   await requireAdmin();
   try {

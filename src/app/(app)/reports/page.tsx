@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Download } from "lucide-react";
+import { isUuid } from "@/lib/ids";
 import { requireAdmin } from "@/lib/auth";
 import {
   listActivities,
@@ -46,10 +47,7 @@ export default async function ReportsPage({
   const today = todayISO();
   const from = sp.from || monthStartISO(today);
   const to = sp.to || today;
-  const parsedTeacherId = sp.teacherId ? Number(sp.teacherId) : undefined;
-  const teacherId = Number.isFinite(parsedTeacherId)
-    ? parsedTeacherId
-    : undefined;
+  const teacherId = isUuid(sp.teacherId) ? sp.teacherId : undefined;
   const subject = sp.subject?.trim() || undefined;
 
   const [teachers, summaries, rows, stats] = await Promise.all([

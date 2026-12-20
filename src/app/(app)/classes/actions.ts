@@ -24,7 +24,7 @@ export async function saveClass(
 
   const classroom = parsed.data.classroom;
   const idRaw = formData.get("id");
-  const id = idRaw ? Number(idRaw) : null;
+  const id = idRaw ? String(idRaw) : null;
 
   const [existing] = await db
     .select()
@@ -52,7 +52,7 @@ export async function saveClass(
 }
 
 export async function deleteClass(
-  id: number,
+  id: string,
 ): Promise<{ ok?: boolean; error?: string }> {
   await requireAdmin();
   try {

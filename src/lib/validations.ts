@@ -44,7 +44,7 @@ export const changePasswordSchema = z.object({
 });
 
 export const resetPasswordSchema = z.object({
-  id: z.coerce.number().int().positive(),
+  id: z.string().uuid("Akun tidak valid"),
   newPassword: z
     .string()
     .min(6, "Password minimal 6 karakter")
@@ -79,4 +79,5 @@ export const studentSchema = z.object({
     .trim()
     .min(1, "NIS wajib diisi")
     .max(30, "NIS terlalu panjang"),
+  classroomId: z.string().uuid("Kelas wajib dipilih"),
 });

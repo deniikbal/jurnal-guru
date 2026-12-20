@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Plus } from "lucide-react";
+import { isUuid } from "@/lib/ids";
 import { requireSession } from "@/lib/auth";
 import { listActivities, listTeachers } from "@/lib/queries";
 import { ActivityFormDialog } from "@/components/activity-form";
@@ -29,13 +30,13 @@ export default async function ActivitiesPage({
   const to = sp.to || undefined;
   const subject = sp.subject?.trim() || undefined;
   const teacherId = isAdmin
-    ? sp.teacherId
-      ? Number(sp.teacherId)
+    ? isUuid(sp.teacherId)
+      ? sp.teacherId
       : undefined
     : session.userId;
 
   const rows = await listActivities({
-    teacherId: Number.isFinite(teacherId) ? teacherId : undefined,
+    teacherId,
     from,
     to,
     subject,

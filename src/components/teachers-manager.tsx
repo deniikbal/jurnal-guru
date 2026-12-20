@@ -33,7 +33,7 @@ import {
 } from "@/components/ui/table";
 
 export type TeacherItem = {
-  id: number;
+  id: string;
   name: string;
   email: string;
   isActive: boolean;
@@ -195,7 +195,7 @@ function ResetPasswordDialog({
 export function TeachersManager({ teachers }: { teachers: TeacherItem[] }) {
   const router = useRouter();
   const [resetTarget, setResetTarget] = useState<TeacherItem | null>(null);
-  const [busyId, setBusyId] = useState<number | null>(null);
+  const [busyId, setBusyId] = useState<string | null>(null);
   const [, startTransition] = useTransition();
 
   function handleToggle(teacher: TeacherItem) {

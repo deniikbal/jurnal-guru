@@ -1,4 +1,5 @@
 import type { NextRequest } from "next/server";
+import { isUuid } from "@/lib/ids";
 import { getSession } from "@/lib/auth";
 import { listActivities } from "@/lib/queries";
 
@@ -19,12 +20,8 @@ export async function GET(request: NextRequest) {
   const from = sp.get("from") || undefined;
   const to = sp.get("to") || undefined;
   const subject = sp.get("subject")?.trim() || undefined;
-  const parsedTeacherId = sp.get("teacherId")
-    ? Number(sp.get("teacherId"))
-    : undefined;
-  const teacherId = Number.isFinite(parsedTeacherId)
-    ? parsedTeacherId
-    : undefined;
+  const teacherIdParam = sp.get("teacherId");
+  const teacherId = isUuid(teacherIdParam) ? teacherIdParam : undefined;
 
   const rows = await listActivities({
     from,

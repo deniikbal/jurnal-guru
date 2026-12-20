@@ -42,7 +42,7 @@ export async function saveActivity(
 
   const idRaw = formData.get("id");
   if (idRaw) {
-    const id = Number(idRaw);
+    const id = String(idRaw);
     const [existing] = await db
       .select()
       .from(activities)
@@ -65,7 +65,7 @@ export async function saveActivity(
 }
 
 export async function deleteActivity(
-  id: number,
+  id: string,
 ): Promise<{ ok?: boolean; error?: string }> {
   const session = await requireSession();
   const [existing] = await db

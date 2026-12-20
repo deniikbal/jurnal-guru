@@ -79,7 +79,7 @@ export async function resetTeacherPassword(
 }
 
 export async function toggleTeacherActive(
-  id: number,
+  id: string,
 ): Promise<{ ok?: boolean; error?: string }> {
   const admin = await requireAdmin();
   if (id === admin.userId) {

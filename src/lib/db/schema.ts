@@ -2,19 +2,18 @@ import {
   boolean,
   date,
   index,
-  integer,
   pgEnum,
   pgTable,
-  serial,
   text,
   time,
   timestamp,
+  uuid,
 } from "drizzle-orm/pg-core";
 
 export const userRoleEnum = pgEnum("user_role", ["admin", "guru"]);
 
 export const users = pgTable("users", {
-  id: serial("id").primaryKey(),
+  id: uuid("id").primaryKey().defaultRandom(),
   name: text("name").notNull(),
   email: text("email").notNull().unique(),
   passwordHash: text("password_hash").notNull(),
@@ -28,8 +27,8 @@ export const users = pgTable("users", {
 export const activities = pgTable(
   "activities",
   {
-    id: serial("id").primaryKey(),
-    teacherId: integer("teacher_id")
+    id: uuid("id").primaryKey().defaultRandom(),
+    teacherId: uuid("teacher_id")
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
     date: date("date", { mode: "string" }).notNull(),
@@ -53,20 +52,23 @@ export const activities = pgTable(
 export const studentGenderEnum = pgEnum("student_gender", ["L", "P"]);
 
 export const classes = pgTable("classes", {
-  id: serial("id").primaryKey(),
+  id: uuid("id").primaryKey().defaultRandom(),
   classroom: text("classroom").notNull().unique(),
 });
 
 export const subjects = pgTable("subjects", {
-  id: serial("id").primaryKey(),
+  id: uuid("id").primaryKey().defaultRandom(),
   mapel: text("mapel").notNull().unique(),
 });
 
 export const students = pgTable("students", {
-  id: serial("id").primaryKey(),
+  id: uuid("id").primaryKey().defaultRandom(),
   name: text("name").notNull(),
   gender: studentGenderEnum("gender").notNull(),
   nis: text("nis").notNull().unique(),
+  classroomId: uuid("classroom_id").references(() => classes.id, {
+    onDelete: "set null",
+  }),
   createdAt: timestamp("created_at", { withTimezone: true })
     .notNull()
     .defaultNow(),

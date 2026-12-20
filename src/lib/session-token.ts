@@ -1,9 +1,10 @@
 import { SignJWT, jwtVerify } from "jose";
+import { isUuid } from "./ids";
 
 export const SESSION_COOKIE = "jurnal_session";
 
 export type SessionPayload = {
-  userId: number;
+  userId: string;
   name: string;
   email: string;
   role: "admin" | "guru";
@@ -30,8 +31,11 @@ export async function verifySession(
 ): Promise<SessionPayload | null> {
   try {
     const { payload } = await jwtVerify(token, getSecret());
+    const userId = String(payload.userId ?? "");
+    // Sesi lama (sebelum migrasi UUID) memakai id angka — paksa login ulang.
+    if (!isUuid(userId)) return null;
     return {
-      userId: Number(payload.userId),
+      userId,
       name: String(payload.name),
       email: String(payload.email),
       role: payload.role === "admin" ? "admin" : "guru",

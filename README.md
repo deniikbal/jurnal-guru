@@ -14,7 +14,12 @@ CSS v4**, **Drizzle ORM**, dan **Neon PostgreSQL**.
 - **Admin**: dashboard semua guru, kelola akun guru (tambah, reset password,
   aktif/nonaktif), laporan per periode + rekap per guru + export CSV
 - **Master Data (admin)**: Kelas (`id`, `classroom`), Student (`id`, `name`,
-  `gender`, `nis`, `created_at`, `updated_at`), Mapel (`id`, `mapel`) — CRUD
+  `gender`, `nis`, `classroom_id`, `created_at`, `updated_at`), Mapel (`id`,
+  `mapel`) — CRUD. Student terhubung ke kelas lewat `classroom_id` (FK ke
+  `classes.id`, `ON DELETE SET NULL`).
+- **Semua ID memakai UUID** (`uuid` + `gen_random_uuid()`): `users.id`,
+  `activities.id`, `activities.teacher_id`, `classes.id`, `students.id`,
+  `students.classroom_id`, `subjects.id`
 - Sidebar di desktop (≥768px), header + nav horizontal di mobile
 - Halaman admin dilindungi di server (bukan hanya menu yang disembunyikan)
 
