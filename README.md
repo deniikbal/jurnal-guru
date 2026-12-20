@@ -27,11 +27,17 @@ CSS v4**, **Drizzle ORM**, dan **Neon PostgreSQL**.
   Quiz 1, Quiz 2, dst + Rata-rata). Tabel dibungkus `overflow-x-auto` dengan
   petunjuk geser di mobile. Laporan kegiatan lama (`activities`) beserta route
   export CSV-nya sudah dihapus.
-- **Master Data (admin)**: Kelas (`id`, `classroom`), Siswa (`id`, `name`,
+- **Master Data (admin)**: Kelas (`id`, `classroom`, `teacher_id` FK ke
+  `users.id` ON DELETE SET NULL untuk wali kelas), Siswa (`id`, `name`,
   `gender`, `nis`, `classroom_id`, `created_at`, `updated_at`), Mapel (`id`,
   `mapel`) — CRUD. Siswa terhubung ke kelas lewat `classroom_id` (FK ke
   `classes.id`, `ON DELETE SET NULL`). Menu Siswa ada di rute `/students`.
-  Halaman `/classes` punya tombol **Import Excel** (`ClassImportDialog`):
+  Halaman `/classes` memakai `ClassesManager`: tabel kolom Kelas, Wali Kelas,
+  Jumlah, Aksi; form tambah/edit berisi Nama Kelas + Select Wali Kelas (guru
+  dari `users` role guru, opsi "Belum ditentukan", guru nonaktif ditandai);
+  kolom **Jumlah** berisi tombol "n siswa" yang membuka AlertDialog daftar
+  siswa kelas tersebut (nomor, nama, NIS; kosong menampilkan pesan belum ada
+  siswa). Halaman `/classes` punya tombol **Import Excel** (`ClassImportDialog`):
   unggah file `.xlsx`/`.xls` berisi satu kolom nama kelas (baris judul seperti
   "Nama Kelas" dilewati, kelas yang sudah ada dan duplikat dalam file
   dilewati, baris tidak valid dilaporkan) lewat server action `importClasses`

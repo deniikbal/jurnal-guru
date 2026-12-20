@@ -57,6 +57,9 @@ export const studentGenderEnum = pgEnum("student_gender", ["L", "P"]);
 export const classes = pgTable("classes", {
   id: uuid("id").primaryKey().defaultRandom(),
   classroom: text("classroom").notNull().unique(),
+  teacherId: uuid("teacher_id").references(() => users.id, {
+    onDelete: "set null",
+  }),
 });
 
 export const subjects = pgTable("subjects", {

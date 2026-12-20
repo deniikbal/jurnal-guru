@@ -1,10 +1,11 @@
 "use server";
 
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { classes } from "@/lib/db/schema";
+import { classes, users } from "@/lib/db/schema";
+import { isUuid } from "@/lib/ids";
 import { classSchema } from "@/lib/validations";
 
 export type MasterActionState = { ok?: boolean; error?: string } | null;
@@ -25,6 +26,22 @@ export async function saveClass(
   const classroom = parsed.data.classroom;
   const idRaw = formData.get("id");
   const id = idRaw ? String(idRaw) : null;
+  const teacherRaw = String(formData.get("teacherId") ?? "").trim();
+  const teacherId =
+    teacherRaw && teacherRaw !== "none" ? teacherRaw : null;
+  if (teacherId) {
+    if (!isUuid(teacherId)) {
+      return { error: "Wali kelas tidak valid." };
+    }
+    const [teacher] = await db
+      .select({ id: users.id })
+      .from(users)
+      .where(and(eq(users.id, teacherId), eq(users.role, "guru")))
+      .limit(1);
+    if (!teacher) {
+      return { error: "Wali kelas tidak ditemukan." };
+    }
+  }
 
   const [existing] = await db
     .select()
@@ -37,9 +54,12 @@ export async function saveClass(
 
   try {
     if (id) {
-      await db.update(classes).set({ classroom }).where(eq(classes.id, id));
+      await db
+        .update(classes)
+        .set({ classroom, teacherId })
+        .where(eq(classes.id, id));
     } else {
-      await db.insert(classes).values({ classroom });
+      await db.insert(classes).values({ classroom, teacherId });
     }
   } catch {
     return { error: "Gagal menyimpan kelas." };
