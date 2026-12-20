@@ -1,6 +1,7 @@
 import Link from "next/link";
+import type { Metadata } from "next";
 import { and, asc, avg, count, desc, eq, gte, lte } from "drizzle-orm";
-import { NotebookPen, Pencil } from "lucide-react";
+import { NotebookPen, Pencil, Plus } from "lucide-react";
 import { isUuid } from "@/lib/ids";
 import { requireSession } from "@/lib/auth";
 import { db } from "@/lib/db";
@@ -21,6 +22,8 @@ import {
   todayISO,
 } from "@/lib/format";
 import { DAYS } from "@/lib/validations";
+import { JournalDialog } from "@/components/journal-dialog";
+import { JournalFilters } from "@/components/journal-filters";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -30,24 +33,16 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyTitle,
+} from "@/components/ui/empty";
+
+export const metadata: Metadata = {
+  title: "Jurnal Harian",
+};
 
 type SearchParams = {
   from?: string;
@@ -64,26 +59,56 @@ export default async function JournalsPage({
   const isAdmin = session.role === "admin";
   const sp = await searchParams;
   const today = todayISO();
-  const from = sp.from || monthStartISO(today);
-  const to = sp.to || today;
-  const filterClass = isAdmin && isUuid(sp.classroomId) ? sp.classroomId : undefined;
+  const defaultFrom = monthStartISO(today);
+  const defaultTo = today;
+  const from = sp.from || defaultFrom;
+  const to = sp.to || defaultTo;
+  const filterClass =
+    isAdmin && isUuid(sp.classroomId) ? sp.classroomId : undefined;
 
-  const [scheduleRows, classRows] = await Promise.all([
+  const todayNameRaw = new Intl.DateTimeFormat("id-ID", {
+    weekday: "long",
+    timeZone: "Asia/Jakarta",
+  }).format(new Date());
+  const todayName = (DAYS as readonly string[]).includes(todayNameRaw)
+    ? todayNameRaw
+    : "Senin";
+
+  const [scheduleRows, classRows, filledRows] = await Promise.all([
     db
       .select({
         id: schedules.id,
         hari: schedules.hari,
         jamKe: schedules.jamKe,
+        jamMulai: schedules.jamMulai,
+        jamSelesai: schedules.jamSelesai,
+        classroomId: schedules.classroomId,
         mapel: subjects.mapel,
         classroom: classes.classroom,
+        teacherName: users.name,
       })
       .from(schedules)
       .innerJoin(subjects, eq(schedules.mapelId, subjects.id))
       .innerJoin(classes, eq(schedules.classroomId, classes.id))
+      .leftJoin(users, eq(schedules.teacherId, users.id))
       .where(isAdmin ? undefined : eq(schedules.teacherId, session.userId)),
     isAdmin
-      ? db.select().from(classes).orderBy(asc(classes.classroom))
+      ? db
+          .select({ id: classes.id, label: classes.classroom })
+          .from(classes)
+          .orderBy(asc(classes.classroom))
       : Promise.resolve([]),
+    db
+      .select({ scheduleId: journals.scheduleId })
+      .from(journals)
+      .innerJoin(schedules, eq(journals.scheduleId, schedules.id))
+      .where(
+        and(
+          eq(journals.date, today),
+          isAdmin ? undefined : eq(schedules.teacherId, session.userId),
+        ),
+      )
+      .groupBy(journals.scheduleId),
   ]);
 
   const dayIndex = (day: string) => (DAYS as readonly string[]).indexOf(day);
@@ -93,6 +118,16 @@ export default async function JournalsPage({
       a.jamKe - b.jamKe ||
       a.classroom.localeCompare(b.classroom),
   );
+  const pickerOptions = scheduleOptions.map((s) => ({
+    id: s.id,
+    label: `${s.hari} jam ke-${s.jamKe} · ${s.mapel} · ${s.classroom}`,
+  }));
+  const todaySessions = scheduleOptions.filter(
+    (s) =>
+      s.hari === todayName &&
+      (!filterClass || s.classroomId === filterClass),
+  );
+  const filledToday = new Set(filledRows.map((row) => row.scheduleId));
 
   const conds = [];
   if (!isAdmin) conds.push(eq(schedules.teacherId, session.userId));
@@ -161,6 +196,15 @@ export default async function JournalsPage({
         </p>
       </div>
 
+      <JournalFilters
+        classes={classRows}
+        selectedClassroomId={filterClass ?? null}
+        from={from}
+        to={to}
+        defaultFrom={defaultFrom}
+        defaultTo={defaultTo}
+      />
+
       {scheduleOptions.length === 0 ? (
         <div className="rounded-md border border-foreground/30 bg-card p-6 text-xs text-muted-foreground">
           Belum ada jadwal.{" "}
@@ -180,228 +224,198 @@ export default async function JournalsPage({
           )}
         </div>
       ) : (
-        <form
-          action="/journals/record"
-          method="get"
-          className="flex flex-wrap items-end gap-3 rounded-md border border-foreground/30 bg-card p-3"
-        >
-          <div className="space-y-1">
-            <Label htmlFor="scheduleId" className="text-xs">
-              Jadwal
-            </Label>
-            <Select name="scheduleId" defaultValue={scheduleOptions[0].id}>
-              <SelectTrigger id="scheduleId" className="w-[320px]">
-                <SelectValue placeholder="Pilih jadwal" />
-              </SelectTrigger>
-              <SelectContent>
-                {scheduleOptions.map((s) => (
-                  <SelectItem key={s.id} value={s.id}>
-                    {s.hari} jam ke-{s.jamKe} • {s.mapel} • {s.classroom}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="space-y-1">
-            <Label htmlFor="date" className="text-xs">
-              Tanggal
-            </Label>
-            <Input
-              id="date"
-              name="date"
-              type="date"
-              defaultValue={today}
-              className="w-[160px]"
-              required
+        <section className="space-y-3">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h2 className="text-sm font-semibold">Jadwal hari ini</h2>
+              <p className="text-xs text-muted-foreground">
+                {formatDateID(today)}
+              </p>
+            </div>
+            <JournalDialog
+              schedules={pickerOptions}
+              defaultDate={today}
+              trigger={
+                <Button variant="outline" size="sm">
+                  <Plus className="size-4" aria-hidden="true" />
+                  Jadwal &amp; tanggal lain
+                </Button>
+              }
             />
           </div>
-          <Button type="submit">
-            <NotebookPen className="size-4" />
-            Isi Jurnal
-          </Button>
-        </form>
+
+          {todaySessions.length === 0 ? (
+            <div className="rounded-md border border-foreground/30 bg-card p-4 text-xs text-muted-foreground">
+              {filterClass
+                ? "Tidak ada jadwal hari ini untuk kelas yang dipilih."
+                : "Tidak ada jadwal mengajar hari ini. Pakai tombol Jadwal & tanggal lain untuk mengisi jurnal di tanggal berbeda."}
+            </div>
+          ) : (
+            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+              {todaySessions.map((s) => {
+                const filled = filledToday.has(s.id);
+                return (
+                  <div
+                    key={s.id}
+                    className="flex flex-col gap-3 rounded-md border border-foreground/30 bg-card p-3"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="text-sm leading-snug font-semibold">
+                          {s.mapel}
+                        </p>
+                        <p className="text-xs text-muted-foreground">
+                          {s.classroom} · Jam ke-{s.jamKe} ·{" "}
+                          {formatTime(s.jamMulai)}–
+                          {formatTime(s.jamSelesai)}
+                        </p>
+                        {isAdmin && s.teacherName && (
+                          <p className="text-xs text-muted-foreground">
+                            {s.teacherName}
+                          </p>
+                        )}
+                      </div>
+                      <Badge variant={filled ? "secondary" : "outline"}>
+                        {filled ? "Sudah diisi" : "Belum diisi"}
+                      </Badge>
+                    </div>
+                    <JournalDialog
+                      scheduleId={s.id}
+                      date={today}
+                      trigger={
+                        <Button
+                          variant={filled ? "outline" : "default"}
+                          size="sm"
+                          className="self-start sm:self-end"
+                        >
+                          <NotebookPen
+                            className="size-4"
+                            aria-hidden="true"
+                          />
+                          {filled ? "Edit Jurnal" : "Isi Jurnal"}
+                        </Button>
+                      }
+                    />
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </section>
       )}
 
-      <form
-        action="/journals"
-        method="get"
-        className="flex flex-wrap items-end gap-3 rounded-md border border-foreground/30 bg-card p-3"
-      >
-        <div className="space-y-1">
-          <Label htmlFor="from" className="text-xs">
-            Dari tanggal
-          </Label>
-          <Input
-            id="from"
-            name="from"
-            type="date"
-            defaultValue={from}
-            className="w-[150px]"
-          />
-        </div>
-        <div className="space-y-1">
-          <Label htmlFor="to" className="text-xs">
-            Sampai tanggal
-          </Label>
-          <Input
-            id="to"
-            name="to"
-            type="date"
-            defaultValue={to}
-            className="w-[150px]"
-          />
-        </div>
-        {isAdmin && (
-          <div className="space-y-1">
-            <Label htmlFor="filter-class" className="text-xs">
-              Kelas
-            </Label>
-            <Select name="classroomId" defaultValue={filterClass ?? "all"}>
-              <SelectTrigger id="filter-class" className="w-[140px]">
-                <SelectValue placeholder="Semua kelas" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">Semua kelas</SelectItem>
-                {classRows.map((c) => (
-                  <SelectItem key={c.id} value={c.id}>
-                    {c.classroom}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-        )}
-        <Button type="submit" variant="secondary">
-          Filter
-        </Button>
-        <Button asChild variant="ghost">
-          <Link href="/journals">Reset</Link>
-        </Button>
-      </form>
-
-      <div className="grid gap-4 sm:grid-cols-3">
-        {summary.map((stat) => (
-          <Card key={stat.label}>
+      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
+        {summary.map((stat, index) => (
+          <Card
+            key={stat.label}
+            className={index === 2 ? "col-span-2 sm:col-span-1" : undefined}
+          >
             <CardHeader className="pb-2">
               <CardDescription>{stat.label}</CardDescription>
-              <CardTitle className="text-2xl tabular-nums">{stat.value}</CardTitle>
+              <CardTitle className="text-2xl tabular-nums">
+                {stat.value}
+              </CardTitle>
             </CardHeader>
             <CardContent />
           </Card>
         ))}
       </div>
 
-      <div className="space-y-2">
-        <p className="text-xs text-muted-foreground">
-          Periode: {formatDateID(from)} – {formatDateID(to)}
-        </p>
-        
-          <div className="overflow-x-auto max-h-[70vh] overflow-y-auto rounded-md border border-foreground/30 bg-card">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Tanggal</TableHead>
-                  <TableHead>Hari</TableHead>
-                  <TableHead>Jam ke</TableHead>
-                  <TableHead>Jam</TableHead>
-                  <TableHead>Mata Pelajaran</TableHead>
-                  <TableHead>Kelas</TableHead>
-                  <TableHead>Guru</TableHead>
-                  <TableHead>Materi</TableHead>
-                  <TableHead>Penilaian</TableHead>
-                  <TableHead className="text-right">Aksi</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-{rows.length === 0 ? (
-<TableRow className="hover:bg-transparent">
-  <TableCell colSpan={10} className="whitespace-normal p-0">
-    <Empty className="rounded-md border-0 py-8">
-      <EmptyHeader>
-        <EmptyMedia variant="icon">
-          <NotebookPen aria-hidden="true" />
-        </EmptyMedia>
-        <EmptyTitle>Belum ada jurnal</EmptyTitle>
-        <EmptyDescription>Pilih jadwal dan tanggal di atas, lalu klik &ldquo;Isi Jurnal&rdquo;.</EmptyDescription>
-      </EmptyHeader>
-    </Empty>
-  </TableCell>
-</TableRow>
-) : (
-rows.map((row) => {
-                  const stat = statsByJournal.get(row.id);
-                  return (
-                    <TableRow key={row.id}>
-                      <TableCell className="whitespace-nowrap">
-                        {formatDateID(row.date)}
-                      </TableCell>
-                      <TableCell>{row.hari}</TableCell>
-                      <TableCell>
-                        <Badge variant="secondary">{row.jamKe}</Badge>
-                      </TableCell>
-                      <TableCell className="whitespace-nowrap">
-                        {formatTime(row.jamMulai)} –{" "}
-                        {formatTime(row.jamSelesai)}
-                      </TableCell>
-                      <TableCell>{row.mapel}</TableCell>
-                      <TableCell>{row.classroom}</TableCell>
-                      <TableCell>
-                        {row.teacherName ?? (
-                          <span className="text-muted-foreground">-</span>
-                        )}
-                      </TableCell>
-                      <TableCell
-                        className="max-w-[260px] truncate"
-                        title={row.materi}
-                      >
-                        {row.materi}
-                      </TableCell>
-                      <TableCell>
-                        {row.hasAssessment ? (
-                          <div className="space-y-0.5">
-                            <Badge variant="secondary">Ada</Badge>
-                            <p className="text-xs text-muted-foreground whitespace-nowrap">
-                              {row.assessmentType ?? "Penilaian"}
-                              {row.assessmentWeight != null
-                                ? ` (${formatPercent(row.assessmentWeight)})`
-                                : ""}
-                              {stat
-                                ? ` • ${stat.jumlah} siswa${
-                                    stat.rata !== null
-                                      ? ` • rata-rata ${stat.rata.toFixed(1)}`
-                                      : ""
-                                  }`
-                                : ""}
-                            </p>
-                          </div>
-                        ) : (
-                          <Badge variant="outline">Tidak</Badge>
-                        )}
-                      </TableCell>
-                      <TableCell className="whitespace-nowrap text-right">
-                        <Button
-                          asChild
-                          variant="ghost"
-                          size="icon-xs"
-                          title="Edit jurnal"
-                        >
-                          <Link
-                            href={`/journals/record?scheduleId=${row.scheduleId}&date=${row.date}`}
-                            aria-label="Edit jurnal"
-                          >
-                            <Pencil className="size-4" />
-                          </Link>
-                        </Button>
-                      </TableCell>
-                    </TableRow>
-                  );
-                })
-)}
-</TableBody>
-            </Table>
+      <section className="space-y-3">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="text-sm font-semibold">Rekap jurnal</h2>
+          <p className="text-xs text-muted-foreground">
+            Periode: {formatDateID(from)} – {formatDateID(to)}
+          </p>
+        </div>
+
+        {rows.length === 0 ? (
+          <div className="rounded-md border border-foreground/30 bg-card">
+            <Empty className="rounded-md border-0 py-8">
+              <EmptyHeader>
+                <EmptyTitle>Belum ada jurnal</EmptyTitle>
+                <EmptyDescription>
+                  Isi jurnal dari kartu jadwal hari ini, atau pakai tombol
+                  Jadwal &amp; tanggal lain di atas.
+                </EmptyDescription>
+              </EmptyHeader>
+            </Empty>
           </div>
-        
-      </div>
+        ) : (
+          <ul className="space-y-2">
+            {rows.map((row) => {
+              const stat = statsByJournal.get(row.id);
+              return (
+                <li
+                  key={row.id}
+                  className="rounded-md border border-foreground/30 bg-card p-3"
+                >
+                  <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                    <div className="min-w-0 space-y-1">
+                      <p className="text-xs text-muted-foreground">
+                        <span className="font-medium text-foreground">
+                          {formatDateID(row.date)}
+                        </span>{" "}
+                        · {row.hari}
+                      </p>
+                      <p className="text-sm font-semibold">
+                        {row.mapel}{" "}
+                        <span className="font-normal text-muted-foreground">
+                          · {row.classroom}
+                        </span>
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        Jam ke-{row.jamKe} · {formatTime(row.jamMulai)}–
+                        {formatTime(row.jamSelesai)}
+                        {isAdmin && row.teacherName
+                          ? ` · ${row.teacherName}`
+                          : ""}
+                      </p>
+                      <p className="line-clamp-2 pt-1 text-sm text-foreground/90">
+                        {row.materi}
+                      </p>
+                    </div>
+                    <div className="flex shrink-0 flex-col items-start gap-1.5 sm:items-end">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {row.hasAssessment ? (
+                          <Badge variant="secondary">Ada penilaian</Badge>
+                        ) : (
+                          <Badge variant="outline">Tanpa penilaian</Badge>
+                        )}
+                      </div>
+                      {row.hasAssessment && (
+                        <p className="text-xs text-muted-foreground sm:text-right">
+                          {row.assessmentType ?? "Penilaian"}
+                          {row.assessmentWeight != null
+                            ? ` (${formatPercent(row.assessmentWeight)})`
+                            : ""}
+                          {stat
+                            ? ` • ${stat.jumlah} siswa${
+                                stat.rata !== null
+                                  ? ` • rata-rata ${stat.rata.toFixed(1)}`
+                                  : ""
+                              }`
+                            : ""}
+                        </p>
+                      )}
+                      <JournalDialog
+                        scheduleId={row.scheduleId}
+                        date={row.date}
+                        trigger={
+                          <Button variant="outline" size="sm">
+                            <Pencil className="size-4" aria-hidden="true" />
+                            Edit
+                          </Button>
+                        }
+                      />
+                    </div>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
     </div>
   );
 }

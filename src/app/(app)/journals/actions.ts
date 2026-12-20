@@ -1,28 +1,153 @@
 "use server";
 
-import { and, eq } from "drizzle-orm";
+import { and, asc, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { requireSession } from "@/lib/auth";
 import { db } from "@/lib/db";
 import {
   assessments,
+  classes,
   gradeWeights,
   journals,
   schedules,
   students,
+  subjects,
+  users,
 } from "@/lib/db/schema";
+import { formatTime } from "@/lib/format";
 import {
   attendanceSessionSchema,
   journalAssessmentSchema,
   journalInputSchema,
 } from "@/lib/validations";
 
-export type JournalActionState = { ok?: boolean; error?: string } | null;
+export type JournalExisting = {
+  materi: string;
+  hasAssessment: boolean;
+  gradeWeightId: string | null;
+  scores: Record<string, number | null>;
+};
+
+export type JournalSessionPayload =
+  | {
+      meta: {
+        hari: string;
+        jamKe: number;
+        jamMulai: string;
+        jamSelesai: string;
+        mapel: string;
+        classroom: string;
+        teacherName: string | null;
+      };
+      students: { id: string; name: string; nis: string }[];
+      weights: { id: string; name: string; weight: number }[];
+      existing: JournalExisting | null;
+    }
+  | { error: string };
+
+export async function getJournalSession(
+  scheduleId: string,
+  date: string,
+): Promise<JournalSessionPayload> {
+  const session = await requireSession();
+
+  const parsed = attendanceSessionSchema.safeParse({ scheduleId, date });
+  if (!parsed.success) {
+    return { error: "Jadwal atau tanggal tidak valid." };
+  }
+
+  const [schedule] = await db
+    .select({
+      id: schedules.id,
+      hari: schedules.hari,
+      jamKe: schedules.jamKe,
+      jamMulai: schedules.jamMulai,
+      jamSelesai: schedules.jamSelesai,
+      classroomId: schedules.classroomId,
+      mapelId: schedules.mapelId,
+      teacherId: schedules.teacherId,
+      mapel: subjects.mapel,
+      classroom: classes.classroom,
+      teacherName: users.name,
+    })
+    .from(schedules)
+    .innerJoin(subjects, eq(schedules.mapelId, subjects.id))
+    .innerJoin(classes, eq(schedules.classroomId, classes.id))
+    .leftJoin(users, eq(schedules.teacherId, users.id))
+    .where(eq(schedules.id, parsed.data.scheduleId))
+    .limit(1);
+
+  if (!schedule) return { error: "Jadwal tidak ditemukan." };
+  if (session.role !== "admin" && schedule.teacherId !== session.userId) {
+    return { error: "Anda tidak memiliki akses ke jadwal ini." };
+  }
+
+  const [studentRows, weightRows, existingRows] = await Promise.all([
+    db
+      .select({ id: students.id, name: students.name, nis: students.nis })
+      .from(students)
+      .where(eq(students.classroomId, schedule.classroomId))
+      .orderBy(asc(students.name)),
+    db
+      .select({
+        id: gradeWeights.id,
+        name: gradeWeights.name,
+        weight: gradeWeights.weight,
+      })
+      .from(gradeWeights)
+      .where(eq(gradeWeights.subjectId, schedule.mapelId))
+      .orderBy(asc(gradeWeights.createdAt), asc(gradeWeights.name)),
+    db
+      .select()
+      .from(journals)
+      .where(
+        and(
+          eq(journals.scheduleId, schedule.id),
+          eq(journals.date, parsed.data.date),
+        ),
+      )
+      .limit(1),
+  ]);
+
+  const existingJournal = existingRows[0] ?? null;
+  let existing: JournalExisting | null = null;
+
+  if (existingJournal) {
+    const assessmentRows = await db
+      .select()
+      .from(assessments)
+      .where(eq(assessments.journalId, existingJournal.id));
+    const scores: Record<string, number | null> = {};
+    for (const row of assessmentRows) {
+      scores[row.studentId] = row.score;
+    }
+    existing = {
+      materi: existingJournal.materi,
+      hasAssessment: existingJournal.hasAssessment,
+      gradeWeightId: existingJournal.gradeWeightId,
+      scores,
+    };
+  }
+
+  return {
+    meta: {
+      hari: schedule.hari,
+      jamKe: schedule.jamKe,
+      jamMulai: formatTime(schedule.jamMulai),
+      jamSelesai: formatTime(schedule.jamSelesai),
+      mapel: schedule.mapel,
+      classroom: schedule.classroom,
+      teacherName: schedule.teacherName,
+    },
+    students: studentRows,
+    weights: weightRows,
+    existing,
+  };
+}
 
 export async function saveJournal(
-  _prev: JournalActionState,
   formData: FormData,
-): Promise<JournalActionState> {
+): Promise<{ ok?: boolean; error?: string }> {
   const session = await requireSession();
 
   const sessionParsed = attendanceSessionSchema.safeParse({
@@ -101,9 +226,7 @@ export async function saveJournal(
     if (!raw) continue;
     const value = Number(raw);
     if (!Number.isFinite(value) || value < 0 || value > 100) {
-      return {
-        error: `Nilai ${student.name} harus berupa angka 0–100.`,
-      };
+      return { error: `Nilai ${student.name} harus berupa angka 0–100.` };
     }
     scoreRows.push({
       studentId: student.id,
@@ -120,9 +243,7 @@ export async function saveJournal(
   const [existing] = await db
     .select()
     .from(journals)
-    .where(
-      and(eq(journals.scheduleId, scheduleId), eq(journals.date, date)),
-    )
+    .where(and(eq(journals.scheduleId, scheduleId), eq(journals.date, date)))
     .limit(1);
 
   let journalId: string;

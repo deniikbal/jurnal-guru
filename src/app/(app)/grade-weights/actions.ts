@@ -14,7 +14,6 @@ export type GradeWeightActionState = { ok?: boolean; error?: string } | null;
 function revalidateWeightPaths() {
   revalidatePath("/grade-weights");
   revalidatePath("/journals");
-  revalidatePath("/journals/record");
 }
 
 export async function saveGradeWeight(

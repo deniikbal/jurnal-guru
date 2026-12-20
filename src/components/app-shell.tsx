@@ -247,29 +247,18 @@ export function AppShell({
 
   const isMasterActive = masterItems.some((item) => isActive(item.href));
 
-  const detailLabels: Record<string, string> = {
-    "/journals/record": "Isi Jurnal",
-  };
-
   const allItems = [...mainItems, ...masterItems, ...adminItems];
   const baseItem =
     allItems
       .filter((item) => isActive(item.href))
       .sort((a, b) => b.href.length - a.href.length)[0] ?? null;
-  const detailLabel = detailLabels[pathname] ?? null;
 
   const crumbs: { label: string; href?: string }[] = [];
   if (pathname !== "/dashboard") {
     crumbs.push({ label: "Dashboard", href: "/dashboard" });
   }
   if (baseItem) {
-    crumbs.push({
-      label: baseItem.label,
-      href: detailLabel ? baseItem.href : undefined,
-    });
-  }
-  if (detailLabel) {
-    crumbs.push({ label: detailLabel });
+    crumbs.push({ label: baseItem.label });
   }
   if (crumbs.length === 0) {
     crumbs.push({ label: "Dashboard" });

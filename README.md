@@ -67,12 +67,21 @@ CSS v4**, **Drizzle ORM**, dan **Neon PostgreSQL**.
   null), timestamps; unique `(schedule_id, date)`.
   Tabel `assessments` — `id`, `journal_id` (FK `journals`, cascade),
   `student_id` (FK `students`, cascade), `score` (double, 0–100),
-  timestamps; unique `(journal_id, student_id)`. Form `/journals/record`
-  punya Switch "Ada penilaian"; jika aktif, guru memilih jenis penilaian dan
-  mengisi nilai siswa di kelas jadwal itu (kosong = tidak dinilai). Admin
-  melihat semua; guru hanya jadwal yang ditugaskan ke dia. Rekap
-  `/journals` menampilkan materi, status penilaian, jumlah siswa dinilai,
-  dan rata-rata.
+  timestamps; unique `(journal_id, student_id)`.
+  Halaman `/journals` memakai alur ringkas: kartu **Jadwal hari ini**
+  (sesi hari WIB, badge Sudah/Belum diisi, tombol Isi Jurnal / Edit Jurnal)
+  yang membuka **Dialog** `JournalDialog` langsung di halaman (tanpa pindah
+  halaman) — materi (Textarea, autofocus), Switch "Ada penilaian pada
+  pertemuan ini" yang bila aktif menampilkan Select jenis penilaian + daftar
+  siswa dengan input nilai 0–100 (bukan tabel; kosong = tidak dinilai).
+  Tombol **"Jadwal & tanggal lain"** membuka dialog yang sama dengan pemilih
+  Jadwal + Tanggal untuk mengisi jurnal di luar jadwal hari ini (prefill bila
+  jurnal sudah ada). Data diambil lewat server action `getJournalSession`,
+  `saveJournal` mengembalikan `{ ok, error }` lalu dialog ditutup +
+  `router.refresh()`. Rekap jurnal tampil sebagai kartu (materi, status
+  penilaian, jenis/bobot, jumlah siswa dinilai, rata-rata, tombol Edit) dengan
+  filter Kelas/tanggal otomatis. Admin melihat semua; guru hanya jadwalnya.
+  Halaman `/journals/record` lama sudah dihapus.
 - **Desain (DESIGN.md e-Rapor)**: dokumen arah desain ada di root repo
   (`DESIGN.md`, termasuk `Dial: ENERGY 1 / RHYTHM 2 / MOTION 1`). Token warna di `src/app/globals.css` (light
   saja, tanpa dark mode): petrol `hsl(190 72% 21%)` sebagai primary, netral
@@ -123,8 +132,7 @@ CSS v4**, **Drizzle ORM**, dan **Neon PostgreSQL**.
   aktif, dan saat sidebar diciutkan ke ikon submenunya disembunyikan.
   Header memakai komponen shadcn **Breadcrumb** (`Breadcrumb`, `BreadcrumbList`,
   `BreadcrumbItem`, `BreadcrumbLink`, `BreadcrumbPage`, `BreadcrumbSeparator`)
-  yang dihitung dari `usePathname()`: Dashboard / halaman (dan segmen detail
-  untuk `/journals/record` → Isi Jurnal).
+  yang dihitung dari `usePathname()`: Dashboard / halaman.
   Di layar kecil hanya nama halaman aktif yang tampil.
 - Tabel tidak menampilkan kolom ID; konfirmasi hapus/nonaktifkan memakai
   AlertDialog shadcn (`src/components/confirm-dialog.tsx`), bukan `confirm()`
