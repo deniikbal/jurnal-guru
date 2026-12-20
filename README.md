@@ -13,10 +13,10 @@ CSS v4**, **Drizzle ORM**, dan **Neon PostgreSQL**.
   mata pelajaran, kelas, catatan opsional), filter riwayat
 - **Admin**: dashboard semua guru, kelola akun guru (tambah, reset password,
   aktif/nonaktif), laporan per periode + rekap per guru + export CSV
-- **Master Data (admin)**: Kelas (`id`, `classroom`), Student (`id`, `name`,
+- **Master Data (admin)**: Kelas (`id`, `classroom`), Siswa (`id`, `name`,
   `gender`, `nis`, `classroom_id`, `created_at`, `updated_at`), Mapel (`id`,
-  `mapel`) — CRUD. Student terhubung ke kelas lewat `classroom_id` (FK ke
-  `classes.id`, `ON DELETE SET NULL`).
+  `mapel`) — CRUD. Siswa terhubung ke kelas lewat `classroom_id` (FK ke
+  `classes.id`, `ON DELETE SET NULL`). Menu Siswa ada di rute `/students`.
 - **Jadwal Pembelajaran**: `hari` (Senin–Minggu), `jam_ke` (1–10),
   `jam_mulai`–`jam_selesai`, `mapel_id` (relasi `subjects`), `classroom_id`
   (relasi `classes`), `teacher_id` (relasi `users`, opsional). Admin bisa
@@ -85,6 +85,11 @@ CSS v4**, **Drizzle ORM**, dan **Neon PostgreSQL**.
   `SidebarHeader/Content/Footer`,
   `SidebarGroup`, `SidebarMenu`, `SidebarRail`, `SidebarInset`,
   `SidebarTrigger`); di mobile otomatis jadi Sheet dan menutup saat pindah menu.
+  Menu **Master Data** di grup Administrasi adalah item buka/tutup
+  (`Collapsible` + `CollapsibleTrigger` + `CollapsibleContent`,
+  `SidebarMenuSub`/`SidebarMenuSubItem`/`SidebarMenuSubButton`) berisi submenu
+  **Kelas, Siswa, Mapel, Bobot Nilai**; otomatis terbuka saat rute master data
+  aktif, dan saat sidebar diciutkan ke ikon submenunya disembunyikan.
   Header memakai komponen shadcn **Breadcrumb** (`Breadcrumb`, `BreadcrumbList`,
   `BreadcrumbItem`, `BreadcrumbLink`, `BreadcrumbPage`, `BreadcrumbSeparator`)
   yang dihitung dari `usePathname()`: Dashboard / halaman (dan segmen detail

@@ -155,9 +155,9 @@ export function JournalForm({
                 <EmptyMedia variant="icon">
                   <UsersRound aria-hidden="true" />
                 </EmptyMedia>
-                <EmptyTitle>Belum ada student di kelas ini</EmptyTitle>
+                <EmptyTitle>Belum ada siswa di kelas ini</EmptyTitle>
                 <EmptyDescription>
-                  Tambahkan student ke kelas jadwal ini agar bisa dinilai.
+                  Tambahkan siswa ke kelas jadwal ini agar bisa dinilai.
                 </EmptyDescription>
               </EmptyHeader>
             </Empty>

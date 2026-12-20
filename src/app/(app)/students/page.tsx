@@ -28,9 +28,9 @@ export default async function StudentsPage() {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-xl font-semibold">Student</h1>
+        <h1 className="text-xl font-semibold">Siswa</h1>
         <p className="text-xs text-muted-foreground">
-          Kelola data student dan kelasnya.
+          Kelola data siswa dan kelasnya.
         </p>
       </div>
       <StudentsManager

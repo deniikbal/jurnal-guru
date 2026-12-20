@@ -82,8 +82,8 @@ function StudentDialog({
     if (state?.ok) {
       toast.success(
         editing
-          ? "Data student berhasil diperbarui."
-          : "Data student berhasil ditambahkan.",
+          ? "Data siswa berhasil diperbarui."
+          : "Data siswa berhasil ditambahkan.",
       );
       onOpenChange(false);
       router.refresh();
@@ -98,12 +98,12 @@ function StudentDialog({
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>
-            {editing ? "Edit Student" : "Tambah Student"}
+            {editing ? "Edit Siswa" : "Tambah Siswa"}
           </DialogTitle>
           <DialogDescription>
             {editing
               ? "Ubah data student."
-              : "Tambahkan data student baru."}
+              : "Tambahkan data siswa baru."}
           </DialogDescription>
         </DialogHeader>
         <form
@@ -227,7 +227,7 @@ export function StudentsManager({
       if (res?.error) {
         toast.error(res.error);
       } else {
-        toast.success("Data student dihapus.");
+        toast.success("Data siswa dihapus.");
         router.refresh();
       }
     });
@@ -241,7 +241,7 @@ export function StudentsManager({
         </p>
         <Button onClick={openAdd}>
           <Plus className="size-4" />
-          Tambah Student
+          Tambah Siswa
         </Button>
       </div>
 
@@ -268,8 +268,8 @@ export function StudentsManager({
         <EmptyMedia variant="icon">
           <UsersRound aria-hidden="true" />
         </EmptyMedia>
-        <EmptyTitle>Belum ada data student</EmptyTitle>
-        <EmptyDescription>Klik &ldquo;Tambah Student&rdquo; untuk menambahkan data pertama.</EmptyDescription>
+        <EmptyTitle>Belum ada data siswa</EmptyTitle>
+        <EmptyDescription>Klik &ldquo;Tambah Siswa&rdquo; untuk menambahkan data pertama.</EmptyDescription>
       </EmptyHeader>
     </Empty>
   </TableCell>
@@ -299,7 +299,7 @@ students.map((student) => (
                     <Button
                       variant="ghost"
                       size="icon-xs"
-                      aria-label="Edit student"
+                      aria-label="Edit siswa"
                       title="Edit"
                       onClick={() => openEdit(student)}
                     >
@@ -308,7 +308,7 @@ students.map((student) => (
                     <Button
                       variant="ghost"
                       size="icon-xs"
-                      aria-label="Hapus student"
+                      aria-label="Hapus siswa"
                       title="Hapus"
                       onClick={() => setDeleteTarget(student)}
                     >
@@ -328,10 +328,10 @@ students.map((student) => (
         onOpenChange={(value) => {
           if (!value) setDeleteTarget(null);
         }}
-        title="Hapus Student?"
+        title="Hapus Siswa?"
         description={
           deleteTarget
-            ? `Data student "${deleteTarget.name}" (NIS ${deleteTarget.nis}) akan dihapus permanen dan tidak dapat dikembalikan.`
+            ? `Data siswa "${deleteTarget.name}" (NIS ${deleteTarget.nis}) akan dihapus permanen dan tidak dapat dikembalikan.`
             : ""
         }
         pending={isDeleting}

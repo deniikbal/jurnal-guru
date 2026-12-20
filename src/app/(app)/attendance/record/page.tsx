@@ -132,11 +132,11 @@ export default async function AttendanceRecordPage({
                   <UsersRound aria-hidden="true" />
                 </EmptyMedia>
                 <EmptyTitle>
-                  Belum ada student di kelas {schedule.classroom}
+                  Belum ada siswa di kelas {schedule.classroom}
                 </EmptyTitle>
                 <EmptyDescription>
                   <Link href="/students" className="font-medium">
-                    Tambahkan student
+                    Tambahkan siswa
                   </Link>{" "}
                   terlebih dahulu agar kehadiran bisa dicatat.
                 </EmptyDescription>
