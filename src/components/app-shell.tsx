@@ -248,7 +248,6 @@ export function AppShell({
   const isMasterActive = masterItems.some((item) => isActive(item.href));
 
   const detailLabels: Record<string, string> = {
-    "/attendance/record": "Catat Kehadiran",
     "/journals/record": "Isi Jurnal",
   };
 

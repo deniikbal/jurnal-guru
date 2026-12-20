@@ -27,6 +27,7 @@ import {
   todayISO,
 } from "@/lib/format";
 import { DAYS } from "@/lib/validations";
+import { AttendanceDialog } from "@/components/attendance-dialog";
 import { AttendanceFilters } from "@/components/attendance-filters";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -276,24 +277,25 @@ export default async function AttendancePage({
                         {filled > 0 ? "Sudah diisi" : "Belum diisi"}
                       </Badge>
                     </div>
-                    <Button
-                      asChild
-                      variant={filled > 0 ? "outline" : "default"}
-                      size="sm"
-                      className="self-start sm:self-end"
-                    >
-                      <Link
-                        href={`/attendance/record?scheduleId=${s.id}&date=${today}`}
-                      >
-                        <ClipboardCheck
-                          className="size-4"
-                          aria-hidden="true"
-                        />
-                        {filled > 0
-                          ? `Edit Kehadiran (${filled} siswa)`
-                          : "Isi Kehadiran"}
-                      </Link>
-                    </Button>
+                    <AttendanceDialog
+                      scheduleId={s.id}
+                      date={today}
+                      trigger={
+                        <Button
+                          variant={filled > 0 ? "outline" : "default"}
+                          size="sm"
+                          className="self-start sm:self-end"
+                        >
+                          <ClipboardCheck
+                            className="size-4"
+                            aria-hidden="true"
+                          />
+                          {filled > 0
+                            ? `Edit Kehadiran (${filled} siswa)`
+                            : "Isi Kehadiran"}
+                        </Button>
+                      }
+                    />
                   </div>
                 );
               })}
@@ -382,13 +384,15 @@ export default async function AttendancePage({
                     <Badge variant={s.alpa > 0 ? "destructive" : "outline"}>
                       Alpa {s.alpa}
                     </Badge>
-                    <Button asChild variant="outline" size="sm">
-                      <Link
-                        href={`/attendance/record?scheduleId=${s.scheduleId}&date=${s.date}`}
-                      >
-                        Detail
-                      </Link>
-                    </Button>
+                    <AttendanceDialog
+                      scheduleId={s.scheduleId}
+                      date={s.date}
+                      trigger={
+                        <Button variant="outline" size="sm">
+                          Detail
+                        </Button>
+                      }
+                    />
                   </div>
                 </div>
               </li>

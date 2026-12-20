@@ -51,10 +51,16 @@ CSS v4**, **Drizzle ORM**, dan **Neon PostgreSQL**.
   **rekap per sesi** (kartu per tanggal+sesi dengan jumlah Hadir/Sakit/Izin/
   Alpa dan tombol Detail — bukan tabel panjang per siswa), kartu ringkasan,
   serta filter tanggal & kelas yang otomatis berpindah tanpa tombol Filter.
-  `/attendance/record` memakai **absensi cepat**: tombol status sekali ketuk
-  per siswa (Hadir/Sakit/Izin/Alpa, default Hadir), tombol "Tandai semua
-  Hadir", kolom catatan muncul bila status bukan Hadir atau sudah ada catatan,
-  ringkasan jumlah status langsung terlihat, dan bilah Simpan lengket di bawah.
+  Pengisian kehadiran memakai **AlertDialog** (`AttendanceDialog`, dibuka dari
+  tombol Isi/Edit Kehadiran pada kartu jadwal hari ini atau tombol Detail pada
+  rekap): data siswa & presensi diambil lewat server action
+  `getAttendanceSession`, lalu tiap siswa punya 4 tombol `Button size="sm"`
+  shadcn dengan warna berbeda — Hadir hijau, Sakit kuning, Izin biru, Alpa
+  merah (varian solid saat aktif, pucat saat tidak); default Hadir, ada tombol
+  "Tandai semua Hadir", kolom catatan muncul bila status bukan Hadir atau
+  sudah ada catatan, ringkasan jumlah status di footer dialog, dan
+  `saveAttendance` mengembalikan `{ ok, error }` (dialog ditutup +
+  `router.refresh()`). Halaman `/attendance/record` lama sudah dihapus.
 - **Jurnal Harian**: tabel `journals` — `id`, `schedule_id` (FK `schedules`,
   cascade), `date`, `teacher_id` (FK `users`, set null), `materi`,
   `has_assessment` (boolean), `grade_weight_id` (FK `grade_weights`, set
@@ -117,7 +123,7 @@ CSS v4**, **Drizzle ORM**, dan **Neon PostgreSQL**.
   Header memakai komponen shadcn **Breadcrumb** (`Breadcrumb`, `BreadcrumbList`,
   `BreadcrumbItem`, `BreadcrumbLink`, `BreadcrumbPage`, `BreadcrumbSeparator`)
   yang dihitung dari `usePathname()`: Dashboard / halaman (dan segmen detail
-  untuk `/attendance/record` → Catat Kehadiran, `/journals/record` → Isi Jurnal).
+  untuk `/journals/record` → Isi Jurnal).
   Di layar kecil hanya nama halaman aktif yang tampil.
 - Tabel tidak menampilkan kolom ID; konfirmasi hapus/nonaktifkan memakai
   AlertDialog shadcn (`src/components/confirm-dialog.tsx`), bukan `confirm()`
