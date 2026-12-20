@@ -10,6 +10,7 @@ import {
   ChevronRight,
   ChevronsUpDown,
   ClipboardCheck,
+  ClipboardList,
   Database,
   GraduationCap,
   KeyRound,
@@ -213,6 +214,7 @@ export function AppShell({
     { href: "/schedules", label: "Jadwal", icon: CalendarDays },
     { href: "/attendance", label: "Kehadiran", icon: ClipboardCheck },
     { href: "/journals", label: "Jurnal Harian", icon: NotebookPen },
+    { href: "/assessments", label: "Penilaian", icon: ClipboardList },
   ];
 
   const masterItems: NavItem[] = isAdmin

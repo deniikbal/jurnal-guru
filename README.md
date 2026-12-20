@@ -82,6 +82,16 @@ CSS v4**, **Drizzle ORM**, dan **Neon PostgreSQL**.
   penilaian, jenis/bobot, jumlah siswa dinilai, rata-rata, tombol Edit) dengan
   filter Kelas/tanggal otomatis. Admin melihat semua; guru hanya jadwalnya.
   Halaman `/journals/record` lama sudah dihapus.
+- **Penilaian**: halaman `/assessments` (menu sidebar "Penilaian") merangkum
+  semua penilaian yang dibuat dari jurnal harian. Berisi kartu ringkasan
+  (Total penilaian, Siswa dinilai, Rata-rata keseluruhan), filter otomatis
+  Kelas / Mata Pelajaran / Dari–Sampai tanggal + Reset, dan kartu per
+  penilaian (tanggal · hari, mapel · kelas, badge jenis penilaian + bobot,
+  jam, materi, jumlah siswa dinilai, tertinggi/terendah, rata-rata, guru).
+  Tombol **Lihat Nilai** membuka Dialog detail read-only (statistik + daftar
+  siswa & nilai lewat server action `getAssessmentDetail`), tombol **Edit**
+  membuka `JournalDialog` yang sama untuk mengubah nilai. Admin melihat semua;
+  guru hanya jadwalnya.
 - **Desain (DESIGN.md e-Rapor)**: dokumen arah desain ada di root repo
   (`DESIGN.md`, termasuk `Dial: ENERGY 1 / RHYTHM 2 / MOTION 1`). Token warna di `src/app/globals.css` (light
   saja, tanpa dark mode): petrol `hsl(190 72% 21%)` sebagai primary, netral
