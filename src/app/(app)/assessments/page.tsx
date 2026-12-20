@@ -7,6 +7,7 @@ import {
   desc,
   eq,
   gte,
+  inArray,
   lte,
   max,
   min,
@@ -21,6 +22,7 @@ import {
   gradeWeights,
   journals,
   schedules,
+  students,
   subjects,
   users,
 } from "@/lib/db/schema";
@@ -31,8 +33,10 @@ import {
   monthStartISO,
   todayISO,
 } from "@/lib/format";
+import { cn } from "@/lib/utils";
 import { AssessmentFilters } from "@/components/assessment-filters";
 import { AssessmentScoreDialog } from "@/components/assessment-score-dialog";
+import { AssessmentsTabs } from "@/components/assessments-tabs";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -48,6 +52,14 @@ import {
   EmptyHeader,
   EmptyTitle,
 } from "@/components/ui/empty";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 
 export const metadata: Metadata = {
   title: "Penilaian",
@@ -58,6 +70,24 @@ type SearchParams = {
   to?: string;
   classroomId?: string;
   mapelId?: string;
+  tab?: string;
+};
+
+type RecapInstance = {
+  journalId: string;
+  date: string;
+  hari: string;
+  jamKe: number;
+  mapel: string;
+  weightName: string;
+  weight: number;
+  materi: string;
+};
+
+type RecapGroup = {
+  name: string;
+  weight: number;
+  instances: (RecapInstance & { label: string })[];
 };
 
 export default async function AssessmentsPage({
@@ -75,6 +105,7 @@ export default async function AssessmentsPage({
   const to = sp.to || defaultTo;
   const filterClass = isUuid(sp.classroomId) ? sp.classroomId : undefined;
   const filterMapel = isUuid(sp.mapelId) ? sp.mapelId : undefined;
+  const activeTab = sp.tab === "rekap" ? "rekap" : "daftar";
 
   const teacherScope = isAdmin
     ? undefined
@@ -176,28 +207,132 @@ export default async function AssessmentsPage({
     },
   ];
 
-  return (
+  const recapRows = await db
+    .select({
+      journalId: journals.id,
+      date: journals.date,
+      hari: schedules.hari,
+      jamKe: schedules.jamKe,
+      materi: journals.materi,
+      mapel: subjects.mapel,
+      classroomId: classes.id,
+      classroom: classes.classroom,
+      weightName: gradeWeights.name,
+      weight: gradeWeights.weight,
+      studentId: students.id,
+      score: assessments.score,
+    })
+    .from(assessments)
+    .innerJoin(journals, eq(assessments.journalId, journals.id))
+    .innerJoin(schedules, eq(journals.scheduleId, schedules.id))
+    .innerJoin(subjects, eq(schedules.mapelId, subjects.id))
+    .innerJoin(classes, eq(schedules.classroomId, classes.id))
+    .innerJoin(gradeWeights, eq(journals.gradeWeightId, gradeWeights.id))
+    .innerJoin(students, eq(assessments.studentId, students.id))
+    .where(and(...conds))
+    .orderBy(asc(journals.date), asc(schedules.jamKe), asc(students.name));
+
+  const recapClassIds = [...new Set(recapRows.map((r) => r.classroomId))];
+  const studentRows =
+    recapClassIds.length > 0
+      ? await db
+          .select({
+            id: students.id,
+            name: students.name,
+            nis: students.nis,
+            classroomId: students.classroomId,
+          })
+          .from(students)
+          .where(inArray(students.classroomId, recapClassIds))
+          .orderBy(asc(students.name))
+      : [];
+
+  const recapSections = recapClassIds
+    .map((classId) => {
+      const classRecapRows = recapRows.filter(
+        (r) => r.classroomId === classId,
+      );
+      if (classRecapRows.length === 0) return null;
+      const classroom = classRecapRows[0].classroom;
+
+      const instancesById = new Map<string, RecapInstance>();
+      for (const r of classRecapRows) {
+        if (!instancesById.has(r.journalId)) {
+          instancesById.set(r.journalId, {
+            journalId: r.journalId,
+            date: r.date,
+            hari: r.hari,
+            jamKe: r.jamKe,
+            mapel: r.mapel,
+            weightName: r.weightName,
+            weight: r.weight,
+            materi: r.materi,
+          });
+        }
+      }
+
+      const groupMap = new Map<string, RecapGroup>();
+      const sortedInstances = [...instancesById.values()].sort(
+        (a, b) =>
+          a.weightName.localeCompare(b.weightName) ||
+          a.date.localeCompare(b.date) ||
+          a.jamKe - b.jamKe ||
+          a.mapel.localeCompare(b.mapel),
+      );
+      for (const inst of sortedInstances) {
+        let group = groupMap.get(inst.weightName);
+        if (!group) {
+          group = {
+            name: inst.weightName,
+            weight: inst.weight,
+            instances: [],
+          };
+          groupMap.set(inst.weightName, group);
+        }
+        group.instances.push({
+          ...inst,
+          label: `${inst.weightName} ${group.instances.length + 1}`,
+        });
+      }
+      const groups = [...groupMap.values()].sort(
+        (a, b) => b.weight - a.weight || a.name.localeCompare(b.name),
+      );
+      const totalInstances = groups.reduce(
+        (acc, g) => acc + g.instances.length,
+        0,
+      );
+
+      const classStudents = studentRows.filter(
+        (s) => s.classroomId === classId,
+      );
+      const scoreMap = new Map<string, number>();
+      for (const r of classRecapRows) {
+        if (r.score != null) {
+          scoreMap.set(`${r.journalId}|${r.studentId}`, Number(r.score));
+        }
+      }
+
+      return {
+        classId,
+        classroom,
+        students: classStudents,
+        groups,
+        totalInstances,
+        scoreMap,
+      };
+    })
+    .filter((s): s is NonNullable<typeof s> => s !== null)
+    .sort((a, b) => a.classroom.localeCompare(b.classroom));
+
+  const tabQ = new URLSearchParams();
+  if (sp.from) tabQ.set("from", sp.from);
+  if (sp.to) tabQ.set("to", sp.to);
+  if (filterClass) tabQ.set("classroomId", filterClass);
+  if (filterMapel) tabQ.set("mapelId", filterMapel);
+  const tabQuery = tabQ.toString();
+
+  const daftarContent = (
     <div className="space-y-5">
-      <div>
-        <h1 className="text-xl font-semibold">Penilaian</h1>
-        <p className="text-xs text-muted-foreground">
-          {isAdmin
-            ? "Pantau penilaian siswa yang dibuat dari jurnal harian."
-            : "Penilaian siswa yang Anda buat saat mengisi jurnal harian."}
-        </p>
-      </div>
-
-      <AssessmentFilters
-        classes={classRows}
-        subjects={mapelRows}
-        selectedClassroomId={filterClass ?? null}
-        selectedMapelId={filterMapel ?? null}
-        from={from}
-        to={to}
-        defaultFrom={defaultFrom}
-        defaultTo={defaultTo}
-      />
-
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
         {summary.map((stat, index) => (
           <Card
@@ -297,6 +432,194 @@ export default async function AssessmentsPage({
           </ul>
         )}
       </section>
+    </div>
+  );
+
+  const rekapContent = (
+    <section className="space-y-4">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 className="text-sm font-semibold">Rekap nilai per kelas</h2>
+        <p className="text-xs text-muted-foreground">
+          Periode: {formatDateID(from)} – {formatDateID(to)}
+        </p>
+      </div>
+
+      {recapSections.length === 0 ? (
+        <div className="rounded-md border border-foreground/30 bg-card">
+          <Empty className="rounded-md border-0 py-8">
+            <EmptyHeader>
+              <EmptyTitle>Belum ada nilai untuk direkap</EmptyTitle>
+              <EmptyDescription>
+                Nilai akan muncul di rekap ini setelah penilaian diisi lewat
+                jurnal harian atau menu Daftar Nilai.
+              </EmptyDescription>
+            </EmptyHeader>
+          </Empty>
+        </div>
+      ) : (
+        <>
+          <p className="text-xs text-muted-foreground sm:hidden">
+            Geser tabel ke kanan untuk melihat semua penilaian.
+          </p>
+          {recapSections.map((section) => (
+            <div key={section.classId} className="space-y-2">
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <h3 className="text-sm font-semibold">
+                  Kelas {section.classroom}
+                </h3>
+                <p className="text-xs text-muted-foreground">
+                  {section.students.length} siswa · {section.totalInstances}{" "}
+                  penilaian
+                </p>
+              </div>
+              <div className="overflow-x-auto rounded-md border border-foreground/30 bg-card">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead rowSpan={2} className="w-10 text-center">
+                        No
+                      </TableHead>
+                      <TableHead rowSpan={2} className="min-w-40">
+                        Nama
+                      </TableHead>
+                      {section.groups.map((group) => (
+                        <TableHead
+                          key={group.name}
+                          colSpan={group.instances.length}
+                          className="border-l border-foreground/20 text-center"
+                        >
+                          {group.name}
+                        </TableHead>
+                      ))}
+                      <TableHead
+                        rowSpan={2}
+                        className="border-l border-foreground/20 text-right"
+                      >
+                        Rata-rata
+                      </TableHead>
+                    </TableRow>
+                    <TableRow>
+                      {section.groups.flatMap((group) =>
+                        group.instances.map((inst, idx) => (
+                          <TableHead
+                            key={inst.journalId}
+                            title={`${inst.label} · ${inst.mapel} · ${formatDateID(inst.date)}`}
+                            className={cn(
+                              "text-center text-[11px] font-medium whitespace-nowrap",
+                              idx === 0 && "border-l border-foreground/20",
+                            )}
+                          >
+                            {inst.label}
+                          </TableHead>
+                        )),
+                      )}
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {section.students.length === 0 ? (
+                      <TableRow className="hover:bg-transparent">
+                        <TableCell
+                          colSpan={section.totalInstances + 3}
+                          className="whitespace-normal py-4 text-center text-xs text-muted-foreground"
+                        >
+                          Belum ada siswa di kelas ini.
+                        </TableCell>
+                      </TableRow>
+                    ) : (
+                      section.students.map((student, index) => {
+                        const scores = section.groups.flatMap((group) =>
+                          group.instances.map((inst) =>
+                            section.scoreMap.get(
+                              `${inst.journalId}|${student.id}`,
+                            ),
+                          ),
+                        );
+                        const filled = scores.filter(
+                          (v): v is number => v != null,
+                        );
+                        const avgValue =
+                          filled.length > 0
+                            ? filled.reduce((a, b) => a + b, 0) / filled.length
+                            : null;
+                        return (
+                          <TableRow key={student.id}>
+                            <TableCell className="text-center text-xs tabular-nums text-muted-foreground">
+                              {index + 1}
+                            </TableCell>
+                            <TableCell className="font-medium whitespace-nowrap">
+                              {student.name}
+                            </TableCell>
+                            {section.groups.flatMap((group) =>
+                              group.instances.map((inst, idx) => {
+                                const score = section.scoreMap.get(
+                                  `${inst.journalId}|${student.id}`,
+                                );
+                                return (
+                                  <TableCell
+                                    key={inst.journalId}
+                                    className={cn(
+                                      "text-center tabular-nums",
+                                      idx === 0 &&
+                                        "border-l border-foreground/20",
+                                    )}
+                                  >
+                                    {score != null ? (
+                                      score
+                                    ) : (
+                                      <span className="text-muted-foreground">
+                                        -
+                                      </span>
+                                    )}
+                                  </TableCell>
+                                );
+                              }),
+                            )}
+                            <TableCell className="border-l border-foreground/20 text-right font-semibold tabular-nums">
+                              {avgValue != null ? avgValue.toFixed(1) : "-"}
+                            </TableCell>
+                          </TableRow>
+                        );
+                      })
+                    )}
+                  </TableBody>
+                </Table>
+              </div>
+            </div>
+          ))}
+        </>
+      )}
+    </section>
+  );
+
+  return (
+    <div className="space-y-5">
+      <div>
+        <h1 className="text-xl font-semibold">Penilaian</h1>
+        <p className="text-xs text-muted-foreground">
+          {isAdmin
+            ? "Pantau penilaian siswa yang dibuat dari jurnal harian."
+            : "Penilaian siswa yang Anda buat saat mengisi jurnal harian."}
+        </p>
+      </div>
+
+      <AssessmentFilters
+        classes={classRows}
+        subjects={mapelRows}
+        selectedClassroomId={filterClass ?? null}
+        selectedMapelId={filterMapel ?? null}
+        from={from}
+        to={to}
+        defaultFrom={defaultFrom}
+        defaultTo={defaultTo}
+        tab={activeTab}
+      />
+
+      <AssessmentsTabs
+        tab={activeTab}
+        query={tabQuery}
+        daftar={daftarContent}
+        rekap={rekapContent}
+      />
     </div>
   );
 }

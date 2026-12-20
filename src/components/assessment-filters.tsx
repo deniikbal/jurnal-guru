@@ -25,6 +25,7 @@ export function AssessmentFilters({
   to,
   defaultFrom,
   defaultTo,
+  tab,
 }: {
   classes: AssessmentFilterOption[];
   subjects: AssessmentFilterOption[];
@@ -34,6 +35,7 @@ export function AssessmentFilters({
   to: string;
   defaultFrom: string;
   defaultTo: string;
+  tab?: string;
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -55,6 +57,7 @@ export function AssessmentFilters({
     if (nextTo) qs.set("to", nextTo);
     if (nextClass) qs.set("classroomId", nextClass);
     if (nextMapel) qs.set("mapelId", nextMapel);
+    if (tab === "rekap") qs.set("tab", "rekap");
     const query = qs.toString();
     startTransition(() => {
       router.push(query ? `/assessments?${query}` : "/assessments");
@@ -163,7 +166,9 @@ export function AssessmentFilters({
       </div>
       {canReset && (
         <Button asChild variant="ghost">
-          <Link href="/assessments">Reset</Link>
+          <Link href={tab === "rekap" ? "/assessments?tab=rekap" : "/assessments"}>
+            Reset
+          </Link>
         </Button>
       )}
       {pending && (
