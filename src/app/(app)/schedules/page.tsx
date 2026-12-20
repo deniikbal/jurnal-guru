@@ -7,6 +7,7 @@ import { DAYS } from "@/lib/validations";
 import { ScheduleFilters } from "@/components/schedule-filters";
 import {
   SchedulesManager,
+  type ScheduleDay,
   type ScheduleItem,
 } from "@/components/schedules-manager";
 
@@ -89,6 +90,17 @@ export default async function SchedulesPage({
         a.classroom.localeCompare(b.classroom),
     );
 
+  const todayNameRaw = new Intl.DateTimeFormat("id-ID", {
+    weekday: "long",
+    timeZone: "Asia/Jakarta",
+  }).format(new Date());
+  const todayName = (DAYS as readonly string[]).includes(todayNameRaw)
+    ? (todayNameRaw as ScheduleDay)
+    : "Senin";
+  const defaultDay: ScheduleDay = rows.some((r) => r.hari === todayName)
+    ? todayName
+    : (rows[0]?.hari ?? todayName);
+
   return (
     <div className="space-y-5">
       <div>
@@ -115,6 +127,7 @@ export default async function SchedulesPage({
         classes={classOptions}
         teachers={teacherOptions}
         canManage={isAdmin}
+        defaultDay={defaultDay}
       />
     </div>
   );

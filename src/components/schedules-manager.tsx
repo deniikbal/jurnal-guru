@@ -16,6 +16,7 @@ import {
   type ScheduleActionState,
 } from "@/app/(app)/schedules/actions";
 import { formatTime } from "@/lib/format";
+import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/confirm-dialog";
@@ -29,6 +30,7 @@ import {
 } from "@/components/ui/dialog";
 import {
   Empty,
+  EmptyContent,
   EmptyDescription,
   EmptyHeader,
   EmptyMedia,
@@ -43,6 +45,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+} from "@/components/ui/tabs";
 
 export type ScheduleDay =
   | "Senin"
@@ -140,7 +148,11 @@ function ScheduleDialog({
         </DialogHeader>
         <form
           action={formAction}
-          key={editing ? `edit-${editing.id}` : `add-${prefill?.hari ?? ""}-${prefill?.jamKe ?? ""}`}
+          key={
+            editing
+              ? `edit-${editing.id}`
+              : `add-${prefill?.hari ?? ""}-${prefill?.jamKe ?? ""}`
+          }
           className="space-y-4"
         >
           {editing && <input type="hidden" name="id" value={editing.id} />}
@@ -306,77 +318,20 @@ function ScheduleDialog({
   );
 }
 
-function ScheduleCard({
-  item,
-  canManage,
-  showJam = false,
-  onEdit,
-  onDelete,
-}: {
-  item: ScheduleItem;
-  canManage: boolean;
-  showJam?: boolean;
-  onEdit: (item: ScheduleItem) => void;
-  onDelete: (item: ScheduleItem) => void;
-}) {
-  return (
-    <div className="rounded-md border border-foreground/30 bg-card p-2">
-      <p className="text-xs leading-snug font-semibold" title={item.mapel}>
-        {item.mapel}
-      </p>
-      <div className="mt-1.5 flex flex-wrap items-center gap-1">
-        {showJam && (
-          <Badge variant="outline">Jam ke-{item.jamKe}</Badge>
-        )}
-        <Badge variant="secondary">{item.classroom}</Badge>
-        <span className="text-[11px] tabular-nums text-muted-foreground">
-          {formatTime(item.jamMulai)}–{formatTime(item.jamSelesai)}
-        </span>
-      </div>
-      <p
-        className="mt-1 truncate text-[11px] text-muted-foreground"
-        title={item.teacherName ?? "Belum ada guru"}
-      >
-        {item.teacherName ?? "Belum ada guru"}
-      </p>
-      {canManage && (
-        <div className="mt-1 flex justify-end gap-0.5">
-          <Button
-            variant="ghost"
-            size="icon-xs"
-            aria-label={`Edit jadwal ${item.mapel} ${item.classroom} ${item.hari} jam ke-${item.jamKe}`}
-            title="Edit jadwal"
-            onClick={() => onEdit(item)}
-          >
-            <Pencil className="size-4" aria-hidden="true" />
-          </Button>
-          <Button
-            variant="ghost"
-            size="icon-xs"
-            aria-label={`Hapus jadwal ${item.mapel} ${item.classroom} ${item.hari} jam ke-${item.jamKe}`}
-            title="Hapus jadwal"
-            onClick={() => onDelete(item)}
-          >
-            <Trash2 className="size-4" aria-hidden="true" />
-          </Button>
-        </div>
-      )}
-    </div>
-  );
-}
-
 export function SchedulesManager({
   rows,
   subjects,
   classes,
   teachers,
   canManage,
+  defaultDay,
 }: {
   rows: ScheduleItem[];
   subjects: ScheduleOption[];
   classes: ScheduleOption[];
   teachers: ScheduleOption[];
   canManage: boolean;
+  defaultDay: ScheduleDay;
 }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -387,6 +342,24 @@ export function SchedulesManager({
   } | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<ScheduleItem | null>(null);
   const [isDeleting, startTransition] = useTransition();
+  const [selectedDay, setSelectedDay] = useState<ScheduleDay>(defaultDay);
+
+  function dayRows(day: ScheduleDay) {
+    return rows
+      .filter((item) => item.hari === day)
+      .sort(
+        (a, b) =>
+          a.jamKe - b.jamKe || a.classroom.localeCompare(b.classroom),
+      );
+  }
+
+  function nextJamFor(day: ScheduleDay) {
+    const used = new Set(dayRows(day).map((item) => item.jamKe));
+    for (const jam of JAM_KE) {
+      if (!used.has(jam)) return jam;
+    }
+    return 1;
+  }
 
   function openAdd(cell?: { hari: ScheduleDay; jamKe: number }) {
     setEditing(null);
@@ -415,19 +388,9 @@ export function SchedulesManager({
     });
   }
 
-  const byCell = new Map<string, ScheduleItem[]>();
-  for (const item of rows) {
-    const key = `${item.hari}|${item.jamKe}`;
-    const list = byCell.get(key) ?? [];
-    list.push(item);
-    byCell.set(key, list);
-  }
   const dayCounts = new Map<ScheduleDay, number>();
   for (const day of DAYS) {
-    dayCounts.set(
-      day,
-      rows.filter((item) => item.hari === day).length,
-    );
+    dayCounts.set(day, rows.filter((item) => item.hari === day).length);
   }
   const activeDays = DAYS.filter((day) => (dayCounts.get(day) ?? 0) > 0);
 
@@ -436,12 +399,17 @@ export function SchedulesManager({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-xs text-muted-foreground">
           {rows.length} jadwal
-          {rows.length > 0
-            ? ` • ${activeDays.length} hari aktif`
-            : ""}
+          {rows.length > 0 ? ` • ${activeDays.length} hari aktif` : ""}
         </p>
         {canManage && (
-          <Button onClick={() => openAdd()}>
+          <Button
+            onClick={() =>
+              openAdd({
+                hari: selectedDay,
+                jamKe: nextJamFor(selectedDay),
+              })
+            }
+          >
             <Plus className="size-4" aria-hidden="true" />
             Tambah Jadwal
           </Button>
@@ -458,120 +426,154 @@ export function SchedulesManager({
               <EmptyTitle>Belum ada jadwal</EmptyTitle>
               <EmptyDescription>
                 {canManage
-                  ? "Klik “Tambah Jadwal”, atau klik salah satu sel kosong di jadwal mingguan untuk langsung mengisi hari dan jam tersebut."
+                  ? "Klik “Tambah Jadwal” untuk mengisi jadwal pertama."
                   : "Belum ada jadwal yang ditugaskan untuk Anda."}
               </EmptyDescription>
             </EmptyHeader>
           </Empty>
         </div>
       ) : (
-        <>
-          {/* Tampilan timetable untuk layar sedang ke atas */}
-          <div className="hidden overflow-x-auto max-h-[75vh] overflow-y-auto rounded-md border border-foreground/30 bg-card md:block">
-            <div className="min-w-[1040px]">
-              <div className="sticky top-0 z-20 grid grid-cols-[56px_repeat(7,minmax(0,1fr))] border-b border-foreground/25 bg-table-header text-table-header-foreground">
-                <div className="flex items-center justify-center px-1 py-2 text-[11px] font-semibold">
-                  Jam
-                </div>
-                {DAYS.map((day) => (
-                  <div
-                    key={day}
-                    className="flex items-center justify-between gap-1 border-l border-foreground/20 px-2 py-2"
-                  >
-                    <span className="text-xs font-semibold">{day}</span>
-                    <span className="text-[11px] tabular-nums opacity-80">
-                      {dayCounts.get(day) ?? 0}
-                    </span>
-                  </div>
-                ))}
-              </div>
+        <Tabs
+          value={selectedDay}
+          onValueChange={(value) => setSelectedDay(value as ScheduleDay)}
+        >
+          <TabsList
+            aria-label="Pilih hari"
+            className="grid h-auto w-full grid-cols-4 gap-1 rounded-md border border-foreground/30 bg-card p-1 group-data-horizontal/tabs:h-auto sm:grid-cols-7"
+          >
+            {DAYS.map((day) => (
+              <TabsTrigger
+                key={day}
+                value={day}
+                className="h-8 gap-1 rounded-md px-2 text-xs font-medium text-muted-foreground after:hidden hover:bg-muted hover:text-foreground data-active:bg-accent data-active:text-accent-foreground data-active:shadow-none group-data-[variant=default]/tabs-list:data-active:shadow-none"
+              >
+                <span>{day}</span>
+                <span className="text-[11px] tabular-nums opacity-80">
+                  {dayCounts.get(day) ?? 0}
+                </span>
+              </TabsTrigger>
+            ))}
+          </TabsList>
 
-              {JAM_KE.map((jam) => (
-                <div
-                  key={jam}
-                  className="grid grid-cols-[56px_repeat(7,minmax(0,1fr))] border-b border-foreground/20 last:border-b-0"
-                >
-                  <div className="flex min-h-[64px] items-start justify-center border-r border-foreground/25 bg-muted/40 px-1 py-2">
-                    <span className="text-[11px] font-semibold tabular-nums text-muted-foreground">
-                      Ke-{jam}
-                    </span>
-                  </div>
-                  {DAYS.map((day) => {
-                    const items = byCell.get(`${day}|${jam}`) ?? [];
-                    return (
-                      <div
-                        key={day}
-                        className="min-h-[64px] border-l border-foreground/20 p-1.5"
-                      >
-                        {items.length > 0 ? (
-                          <div className="space-y-1.5">
-                            {items.map((item) => (
-                              <ScheduleCard
-                                key={item.id}
-                                item={item}
-                                canManage={canManage}
-                                onEdit={openEdit}
-                                onDelete={setDeleteTarget}
-                              />
-                            ))}
-                          </div>
-                        ) : canManage ? (
-                          <button
-                            type="button"
-                            onClick={() => openAdd({ hari: day, jamKe: jam })}
-                            aria-label={`Tambah jadwal hari ${day} jam ke-${jam}`}
-                            title="Tambah jadwal"
-                            className="group flex min-h-[52px] w-full items-center justify-center rounded-md border border-dashed border-transparent text-transparent transition-colors hover:border-foreground/25 hover:bg-muted/50 hover:text-muted-foreground focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/50"
+          {DAYS.map((day) => {
+            const items = dayRows(day);
+            return (
+              <TabsContent key={day} value={day} className="mt-3">
+                {items.length === 0 ? (
+                  <div className="rounded-md border border-foreground/30 bg-card">
+                    <Empty className="rounded-md border-0 py-8">
+                      <EmptyHeader>
+                        <EmptyMedia variant="icon">
+                          <CalendarDays aria-hidden="true" />
+                        </EmptyMedia>
+                        <EmptyTitle>
+                          Tidak ada jadwal hari {day}
+                        </EmptyTitle>
+                        <EmptyDescription>
+                          {canManage
+                            ? "Tambahkan jadwal untuk hari ini, atau pilih hari lain pada tab di atas."
+                            : "Belum ada jadwal yang ditugaskan untuk hari ini."}
+                        </EmptyDescription>
+                      </EmptyHeader>
+                      {canManage && (
+                        <EmptyContent>
+                          <Button
+                            variant="outline"
+                            onClick={() =>
+                              openAdd({ hari: day, jamKe: nextJamFor(day) })
+                            }
                           >
                             <Plus className="size-4" aria-hidden="true" />
-                          </button>
-                        ) : null}
-                      </div>
-                    );
-                  })}
-                </div>
-              ))}
-            </div>
-          </div>
+                            Tambah Jadwal di {day}
+                          </Button>
+                        </EmptyContent>
+                      )}
+                    </Empty>
+                  </div>
+                ) : (
+                  <ol className="space-y-4" aria-label={`Jadwal hari ${day}`}>
+                    {items.map((item, index) => (
+                      <li key={item.id} className="flex gap-3">
+                        <div className="flex w-[64px] shrink-0 flex-col items-end pt-0.5 sm:w-[84px]">
+                          <span className="text-xs font-semibold tabular-nums">
+                            {formatTime(item.jamMulai)}
+                          </span>
+                          <span className="text-[11px] tabular-nums text-muted-foreground">
+                            {formatTime(item.jamSelesai)}
+                          </span>
+                          <span className="mt-1 text-[11px] text-muted-foreground">
+                            Jam ke-{item.jamKe}
+                          </span>
+                        </div>
 
-          {/* Tampilan daftar per hari untuk ponsel */}
-          <div className="space-y-4 md:hidden">
-            {DAYS.filter((day) => (dayCounts.get(day) ?? 0) > 0).map(
-              (day) => (
-                <div
-                  key={day}
-                  className="overflow-hidden rounded-md border border-foreground/30 bg-card"
-                >
-                  <div className="flex items-center justify-between bg-table-header px-3 py-2 text-table-header-foreground">
-                    <span className="text-xs font-semibold">{day}</span>
-                    <span className="text-[11px] tabular-nums opacity-80">
-                      {dayCounts.get(day) ?? 0} jadwal
-                    </span>
-                  </div>
-                  <div className="space-y-2 p-2">
-                    {rows
-                      .filter((item) => item.hari === day)
-                      .sort(
-                        (a, b) =>
-                          a.jamKe - b.jamKe ||
-                          a.classroom.localeCompare(b.classroom),
-                      )
-                      .map((item) => (
-                        <ScheduleCard
-                          key={item.id}
-                          item={item}
-                          canManage={canManage}
-                          showJam
-                          onEdit={openEdit}
-                          onDelete={setDeleteTarget}
-                        />
-                      ))}
-                  </div>
-                </div>
-              ),
-            )}
-          </div>
-        </>
+                        <div
+                          className="relative flex w-3 shrink-0 justify-center"
+                          aria-hidden="true"
+                        >
+                          <span
+                            className={cn(
+                              "absolute top-0 w-px bg-border",
+                              index === items.length - 1
+                                ? "h-5"
+                                : "bottom-0",
+                            )}
+                          />
+                          <span className="relative mt-1.5 size-2.5 rounded-full bg-primary ring-4 ring-accent" />
+                        </div>
+
+                        <div className="min-w-0 flex-1 rounded-md border border-foreground/30 bg-card p-3">
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="min-w-0">
+                              <p className="text-sm leading-snug font-semibold">
+                                {item.mapel}
+                              </p>
+                              <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                                <Badge variant="secondary">
+                                  {item.classroom}
+                                </Badge>
+                                <span className="text-xs text-muted-foreground">
+                                  {item.teacherName ?? "Belum ada guru"}
+                                </span>
+                              </div>
+                            </div>
+                            {canManage && (
+                              <div className="-mt-1 -mr-1 flex shrink-0">
+                                <Button
+                                  variant="ghost"
+                                  size="icon-xs"
+                                  aria-label={`Edit jadwal ${item.mapel} ${item.classroom} ${item.hari} jam ke-${item.jamKe}`}
+                                  title="Edit jadwal"
+                                  onClick={() => openEdit(item)}
+                                >
+                                  <Pencil
+                                    className="size-4"
+                                    aria-hidden="true"
+                                  />
+                                </Button>
+                                <Button
+                                  variant="ghost"
+                                  size="icon-xs"
+                                  aria-label={`Hapus jadwal ${item.mapel} ${item.classroom} ${item.hari} jam ke-${item.jamKe}`}
+                                  title="Hapus jadwal"
+                                  onClick={() => setDeleteTarget(item)}
+                                >
+                                  <Trash2
+                                    className="size-4"
+                                    aria-hidden="true"
+                                  />
+                                </Button>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      </li>
+                    ))}
+                  </ol>
+                )}
+              </TabsContent>
+            );
+          })}
+        </Tabs>
       )}
 
       {canManage && (

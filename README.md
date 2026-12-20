@@ -27,15 +27,18 @@ CSS v4**, **Drizzle ORM**, dan **Neon PostgreSQL**.
   (relasi `classes`), `teacher_id` (relasi `users`, opsional). Bentrok kelas
   di slot yang sama dicegah via validasi + unique index
   (`schedules_class_slot_unique`); bentrok guru juga divalidasi.
-  Halaman `/schedules` memakai tampilan **timetable mingguan** (bukan tabel):
-  grid hari × jam ke (header hari ber-fill `table-header` dengan jumlah jadwal
-  per hari, kolom jam `Ke-1..10`), kartu jadwal menampilkan mapel, badge
-  kelas, rentang jam, dan nama guru; sel kosong bisa diklik admin untuk
-  membuka dialog tambah yang sudah terisi hari + jam ke. Di ponsel tampil
-  sebagai daftar kartu per hari. Filter admin (Kelas, Guru) memakai Select
-  yang langsung berpindah saat dipilih (tanpa tombol Filter) + tombol Reset;
-  guru hanya melihat jadwalnya sendiri (read-only). Edit/Hapus ada di kartu
-  jadwal (ikon dengan aria-label Indonesia) dan memakai dialog/AlertDialog.
+  Halaman `/schedules` memakai tampilan **agenda per hari** (bukan tabel,
+  bukan grid timetable): tab hari Senin–Minggu (komponen shadcn `Tabs`,
+  masing-masing dengan jumlah jadwal; hari ini dipilih otomatis bila punya
+  jadwal, jika tidak hari pertama yang berjadwal), lalu garis waktu vertikal —
+  jam mulai/selesai besar di kiri + "Jam ke-n", titik garis waktu, dan kartu
+  jadwal berisi mapel, badge kelas, dan nama guru. Hari kosong memakai `Empty`
+  dengan tombol "Tambah Jadwal di {hari}". Tombol "Tambah Jadwal" membuka
+  dialog yang sudah terisi hari terpilih + jam ke kosong berikutnya. Filter
+  admin (Kelas, Guru) memakai Select yang langsung berpindah saat dipilih
+  (tanpa tombol Filter) + tombol Reset; guru hanya melihat jadwalnya sendiri
+  (read-only). Edit/Hapus ada di kartu jadwal (ikon dengan aria-label
+  Indonesia) dan memakai dialog/AlertDialog.
 - **Kehadiran (presensi siswa per sesi jadwal)**: tabel `attendances` —
   `id`, `schedule_id` (FK `schedules`, cascade), `student_id` (FK `students`,
   cascade), `date`, `status` enum `Hadir/Sakit/Izin/Alpa`, `notes`,
