@@ -9,6 +9,7 @@ import {
   BookOpen,
   CalendarDays,
   ChevronDown,
+  ClipboardCheck,
   GraduationCap,
   KeyRound,
   LayoutDashboard,
@@ -260,6 +261,7 @@ export function AppShell({
     { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
     { href: "/activities", label: "Kegiatan", icon: BookOpen },
     { href: "/schedules", label: "Jadwal", icon: CalendarDays },
+    { href: "/attendance", label: "Kehadiran", icon: ClipboardCheck },
   ];
 
   const masterItems: NavItem[] = isAdmin

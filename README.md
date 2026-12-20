@@ -23,6 +23,14 @@ CSS v4**, **Drizzle ORM**, dan **Neon PostgreSQL**.
   CRUD + filter hari/kelas; guru hanya melihat jadwalnya sendiri (read-only).
   Bentrok kelas di slot yang sama dicegah via validasi + unique index
   (`schedules_class_slot_unique`); bentrok guru juga divalidasi.
+- **Kehadiran (presensi siswa per sesi jadwal)**: tabel `attendances` —
+  `id`, `schedule_id` (FK `schedules`, cascade), `student_id` (FK `students`,
+  cascade), `date`, `status` enum `Hadir/Sakit/Izin/Alpa`, `notes`,
+  `recorded_by` (FK `users`, set null), `created_at`, `updated_at`.
+  Unique `(schedule_id, student_id, date)` sehingga simpan ulang = update
+  (upsert). Admin bisa semua jadwal; guru hanya jadwal yang ditugaskan ke dia
+  (`schedules.teacher_id`). Halaman `/attendance` untuk rekap + filter,
+  `/attendance/record` untuk mengisi presensi.
 - **Semua ID memakai UUID** (`uuid` + `gen_random_uuid()`): `users.id`,
   `activities.id`, `activities.teacher_id`, `classes.id`, `students.id`,
   `students.classroom_id`, `subjects.id`

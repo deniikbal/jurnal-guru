@@ -123,9 +123,50 @@ export const schedules = pgTable(
   ],
 );
 
+export const attendanceStatusEnum = pgEnum("attendance_status", [
+  "Hadir",
+  "Sakit",
+  "Izin",
+  "Alpa",
+]);
+
+export const attendances = pgTable(
+  "attendances",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    scheduleId: uuid("schedule_id")
+      .notNull()
+      .references(() => schedules.id, { onDelete: "cascade" }),
+    studentId: uuid("student_id")
+      .notNull()
+      .references(() => students.id, { onDelete: "cascade" }),
+    date: date("date", { mode: "string" }).notNull(),
+    status: attendanceStatusEnum("status").notNull().default("Hadir"),
+    notes: text("notes"),
+    recordedBy: uuid("recorded_by").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("attendances_schedule_student_date_unique").on(
+      t.scheduleId,
+      t.studentId,
+      t.date,
+    ),
+    index("attendances_date_idx").on(t.date),
+  ],
+);
+
 export type User = typeof users.$inferSelect;
 export type Activity = typeof activities.$inferSelect;
 export type Student = typeof students.$inferSelect;
 export type ClassRoom = typeof classes.$inferSelect;
 export type Subject = typeof subjects.$inferSelect;
 export type Schedule = typeof schedules.$inferSelect;
+export type Attendance = typeof attendances.$inferSelect;

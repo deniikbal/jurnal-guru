@@ -101,6 +101,20 @@ export const scheduleSchema = z
     path: ["jamSelesai"],
   });
 
+export const ATTENDANCE_STATUSES = [
+  "Hadir",
+  "Sakit",
+  "Izin",
+  "Alpa",
+] as const;
+
+export const attendanceStatusSchema = z.enum(ATTENDANCE_STATUSES);
+
+export const attendanceSessionSchema = z.object({
+  scheduleId: z.string().uuid("Jadwal tidak valid"),
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Tanggal tidak valid"),
+});
+
 export const studentSchema = z.object({
   name: z
     .string()
