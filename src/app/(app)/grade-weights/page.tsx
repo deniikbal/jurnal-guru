@@ -4,8 +4,8 @@ import { School } from "lucide-react";
 import { requireAdmin } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { gradeWeights, subjects } from "@/lib/db/schema";
+import { GradeWeightsFilter } from "@/components/grade-weights-filter";
 import { GradeWeightsManager } from "@/components/grade-weights-manager";
-import { Button } from "@/components/ui/button";
 import {
   Empty,
   EmptyDescription,
@@ -13,14 +13,6 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
-import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 
 type SearchParams = {
   subjectId?: string;
@@ -80,32 +72,10 @@ export default async function GradeWeightsPage({
         </div>
       ) : (
         <>
-          <form
-            action="/grade-weights"
-            method="get"
-            className="flex flex-wrap items-end gap-3 rounded-md border border-foreground/30 bg-card p-3"
-          >
-            <div className="space-y-1">
-              <Label htmlFor="filter-subject" className="text-xs">
-                Mapel
-              </Label>
-              <Select name="subjectId" defaultValue={selected.id}>
-                <SelectTrigger id="filter-subject" className="w-[220px]">
-                  <SelectValue placeholder="Pilih mapel" />
-                </SelectTrigger>
-                <SelectContent>
-                  {subjectRows.map((s) => (
-                    <SelectItem key={s.id} value={s.id}>
-                      {s.mapel}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <Button type="submit" variant="secondary">
-              Tampilkan
-            </Button>
-          </form>
+          <GradeWeightsFilter
+            subjects={subjectRows}
+            selectedSubjectId={selected.id}
+          />
 
           <GradeWeightsManager
             items={rows.map((row) => ({

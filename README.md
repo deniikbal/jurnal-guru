@@ -65,7 +65,8 @@ CSS v4**, **Drizzle ORM**, dan **Neon PostgreSQL**.
 - **Bobot Nilai per mapel**: tabel `grade_weights` — `id` (uuid), `subject_id`
   (FK `subjects.id`, cascade, NOT NULL), `name`, `weight` (double, persen),
   timestamps; unik `(subject_id, name)`. Menu `/grade-weights` (admin) punya
-  filter Mapel (Select, default mapel pertama) dan ringkasan per mapel
+  filter Mapel (Select, otomatis berpindah saat mapel dipilih, default mapel
+  pertama) dan ringkasan per mapel
   ("PKWU: 4 jenis penilaian, total bobot 100%" + badge "Lengkap 100%" /
   "Kurang X%"). CRUD jenis penilaian + bobot (mis. Quiz 20%, Tugas 20%,
   Ulangan Harian 30%, ASAS 30%); dialog memilih Mapel. Aturan per mapel: nama
