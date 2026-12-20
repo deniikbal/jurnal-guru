@@ -168,6 +168,9 @@ export const gradeWeights = pgTable(
   "grade_weights",
   {
     id: uuid("id").primaryKey().defaultRandom(),
+    subjectId: uuid("subject_id")
+      .notNull()
+      .references(() => subjects.id, { onDelete: "cascade" }),
     name: text("name").notNull(),
     weight: doublePrecision("weight").notNull(),
     createdAt: timestamp("created_at", { withTimezone: true })
@@ -177,7 +180,9 @@ export const gradeWeights = pgTable(
       .notNull()
       .defaultNow(),
   },
-  (t) => [uniqueIndex("grade_weights_name_unique").on(t.name)],
+  (t) => [
+    uniqueIndex("grade_weights_subject_name_unique").on(t.subjectId, t.name),
+  ],
 );
 
 export const journals = pgTable(

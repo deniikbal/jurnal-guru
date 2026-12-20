@@ -70,13 +70,19 @@ export async function saveJournal(
       };
     }
     const [weight] = await db
-      .select({ id: gradeWeights.id })
+      .select({ id: gradeWeights.id, subjectId: gradeWeights.subjectId })
       .from(gradeWeights)
       .where(eq(gradeWeights.id, weightParsed.data.gradeWeightId))
       .limit(1);
     if (!weight) {
       return {
         error: "Jenis penilaian tidak ditemukan. Muat ulang halaman lalu pilih ulang.",
+      };
+    }
+    if (weight.subjectId !== schedule.mapelId) {
+      return {
+        error:
+          "Jenis penilaian tidak sesuai dengan mapel jadwal ini. Pilih ulang jenis penilaian.",
       };
     }
     gradeWeightId = weight.id;

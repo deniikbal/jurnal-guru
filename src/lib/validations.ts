@@ -116,6 +116,7 @@ export const attendanceSessionSchema = z.object({
 });
 
 export const gradeWeightSchema = z.object({
+  subjectId: z.string().uuid("Mapel wajib dipilih"),
   name: z
     .string()
     .trim()

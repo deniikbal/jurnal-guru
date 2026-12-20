@@ -31,6 +31,13 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
   Table,
   TableBody,
   TableCell,
@@ -39,9 +46,26 @@ import {
   TableRow,
 } from "@/components/ui/table";
 
-export type GradeWeightItem = { id: string; name: string; weight: number };
+export type GradeWeightItem = {
+  id: string;
+  subjectId: string;
+  name: string;
+  weight: number;
+};
 
-export function GradeWeightsManager({ items }: { items: GradeWeightItem[] }) {
+export type SubjectOption = { id: string; mapel: string };
+
+export function GradeWeightsManager({
+  items,
+  subjects,
+  selectedSubjectId,
+  subjectName,
+}: {
+  items: GradeWeightItem[];
+  subjects: SubjectOption[];
+  selectedSubjectId: string;
+  subjectName: string;
+}) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<GradeWeightItem | null>(null);
@@ -101,7 +125,7 @@ export function GradeWeightsManager({ items }: { items: GradeWeightItem[] }) {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
           <span>
-            {items.length} jenis penilaian, total bobot{" "}
+            {subjectName}: {items.length} jenis penilaian, total bobot{" "}
             <span className="font-medium text-foreground tabular-nums">
               {formatPercent(roundedTotal)}
             </span>
@@ -151,6 +175,24 @@ export function GradeWeightsManager({ items }: { items: GradeWeightItem[] }) {
               {editing && (
                 <input type="hidden" name="id" value={editing.id} />
               )}
+              <div className="space-y-2">
+                <Label htmlFor="subjectId">Mapel</Label>
+                <Select
+                  name="subjectId"
+                  defaultValue={editing?.subjectId ?? selectedSubjectId}
+                >
+                  <SelectTrigger id="subjectId" className="w-full">
+                    <SelectValue placeholder="Pilih mapel" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {subjects.map((s) => (
+                      <SelectItem key={s.id} value={s.id}>
+                        {s.mapel}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
               <div className="space-y-2">
                 <Label htmlFor="name">Jenis Penilaian</Label>
                 <Input
@@ -270,7 +312,10 @@ export function GradeWeightsManager({ items }: { items: GradeWeightItem[] }) {
         title="Hapus Jenis Penilaian?"
         description={
           deleteTarget
-            ? `Jenis penilaian "${deleteTarget.name}" (${formatPercent(deleteTarget.weight)}) akan dihapus permanen. Jurnal yang sudah tercatat dengan jenis ini akan kehilangan label jenis penilaiannya.`
+            ? `Jenis penilaian "${deleteTarget.name}" (${formatPercent(deleteTarget.weight)}) mapel ${
+                subjects.find((s) => s.id === deleteTarget.subjectId)?.mapel ??
+                subjectName
+              } akan dihapus permanen. Jurnal yang sudah tercatat dengan jenis ini akan kehilangan label jenis penilaiannya.`
             : ""
         }
         pending={isDeleting}

@@ -43,6 +43,7 @@ export default async function JournalRecordPage({
       jamMulai: schedules.jamMulai,
       jamSelesai: schedules.jamSelesai,
       classroomId: schedules.classroomId,
+      mapelId: schedules.mapelId,
       teacherId: schedules.teacherId,
       mapel: subjects.mapel,
       classroom: classes.classroom,
@@ -83,6 +84,7 @@ export default async function JournalRecordPage({
         weight: gradeWeights.weight,
       })
       .from(gradeWeights)
+      .where(eq(gradeWeights.subjectId, schedule.mapelId))
       .orderBy(asc(gradeWeights.createdAt), asc(gradeWeights.name)),
   ]);
 
@@ -131,6 +133,7 @@ export default async function JournalRecordPage({
         date={date}
         students={studentRows}
         weights={weightRows}
+        subjectName={schedule.mapel}
         existing={existing}
       />
     </div>

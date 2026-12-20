@@ -56,12 +56,14 @@ export function JournalForm({
   date,
   students,
   weights,
+  subjectName,
   existing,
 }: {
   scheduleId: string;
   date: string;
   students: JournalStudent[];
   weights: JournalWeight[];
+  subjectName: string;
   existing: JournalExisting;
 }) {
   const router = useRouter();
@@ -117,9 +119,9 @@ export function JournalForm({
         <div className="space-y-4 rounded-md border border-foreground/30 bg-card p-4">
           {weights.length === 0 ? (
             <p className="text-xs text-muted-foreground">
-              Belum ada jenis penilaian. Minta admin menambahkan jenis
-              penilaian dan bobotnya di menu Bobot Nilai (misalnya Quiz 20%,
-              ASAS 30%).
+              Belum ada jenis penilaian untuk mapel {subjectName}. Minta admin
+              menambahkannya di menu Bobot Nilai (misalnya Quiz 20%, ASAS
+              30%).
             </p>
           ) : (
             <div className="space-y-2">

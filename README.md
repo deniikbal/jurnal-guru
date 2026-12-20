@@ -62,16 +62,20 @@ CSS v4**, **Drizzle ORM**, dan **Neon PostgreSQL**.
   tersedia untuk semua halaman aplikasi. Tabel kosong memakai komponen shadcn
   `Empty` (`EmptyHeader`, `EmptyMedia`, `EmptyTitle`, `EmptyDescription`) di
   dalam satu baris `colSpan` penuh sehingga header tabel tetap terlihat.
-- **Bobot Nilai**: tabel `grade_weights` — `id` (uuid), `name` (unik),
-  `weight` (double, persen), `created_at`, `updated_at`. Menu `/grade-weights`
-  (admin) untuk CRUD jenis penilaian + bobot (mis. Quiz 20%, Tugas 20%,
-  Ulangan Harian 30%, ASAS 30%). Aturan: nama unik (case-insensitive), bobot
-  0,01–100, total seluruh bobot maksimal 100% (badge "Lengkap 100%" atau
-  "Kurang X%"). Jurnal Harian memilih jenis penilaian dari tabel ini lewat
-  `journals.grade_weight_id` (FK `grade_weights.id`, on delete set null);
-  enum lama `assessment_type` dihapus dan jurnal "Tugas" lama sudah
-  dimigrasikan. Default bobot di-seed oleh `scripts/seed-weights.mjs`
-  (idempoten). Rekap jurnal menampilkan nama jenis + bobotnya.
+- **Bobot Nilai per mapel**: tabel `grade_weights` — `id` (uuid), `subject_id`
+  (FK `subjects.id`, cascade, NOT NULL), `name`, `weight` (double, persen),
+  timestamps; unik `(subject_id, name)`. Menu `/grade-weights` (admin) punya
+  filter Mapel (Select, default mapel pertama) dan ringkasan per mapel
+  ("PKWU: 4 jenis penilaian, total bobot 100%" + badge "Lengkap 100%" /
+  "Kurang X%"). CRUD jenis penilaian + bobot (mis. Quiz 20%, Tugas 20%,
+  Ulangan Harian 30%, ASAS 30%); dialog memilih Mapel. Aturan per mapel: nama
+  unik (case-insensitive), bobot 0,01–100, total bobot mapel maksimal 100%.
+  Jurnal Harian memilih jenis penilaian dari `grade_weights` yang mapelnya
+  sama dengan mapel jadwal (`journals.grade_weight_id` FK on delete set null)
+  dan server action menolak bobot dari mapel lain; rekap jurnal menampilkan
+  nama jenis + bobotnya. Jurnal "Tugas" lama sudah dimigrasikan ke bobot
+  Tugas PKWU. `scripts/seed-weights.mjs [NamaMapel]` mengisi bobot default
+  (tanpa argumen: semua mapel; hanya yang belum punya).
 - **Semua ID memakai UUID** (`uuid` + `gen_random_uuid()`): `users.id`,
   `activities.id`, `activities.teacher_id`, `classes.id`, `students.id`,
   `students.classroom_id`, `subjects.id`
