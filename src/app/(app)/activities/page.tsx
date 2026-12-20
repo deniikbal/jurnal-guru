@@ -8,6 +8,13 @@ import { ActivitiesTable } from "@/components/activities-table";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 type SearchParams = {
   from?: string;
@@ -98,19 +105,22 @@ export default async function ActivitiesPage({
             <Label htmlFor="teacherId" className="text-xs">
               Guru
             </Label>
-            <select
-              id="teacherId"
+            <Select
               name="teacherId"
-              defaultValue={sp.teacherId ?? ""}
-              className="h-8 rounded-lg border border-input bg-background px-2.5 text-sm"
+              defaultValue={isUuid(sp.teacherId) ? sp.teacherId : "all"}
             >
-              <option value="">Semua guru</option>
-              {teachers.map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.name}
-                </option>
-              ))}
-            </select>
+              <SelectTrigger id="teacherId" className="w-[160px]">
+                <SelectValue placeholder="Semua guru" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Semua guru</SelectItem>
+                {teachers.map((t) => (
+                  <SelectItem key={t.id} value={t.id}>
+                    {t.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
         )}
         <div className="space-y-1">

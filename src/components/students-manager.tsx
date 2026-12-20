@@ -24,6 +24,13 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
   Table,
   TableBody,
   TableCell,
@@ -112,16 +119,19 @@ function StudentDialog({
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
               <Label htmlFor="gender">Gender</Label>
-              <select
-                id="gender"
+              <Select
                 name="gender"
                 defaultValue={editing?.gender ?? "L"}
-                className="h-8 w-full rounded-lg border border-input bg-background px-2.5 text-sm"
                 required
               >
-                <option value="L">Laki-laki</option>
-                <option value="P">Perempuan</option>
-              </select>
+                <SelectTrigger id="gender" className="w-full">
+                  <SelectValue placeholder="Pilih gender" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="L">Laki-laki</SelectItem>
+                  <SelectItem value="P">Perempuan</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
             <div className="space-y-2">
               <Label htmlFor="nis">NIS</Label>
@@ -137,22 +147,22 @@ function StudentDialog({
           </div>
           <div className="space-y-2">
             <Label htmlFor="classroomId">Kelas</Label>
-            <select
-              id="classroomId"
+            <Select
               name="classroomId"
-              defaultValue={editing?.classroomId ?? ""}
-              className="h-8 w-full rounded-lg border border-input bg-background px-2.5 text-sm"
+              defaultValue={editing?.classroomId ?? undefined}
               required
             >
-              <option value="" disabled>
-                Pilih kelas
-              </option>
-              {classes.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.classroom}
-                </option>
-              ))}
-            </select>
+              <SelectTrigger id="classroomId" className="w-full">
+                <SelectValue placeholder="Pilih kelas" />
+              </SelectTrigger>
+              <SelectContent>
+                {classes.map((c) => (
+                  <SelectItem key={c.id} value={c.id}>
+                    {c.classroom}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
             {classes.length === 0 && (
               <p className="text-xs text-destructive">
                 Belum ada kelas. Tambahkan dulu di menu Kelas.
