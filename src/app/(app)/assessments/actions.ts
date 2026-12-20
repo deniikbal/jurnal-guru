@@ -1,6 +1,6 @@
 "use server";
 
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, notInArray, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { requireSession } from "@/lib/auth";
 import { db } from "@/lib/db";
@@ -166,20 +166,43 @@ export async function saveAssessmentScores(
   }
 
   try {
-    await db.delete(assessments).where(eq(assessments.journalId, journalId));
-    await db.insert(assessments).values(
-      scoreRows.map((s) => ({
-        journalId,
-        studentId: s.studentId,
-        score: s.score,
-      })),
-    );
-    await db
-      .update(journals)
-      .set({ updatedAt: new Date() })
-      .where(eq(journals.id, journalId));
+    await db.batch([
+      db
+        .insert(assessments)
+        .values(
+          scoreRows.map((s) => ({
+            journalId,
+            studentId: s.studentId,
+            score: s.score,
+          })),
+        )
+        .onConflictDoUpdate({
+          target: [assessments.journalId, assessments.studentId],
+          set: {
+            score: sql`excluded.score`,
+            updatedAt: new Date(),
+          },
+        }),
+      db
+        .delete(assessments)
+        .where(
+          and(
+            eq(assessments.journalId, journalId),
+            notInArray(
+              assessments.studentId,
+              scoreRows.map((s) => s.studentId),
+            ),
+          ),
+        ),
+      db
+        .update(journals)
+        .set({ updatedAt: new Date() })
+        .where(eq(journals.id, journalId)),
+    ]);
   } catch {
-    return { error: "Gagal menyimpan nilai." };
+    return {
+      error: "Gagal menyimpan nilai. Tidak ada perubahan yang tersimpan.",
+    };
   }
 
   revalidatePath("/assessments");

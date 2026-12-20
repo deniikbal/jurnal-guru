@@ -93,8 +93,15 @@ CSS v4**, **Drizzle ORM**, dan **Neon PostgreSQL**.
   (20%)"), deskripsi mapel · kelas · tanggal · jam, lalu daftar siswa kelas
   dengan input nilai 0–100 (prefill nilai lama, kosong = tidak dinilai; tanpa
   textarea materi/switch). Data lewat server action `getAssessmentEntry` dan
-  `saveAssessmentScores` (validasi 0–100, minimal satu nilai, delete+insert
-  assessments, revalidate `/assessments` + `/journals`). Edit jurnal (materi,
+  `saveAssessmentScores` (validasi 0–100 dijalankan sebelum menulis, minimal
+  satu nilai). Penyimpanan nilai bersifat **upsert per siswa dalam satu
+  `db.batch` transaksi** (`insert ... onConflictDoUpdate` pada unique
+  `(journal_id, student_id)` + hapus baris siswa yang dikosongkan dengan
+  `NOT IN`, plus update `journals.updated_at`) sehingga id & `created_at` nilai
+  lama tetap, tidak ada hapus-semua lalu insert ulang, dan bila gagal tidak ada
+  perubahan yang tersimpan. Jalur `saveJournal` (halaman `/journals`) memakai
+  pola batch yang sama untuk update jurnal + nilai, dan insert jurnal baru +
+  nilai dalam satu batch dengan id UUID yang dibangkitkan. Edit jurnal (materi,
   penilaian) tetap hanya di halaman `/journals`. Admin melihat semua; guru
   hanya jadwalnya.
 - **Desain (DESIGN.md e-Rapor)**: dokumen arah desain ada di root repo

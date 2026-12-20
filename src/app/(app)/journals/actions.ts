@@ -1,6 +1,6 @@
 "use server";
 
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, notInArray, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { requireSession } from "@/lib/auth";
 import { db } from "@/lib/db";
@@ -246,10 +246,10 @@ export async function saveJournal(
     .where(and(eq(journals.scheduleId, scheduleId), eq(journals.date, date)))
     .limit(1);
 
-  let journalId: string;
   try {
     if (existing) {
-      await db
+      const journalId = existing.id;
+      const updateJournal = db
         .update(journals)
         .set({
           materi,
@@ -258,35 +258,75 @@ export async function saveJournal(
           teacherId: session.userId,
           updatedAt: new Date(),
         })
-        .where(eq(journals.id, existing.id));
-      journalId = existing.id;
-    } else {
-      const [created] = await db
-        .insert(journals)
-        .values({
-          scheduleId,
-          date,
-          materi,
-          hasAssessment,
-          gradeWeightId,
-          teacherId: session.userId,
-        })
-        .returning({ id: journals.id });
-      journalId = created.id;
-    }
+        .where(eq(journals.id, journalId));
 
-    await db.delete(assessments).where(eq(assessments.journalId, journalId));
-    if (hasAssessment && scoreRows.length > 0) {
-      await db.insert(assessments).values(
-        scoreRows.map((row) => ({
-          journalId,
-          studentId: row.studentId,
-          score: row.score,
-        })),
-      );
+      if (hasAssessment && scoreRows.length > 0) {
+        await db.batch([
+          updateJournal,
+          db
+            .insert(assessments)
+            .values(
+              scoreRows.map((row) => ({
+                journalId,
+                studentId: row.studentId,
+                score: row.score,
+              })),
+            )
+            .onConflictDoUpdate({
+              target: [assessments.journalId, assessments.studentId],
+              set: {
+                score: sql`excluded.score`,
+                updatedAt: new Date(),
+              },
+            }),
+          db
+            .delete(assessments)
+            .where(
+              and(
+                eq(assessments.journalId, journalId),
+                notInArray(
+                  assessments.studentId,
+                  scoreRows.map((row) => row.studentId),
+                ),
+              ),
+            ),
+        ]);
+      } else {
+        await db.batch([
+          updateJournal,
+          db.delete(assessments).where(eq(assessments.journalId, journalId)),
+        ]);
+      }
+    } else {
+      const journalId = crypto.randomUUID();
+      const insertJournal = db.insert(journals).values({
+        id: journalId,
+        scheduleId,
+        date,
+        materi,
+        hasAssessment,
+        gradeWeightId,
+        teacherId: session.userId,
+      });
+      if (hasAssessment && scoreRows.length > 0) {
+        await db.batch([
+          insertJournal,
+          db.insert(assessments).values(
+            scoreRows.map((row) => ({
+              journalId,
+              studentId: row.studentId,
+              score: row.score,
+            })),
+          ),
+        ]);
+      } else {
+        await insertJournal;
+      }
     }
   } catch {
-    return { error: "Gagal menyimpan jurnal." };
+    return {
+      error: "Gagal menyimpan jurnal. Tidak ada perubahan yang tersimpan.",
+    };
   }
 
   revalidatePath("/journals");
