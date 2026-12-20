@@ -88,6 +88,13 @@ CSS v4**, **Drizzle ORM**, dan **Neon PostgreSQL**.
   Kelas / Mata Pelajaran / Dari–Sampai tanggal + Reset, dan kartu per
   penilaian (tanggal · hari, mapel · kelas, badge jenis penilaian + bobot,
   jam, materi, jumlah siswa dinilai, tertinggi/terendah, rata-rata, guru).
+  Halaman memakai **Tabs shadcn** (`Tabs`, `TabsList`, `TabsTrigger`,
+  `TabsContent`): **Daftar Nilai** (ringkasan + daftar penilaian) dan
+  **Rekap Nilai** (tabel per kelas berisi kolom No, Nama, grup kolom per jenis
+  penilaian/bobot dengan sub-kolom urut tanggal seperti "Quiz 1", "Quiz 2",
+  "Tugas 1", dan kolom Rata-rata; nilai kosong ditandai "-"; tabel dalam
+  `overflow-x-auto` dengan petunjuk geser di mobile). Tab tersimpan di query
+  `?tab=rekap` dan dipertahankan saat filter diubah.
   Tombol **Isi Nilai** membuka `AssessmentScoreDialog` yang fokus ke pengisian
   nilai saja: judul dialog menyebut nama penilaian + bobot (mis. "Nilai Quiz
   (20%)"), deskripsi mapel · kelas · tanggal · jam, lalu daftar siswa kelas
