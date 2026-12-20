@@ -43,6 +43,15 @@ npm run start -- -H 127.0.0.1 -p 3000
 
 Pengembangan: `npm run dev` (Turbopack).
 
+## Domain & HTTPS
+
+- URL publik: **https://jurnal.bethari.my.id** (A record → `43.157.205.128`)
+- **Caddy** sebagai reverse proxy + HTTPS otomatis (Let's Encrypt)
+  - Config: `/etc/caddy/Caddyfile` (salinan di `deploy/Caddyfile`)
+  - `systemctl status caddy` / `journalctl -u caddy -f`
+- Aplikasi tetap listen di `127.0.0.1:3000`; `COOKIE_SECURE=1` sudah diset di
+  `.env.local` karena diakses lewat HTTPS.
+
 ## Akses di VPS ini
 
 Service systemd sudah aktif dan berjalan di `127.0.0.1:3000`:
