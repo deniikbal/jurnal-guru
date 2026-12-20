@@ -239,7 +239,9 @@ export function AppShell({
           <SidebarContent>
             {sections.map((section) => (
               <SidebarGroup key={section.title}>
-                <SidebarGroupLabel>{section.title}</SidebarGroupLabel>
+                <SidebarGroupLabel className="text-sidebar-foreground/80">
+                  {section.title}
+                </SidebarGroupLabel>
                 <SidebarGroupContent>
                   <SidebarMenu>
                     {section.items.map((item) => {
@@ -335,7 +337,10 @@ export function AppShell({
 
         <SidebarInset>
           <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center gap-2 border-b bg-background/85 px-3 backdrop-blur">
-            <SidebarTrigger className="-ml-1" />
+            <SidebarTrigger
+              className="-ml-1"
+              aria-label="Buka atau tutup menu samping"
+            />
             <Separator orientation="vertical" className="mr-1 h-4" />
             <span className="text-sm font-medium text-muted-foreground">
               Jurnal Guru

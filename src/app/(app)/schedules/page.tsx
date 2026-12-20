@@ -100,7 +100,7 @@ export default async function SchedulesPage({
     <div className="space-y-5">
       <div>
         <h1 className="text-xl font-semibold">Jadwal Pembelajaran</h1>
-        <p className="text-sm text-muted-foreground">
+        <p className="text-xs text-muted-foreground">
           {isAdmin
             ? "Atur jadwal pelajaran per kelas dan guru."
             : "Jadwal mengajar Anda."}
@@ -111,7 +111,7 @@ export default async function SchedulesPage({
         <form
           action="/schedules"
           method="get"
-          className="flex flex-wrap items-end gap-3 rounded-lg border bg-background p-3"
+          className="flex flex-wrap items-end gap-3 rounded-md border border-foreground/30 bg-card p-3"
         >
           <div className="space-y-1">
             <Label htmlFor="filter-hari" className="text-xs">

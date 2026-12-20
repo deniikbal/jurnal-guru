@@ -104,7 +104,7 @@ export default async function JournalRecordPage({
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-xl font-semibold">Isi Jurnal Harian</h1>
-          <p className="text-sm text-muted-foreground">
+          <p className="text-xs text-muted-foreground">
             {formatDateID(date)} • {schedule.hari} jam ke-{schedule.jamKe} (
             {formatTime(schedule.jamMulai)}–
             {formatTime(schedule.jamSelesai)}) • {schedule.mapel} •{" "}

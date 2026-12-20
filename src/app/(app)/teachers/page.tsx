@@ -10,7 +10,7 @@ export default async function TeachersPage() {
     <div className="space-y-5">
       <div>
         <h1 className="text-xl font-semibold">Guru</h1>
-        <p className="text-sm text-muted-foreground">
+        <p className="text-xs text-muted-foreground">
           Kelola akun guru yang dapat mencatat kegiatan.
         </p>
       </div>

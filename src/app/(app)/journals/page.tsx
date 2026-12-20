@@ -149,7 +149,7 @@ export default async function JournalsPage({
     <div className="space-y-5">
       <div>
         <h1 className="text-xl font-semibold">Jurnal Harian</h1>
-        <p className="text-sm text-muted-foreground">
+        <p className="text-xs text-muted-foreground">
           {isAdmin
             ? "Pantau jurnal mengajar guru berdasarkan jadwal."
             : "Isi jurnal mengajar sesuai jadwal Anda."}
@@ -157,7 +157,7 @@ export default async function JournalsPage({
       </div>
 
       {scheduleOptions.length === 0 ? (
-        <div className="rounded-lg border bg-background p-6 text-sm text-muted-foreground">
+        <div className="rounded-md border border-foreground/30 bg-card p-6 text-xs text-muted-foreground">
           Belum ada jadwal.{" "}
           {isAdmin ? (
             <>
@@ -178,7 +178,7 @@ export default async function JournalsPage({
         <form
           action="/journals/record"
           method="get"
-          className="flex flex-wrap items-end gap-3 rounded-lg border bg-background p-3"
+          className="flex flex-wrap items-end gap-3 rounded-md border border-foreground/30 bg-card p-3"
         >
           <div className="space-y-1">
             <Label htmlFor="scheduleId" className="text-xs">
@@ -220,7 +220,7 @@ export default async function JournalsPage({
       <form
         action="/journals"
         method="get"
-        className="flex flex-wrap items-end gap-3 rounded-lg border bg-background p-3"
+        className="flex flex-wrap items-end gap-3 rounded-md border border-foreground/30 bg-card p-3"
       >
         <div className="space-y-1">
           <Label htmlFor="from" className="text-xs">
@@ -279,7 +279,7 @@ export default async function JournalsPage({
           <Card key={stat.label}>
             <CardHeader className="pb-2">
               <CardDescription>{stat.label}</CardDescription>
-              <CardTitle className="text-2xl">{stat.value}</CardTitle>
+              <CardTitle className="text-2xl tabular-nums">{stat.value}</CardTitle>
             </CardHeader>
             <CardContent />
           </Card>
@@ -287,19 +287,19 @@ export default async function JournalsPage({
       </div>
 
       <div className="space-y-2">
-        <p className="text-sm text-muted-foreground">
+        <p className="text-xs text-muted-foreground">
           Periode: {formatDateID(from)} – {formatDateID(to)}
         </p>
         {rows.length === 0 ? (
-          <div className="rounded-lg border bg-background p-10 text-center">
+          <div className="rounded-md border border-foreground/30 bg-card p-8 text-center">
             <p className="font-medium">Belum ada jurnal</p>
-            <p className="mt-1 text-sm text-muted-foreground">
+            <p className="mt-1 text-xs text-muted-foreground">
               Pilih jadwal dan tanggal di atas, lalu klik &ldquo;Isi
               Jurnal&rdquo;.
             </p>
           </div>
         ) : (
-          <div className="overflow-x-auto rounded-lg border bg-background">
+          <div className="overflow-x-auto max-h-[70vh] overflow-y-auto rounded-md border border-foreground/30 bg-card">
             <Table>
               <TableHeader>
                 <TableRow>
@@ -374,7 +374,7 @@ export default async function JournalsPage({
                             href={`/journals/record?scheduleId=${row.scheduleId}&date=${row.date}`}
                             aria-label="Edit jurnal"
                           >
-                            <Pencil className="size-3.5" />
+                            <Pencil className="size-4" />
                           </Link>
                         </Button>
                       </TableCell>

@@ -83,14 +83,14 @@ export function JournalForm({
           id="materi"
           name="materi"
           defaultValue={existing?.materi ?? ""}
-          placeholder="Contoh: Persamaan linear satu variabel — latihan soal 1–5"
+          placeholder="Contoh: Persamaan linear satu variabel, latihan soal 1 sampai 5"
           rows={4}
           maxLength={2000}
           required
         />
       </div>
 
-      <div className="flex items-center gap-3 rounded-lg border bg-background p-3">
+      <div className="flex items-center gap-3 rounded-md border border-foreground/30 bg-card p-3">
         <Switch
           id="hasAssessment"
           name="hasAssessment"
@@ -103,7 +103,7 @@ export function JournalForm({
       </div>
 
       {hasAssessment && (
-        <div className="space-y-4 rounded-lg border bg-background p-4">
+        <div className="space-y-4 rounded-md border border-foreground/30 bg-card p-4">
           <div className="space-y-2">
             <Label htmlFor="assessmentType">Jenis penilaian</Label>
             <Select
@@ -124,12 +124,12 @@ export function JournalForm({
           </div>
 
           {students.length === 0 ? (
-            <p className="text-sm text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               Belum ada student di kelas ini, jadi belum ada yang bisa dinilai.
             </p>
           ) : (
             <>
-              <div className="overflow-x-auto rounded-lg border">
+              <div className="overflow-x-auto rounded-md border border-foreground/30">
                 <Table>
                   <TableHeader>
                     <TableRow>

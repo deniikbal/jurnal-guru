@@ -29,7 +29,7 @@ export default async function StudentsPage() {
     <div className="space-y-5">
       <div>
         <h1 className="text-xl font-semibold">Student</h1>
-        <p className="text-sm text-muted-foreground">
+        <p className="text-xs text-muted-foreground">
           Kelola data student dan kelasnya.
         </p>
       </div>

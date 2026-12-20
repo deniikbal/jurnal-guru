@@ -65,7 +65,7 @@ export default async function DashboardPage() {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-xl font-semibold">Dashboard</h1>
-          <p className="text-sm text-muted-foreground">
+          <p className="text-xs text-muted-foreground">
             Selamat datang, {session.name}.
           </p>
         </div>
@@ -84,7 +84,7 @@ export default async function DashboardPage() {
           <Card key={card.label}>
             <CardHeader className="pb-2">
               <CardDescription>{card.label}</CardDescription>
-              <CardTitle className="text-3xl">{card.value}</CardTitle>
+              <CardTitle className="text-2xl tabular-nums">{card.value}</CardTitle>
             </CardHeader>
             <CardContent>
               <p className="text-xs text-muted-foreground">{card.desc}</p>
@@ -95,7 +95,7 @@ export default async function DashboardPage() {
 
       <div className="space-y-3">
         <div className="flex items-center justify-between">
-          <h2 className="font-medium">Kegiatan terbaru</h2>
+          <h2 className="text-sm font-semibold">Kegiatan terbaru</h2>
           <Button asChild variant="link" size="sm">
             <Link href="/activities">Lihat semua</Link>
           </Button>

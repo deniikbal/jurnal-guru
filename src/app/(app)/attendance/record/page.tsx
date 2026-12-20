@@ -102,7 +102,7 @@ export default async function AttendanceRecordPage({
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-xl font-semibold">Catat Kehadiran</h1>
-          <p className="text-sm text-muted-foreground">
+          <p className="text-xs text-muted-foreground">
             {formatDateID(date)} • {schedule.hari} jam ke-{schedule.jamKe} (
             {formatTime(schedule.jamMulai)}–
             {formatTime(schedule.jamSelesai)}) • {schedule.mapel} •{" "}
@@ -117,7 +117,7 @@ export default async function AttendanceRecordPage({
 
       {studentRows.length === 0 ? (
         <Card>
-          <CardContent className="py-8 text-center text-sm text-muted-foreground">
+          <CardContent className="py-8 text-center text-xs text-muted-foreground">
             Belum ada student di kelas {schedule.classroom}.{" "}
             <Link href="/students" className="font-medium text-foreground underline">
               Tambahkan student
@@ -130,7 +130,7 @@ export default async function AttendanceRecordPage({
           <input type="hidden" name="scheduleId" value={schedule.id} />
           <input type="hidden" name="date" value={date} />
 
-          <div className="overflow-x-auto rounded-lg border bg-background">
+          <div className="overflow-x-auto max-h-[70vh] overflow-y-auto rounded-md border border-foreground/30 bg-card">
             <Table>
               <TableHeader>
                 <TableRow>

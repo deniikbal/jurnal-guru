@@ -43,6 +43,23 @@ CSS v4**, **Drizzle ORM**, dan **Neon PostgreSQL**.
   melihat semua; guru hanya jadwal yang ditugaskan ke dia. Rekap
   `/journals` menampilkan materi, status penilaian, jumlah siswa dinilai,
   dan rata-rata.
+- **Desain (DESIGN.md e-Rapor)**: token warna di `src/app/globals.css` (light
+  saja, tanpa dark mode): petrol `hsl(190 72% 21%)` sebagai primary, netral
+  hangat `hsl(30 12% 12%)` foreground, muted `hsl(40 24% 95%)`, aksen kunyit
+  `hsl(36 85% 92%)` hanya untuk keadaan aktif sidebar, `--destructive
+  hsl(0 72% 45%)`, `--table-header hsl(192 45% 85%)` /
+  `--table-header-foreground hsl(190 72% 21%)`, `--accent-bright
+  hsl(36 95% 55%)`, `--radius: 0.375rem` (6px; `rounded-md`/`rounded-lg` = 6px).
+  Font `Google Sans Flex` di-self-host (`src/app/fonts/GoogleSansFlex-latin.woff2`,
+  `next/font/local`, variabel `--font-google-sans`) karena belum ada di
+  `next/font/google`. Komponen dasar disesuaikan: label 12px semibold, Input
+  dan SelectTrigger `h-8` (44px pada `pointer: coarse`), semua ukuran Button
+  `h-8` (ikon 32x32, 44px pada sentuh), Card/Tabel/Dialog radius 6px border
+  `foreground/30` tanpa shadow (shadow-md hanya dialog/dropdown), header tabel
+  sticky dengan fill `table-header` dan sel `py-1.5 text-xs`, Dialog/AlertDialog
+  header ber-fill `table-header` dan footer strip `bg-muted/60`. State memuat
+  (`(app)/loading.tsx`) dan gagal dengan tombol coba lagi (`(app)/error.tsx`)
+  tersedia untuk semua halaman aplikasi.
 - **Semua ID memakai UUID** (`uuid` + `gen_random_uuid()`): `users.id`,
   `activities.id`, `activities.teacher_id`, `classes.id`, `students.id`,
   `students.classroom_id`, `subjects.id`

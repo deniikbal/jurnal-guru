@@ -229,7 +229,7 @@ export function StudentsManager({
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-3">
-        <p className="text-sm text-muted-foreground">
+        <p className="text-xs text-muted-foreground">
           Total {students.length} student
         </p>
         <Button onClick={openAdd}>
@@ -239,14 +239,14 @@ export function StudentsManager({
       </div>
 
       {students.length === 0 ? (
-        <div className="rounded-lg border bg-background p-10 text-center">
+        <div className="rounded-md border border-foreground/30 bg-card p-8 text-center">
           <p className="font-medium">Belum ada data student</p>
-          <p className="mt-1 text-sm text-muted-foreground">
+          <p className="mt-1 text-xs text-muted-foreground">
             Klik &ldquo;Tambah Student&rdquo; untuk menambahkan data pertama.
           </p>
         </div>
       ) : (
-        <div className="overflow-x-auto rounded-lg border bg-background">
+        <div className="overflow-x-auto max-h-[70vh] overflow-y-auto rounded-md border border-foreground/30 bg-card">
           <Table>
             <TableHeader>
               <TableRow>
@@ -288,7 +288,7 @@ export function StudentsManager({
                       title="Edit"
                       onClick={() => openEdit(student)}
                     >
-                      <Pencil className="size-3.5" />
+                      <Pencil className="size-4" />
                     </Button>
                     <Button
                       variant="ghost"
@@ -297,7 +297,7 @@ export function StudentsManager({
                       title="Hapus"
                       onClick={() => setDeleteTarget(student)}
                     >
-                      <Trash2 className="size-3.5" />
+                      <Trash2 className="size-4" />
                     </Button>
                   </TableCell>
                 </TableRow>

@@ -25,9 +25,9 @@ export function ActivitiesTable({
 }) {
   if (rows.length === 0) {
     return (
-      <div className="rounded-lg border bg-background p-10 text-center">
+      <div className="rounded-md border border-foreground/30 bg-card p-8 text-center">
         <p className="font-medium">Belum ada kegiatan</p>
-        <p className="mt-1 text-sm text-muted-foreground">
+        <p className="mt-1 text-xs text-muted-foreground">
           Klik &ldquo;Catat Kegiatan&rdquo; untuk menambahkan data.
         </p>
       </div>
@@ -35,7 +35,7 @@ export function ActivitiesTable({
   }
 
   return (
-    <div className="overflow-x-auto rounded-lg border bg-background">
+    <div className="overflow-x-auto max-h-[70vh] overflow-y-auto rounded-md border border-foreground/30 bg-card">
       <Table>
         <TableHeader>
           <TableRow>
@@ -78,7 +78,7 @@ export function ActivitiesTable({
                         size="icon-xs"
                         aria-label="Edit kegiatan"
                       >
-                        <Pencil className="size-3.5" />
+                        <Pencil className="size-4" />
                       </Button>
                     }
                   />

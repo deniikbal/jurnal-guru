@@ -55,7 +55,7 @@ export default async function ActivitiesPage({
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-xl font-semibold">Kegiatan</h1>
-          <p className="text-sm text-muted-foreground">
+          <p className="text-xs text-muted-foreground">
             {isAdmin
               ? "Semua kegiatan mengajar guru."
               : "Riwayat kegiatan mengajar Anda."}
@@ -74,7 +74,7 @@ export default async function ActivitiesPage({
       <form
         action="/activities"
         method="get"
-        className="flex flex-wrap items-end gap-3 rounded-lg border bg-background p-3"
+        className="flex flex-wrap items-end gap-3 rounded-md border border-foreground/30 bg-card p-3"
       >
         <div className="space-y-1">
           <Label htmlFor="from" className="text-xs">

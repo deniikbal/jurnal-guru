@@ -35,7 +35,7 @@ export function DeleteActivityButton({ id }: { id: string }) {
         title="Hapus"
         onClick={() => setOpen(true)}
       >
-        <Trash2 className="size-3.5" />
+        <Trash2 className="size-4" />
       </Button>
       <ConfirmDialog
         open={open}

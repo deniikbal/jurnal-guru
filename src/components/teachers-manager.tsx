@@ -229,14 +229,14 @@ export function TeachersManager({ teachers }: { teachers: TeacherItem[] }) {
       </div>
 
       {teachers.length === 0 ? (
-        <div className="rounded-lg border bg-background p-10 text-center">
+        <div className="rounded-md border border-foreground/30 bg-card p-8 text-center">
           <p className="font-medium">Belum ada akun guru</p>
-          <p className="mt-1 text-sm text-muted-foreground">
+          <p className="mt-1 text-xs text-muted-foreground">
             Klik &ldquo;Tambah Guru&rdquo; untuk membuat akun pertama.
           </p>
         </div>
       ) : (
-        <div className="overflow-x-auto rounded-lg border bg-background">
+        <div className="overflow-x-auto max-h-[70vh] overflow-y-auto rounded-md border border-foreground/30 bg-card">
           <Table>
             <TableHeader>
               <TableRow>
@@ -264,7 +264,7 @@ export function TeachersManager({ teachers }: { teachers: TeacherItem[] }) {
                       title="Reset password"
                       onClick={() => setResetTarget(t)}
                     >
-                      <KeyRound className="size-3.5" />
+                      <KeyRound className="size-4" />
                     </Button>
                     <Button
                       variant="ghost"
@@ -279,9 +279,9 @@ export function TeachersManager({ teachers }: { teachers: TeacherItem[] }) {
                       onClick={() => handleToggle(t)}
                     >
                       {isToggling && toggleTarget?.id === t.id ? (
-                        <Loader2 className="size-3.5 animate-spin" />
+                        <Loader2 className="size-4 animate-spin" />
                       ) : (
-                        <Power className="size-3.5" />
+                        <Power className="size-4" />
                       )}
                     </Button>
                   </TableCell>

@@ -13,7 +13,7 @@ export default async function SubjectsPage() {
     <div className="space-y-5">
       <div>
         <h1 className="text-xl font-semibold">Mapel</h1>
-        <p className="text-sm text-muted-foreground">
+        <p className="text-xs text-muted-foreground">
           Kelola data mata pelajaran.
         </p>
       </div>

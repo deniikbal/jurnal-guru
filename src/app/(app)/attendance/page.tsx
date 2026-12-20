@@ -158,7 +158,7 @@ export default async function AttendancePage({
     <div className="space-y-5">
       <div>
         <h1 className="text-xl font-semibold">Kehadiran</h1>
-        <p className="text-sm text-muted-foreground">
+        <p className="text-xs text-muted-foreground">
           {isAdmin
             ? "Catat dan pantau kehadiran siswa per sesi jadwal."
             : "Catat dan lihat kehadiran siswa pada jadwal Anda."}
@@ -166,7 +166,7 @@ export default async function AttendancePage({
       </div>
 
       {scheduleOptions.length === 0 ? (
-        <div className="rounded-lg border bg-background p-6 text-sm text-muted-foreground">
+        <div className="rounded-md border border-foreground/30 bg-card p-6 text-xs text-muted-foreground">
           Belum ada jadwal.{" "}
           {isAdmin ? (
             <>
@@ -184,7 +184,7 @@ export default async function AttendancePage({
         <form
           action="/attendance/record"
           method="get"
-          className="flex flex-wrap items-end gap-3 rounded-lg border bg-background p-3"
+          className="flex flex-wrap items-end gap-3 rounded-md border border-foreground/30 bg-card p-3"
         >
           <div className="space-y-1">
             <Label htmlFor="scheduleId" className="text-xs">
@@ -226,7 +226,7 @@ export default async function AttendancePage({
       <form
         action="/attendance"
         method="get"
-        className="flex flex-wrap items-end gap-3 rounded-lg border bg-background p-3"
+        className="flex flex-wrap items-end gap-3 rounded-md border border-foreground/30 bg-card p-3"
       >
         <div className="space-y-1">
           <Label htmlFor="from" className="text-xs">
@@ -285,7 +285,7 @@ export default async function AttendancePage({
           <Card key={stat.label}>
             <CardHeader className="pb-2">
               <CardDescription>{stat.label}</CardDescription>
-              <CardTitle className="text-2xl">{stat.value}</CardTitle>
+              <CardTitle className="text-2xl tabular-nums">{stat.value}</CardTitle>
             </CardHeader>
             <CardContent />
           </Card>
@@ -293,19 +293,19 @@ export default async function AttendancePage({
       </div>
 
       <div className="space-y-2">
-        <p className="text-sm text-muted-foreground">
+        <p className="text-xs text-muted-foreground">
           Periode: {formatDateID(from)} – {formatDateID(to)}
         </p>
         {rows.length === 0 ? (
-          <div className="rounded-lg border bg-background p-10 text-center">
+          <div className="rounded-md border border-foreground/30 bg-card p-8 text-center">
             <p className="font-medium">Belum ada data kehadiran</p>
-            <p className="mt-1 text-sm text-muted-foreground">
+            <p className="mt-1 text-xs text-muted-foreground">
               Pilih jadwal dan tanggal di atas, lalu klik &ldquo;Catat
               Kehadiran&rdquo;.
             </p>
           </div>
         ) : (
-          <div className="overflow-x-auto rounded-lg border bg-background">
+          <div className="overflow-x-auto max-h-[70vh] overflow-y-auto rounded-md border border-foreground/30 bg-card">
             <Table>
               <TableHeader>
                 <TableRow>

@@ -81,7 +81,7 @@ export default async function ReportsPage({
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-xl font-semibold">Laporan</h1>
-          <p className="text-sm text-muted-foreground">
+          <p className="text-xs text-muted-foreground">
             Rekap kegiatan mengajar guru per periode.
           </p>
         </div>
@@ -96,7 +96,7 @@ export default async function ReportsPage({
       <form
         action="/reports"
         method="get"
-        className="flex flex-wrap items-end gap-3 rounded-lg border bg-background p-3"
+        className="flex flex-wrap items-end gap-3 rounded-md border border-foreground/30 bg-card p-3"
       >
         <div className="space-y-1">
           <Label htmlFor="from" className="text-xs">
@@ -163,7 +163,7 @@ export default async function ReportsPage({
         </Button>
       </form>
 
-      <p className="text-sm text-muted-foreground">
+      <p className="text-xs text-muted-foreground">
         Periode: {formatDateID(from)} – {formatDateID(to)}
       </p>
 
@@ -171,7 +171,7 @@ export default async function ReportsPage({
         <Card>
           <CardHeader className="pb-2">
             <CardDescription>Total kegiatan</CardDescription>
-            <CardTitle className="text-3xl">{stats.total}</CardTitle>
+            <CardTitle className="text-2xl tabular-nums">{stats.total}</CardTitle>
           </CardHeader>
           <CardContent>
             <p className="text-xs text-muted-foreground">
@@ -182,7 +182,7 @@ export default async function ReportsPage({
         <Card>
           <CardHeader className="pb-2">
             <CardDescription>Guru dengan kegiatan</CardDescription>
-            <CardTitle className="text-3xl">{activeTeachers}</CardTitle>
+            <CardTitle className="text-2xl tabular-nums">{activeTeachers}</CardTitle>
           </CardHeader>
           <CardContent>
             <p className="text-xs text-muted-foreground">
@@ -193,7 +193,7 @@ export default async function ReportsPage({
         <Card>
           <CardHeader className="pb-2">
             <CardDescription>Mata pelajaran</CardDescription>
-            <CardTitle className="text-3xl">{stats.subjects}</CardTitle>
+            <CardTitle className="text-2xl tabular-nums">{stats.subjects}</CardTitle>
           </CardHeader>
           <CardContent>
             <p className="text-xs text-muted-foreground">
@@ -204,13 +204,13 @@ export default async function ReportsPage({
       </div>
 
       <div className="space-y-3">
-        <h2 className="font-medium">Rekap per guru</h2>
+        <h2 className="text-sm font-semibold">Rekap per guru</h2>
         {summaries.length === 0 ? (
-          <div className="rounded-lg border bg-background p-6 text-center text-sm text-muted-foreground">
+          <div className="rounded-md border border-foreground/30 bg-card p-6 text-center text-xs text-muted-foreground">
             Belum ada guru terdaftar.
           </div>
         ) : (
-          <div className="overflow-x-auto rounded-lg border bg-background">
+          <div className="overflow-x-auto max-h-[70vh] overflow-y-auto rounded-md border border-foreground/30 bg-card">
             <Table>
               <TableHeader>
                 <TableRow>
@@ -238,7 +238,7 @@ export default async function ReportsPage({
       </div>
 
       <div className="space-y-3">
-        <h2 className="font-medium">Detail kegiatan</h2>
+        <h2 className="text-sm font-semibold">Detail kegiatan</h2>
         <ActivitiesTable rows={rows} showTeacher allowActions={false} />
       </div>
     </div>
