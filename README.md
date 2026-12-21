@@ -22,13 +22,16 @@ CSS v4**, **Drizzle ORM**, dan **Neon PostgreSQL**.
 - **Admin**: dashboard semua guru, kelola akun guru (tambah, reset password,
   aktif/nonaktif).
 - **Laporan (`/reports`, admin)**: filter otomatis Kelas (default kelas
-  pertama), Dari/Sampai tanggal, dan Reset. Ringkasan 3 kartu: Kehadiran
-  kelas (%), Jurnal tercatat, Penilaian. Tiga bagian per kelas:
-  **Rekap kehadiran** (tabel No, Nama, Hadir, Sakit, Izin, Alpa, % Kehadiran
-  per siswa dari presensi periode), **Rekap jurnal** (semua jurnal kelas pada
-  periode: tanggal, jam, mapel, guru, materi, penilaian + bobot + jumlah
-  siswa + rata-rata; jurnal tanpa penilaian ditandai "Tanpa penilaian"), dan
-  **Rekap nilai** (No, Nama, kolom per jenis penilaian/bobot dengan sub-kolom
+  pertama), Dari/Sampai tanggal, dan Reset. Halaman memakai gaya UI seperti
+  halaman Siswa: **5 kartu statistik berikon** (Kehadiran kelas + jumlah
+  hadir/presensi, Jurnal tercatat + jumlah berpenilaian, Penilaian + jumlah
+  jenis, Rata-rata nilai + jumlah nilai, Presensi tercatat + jumlah siswa).
+  Tiga bagian per kelas dalam card ber-toolbar berikon: **Rekap Kehadiran**
+  (tabel No, Nama, Hadir, Sakit, Izin, Alpa, % Kehadiran per siswa dari
+  presensi periode), **Rekap Jurnal** (daftar baris seperti halaman Jurnal:
+  ikon kalender, mapel + badge kelas, tanggal · hari · jam · guru, materi,
+  badge jenis/bobot + jumlah siswa & rata-rata, atau "Tanpa penilaian"), dan
+  **Rekap Nilai** (No, Nama, kolom per jenis penilaian/bobot dengan sub-kolom
   Quiz 1, Quiz 2, dst + Rata-rata). Tabel dibungkus `overflow-x-auto` dengan
   petunjuk geser di mobile. Laporan kegiatan lama (`activities`) beserta route
   export CSV-nya sudah dihapus.

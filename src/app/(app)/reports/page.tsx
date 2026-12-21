@@ -30,16 +30,19 @@ import {
   monthStartISO,
   todayISO,
 } from "@/lib/format";
+import {
+  Calculator,
+  CalendarDays,
+  CircleCheck,
+  ClipboardList,
+  NotebookPen,
+  School,
+  Users,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ReportFilters } from "@/components/report-filters";
 import { Badge } from "@/components/ui/badge";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import {
   Empty,
   EmptyDescription,
@@ -113,8 +116,8 @@ export default async function ReportsPage({
             Rekap kehadiran, jurnal, dan nilai per kelas.
           </p>
         </div>
-        <div className="rounded-md border border-foreground/30 bg-card">
-          <Empty className="rounded-md border-0 py-8">
+        <div className="overflow-hidden rounded-md border border-foreground/30 bg-card">
+          <Empty className="rounded-md border-0 py-10">
             <EmptyHeader>
               <EmptyTitle>Belum ada kelas</EmptyTitle>
               <EmptyDescription>
@@ -306,17 +309,61 @@ export default async function ReportsPage({
     }
   }
 
+  const journalsWithAssessment = journalRows.filter(
+    (row) => row.hasAssessment,
+  ).length;
+  const scoreValues = scoreRows
+    .map((row) => row.score)
+    .filter((value): value is number => value != null)
+    .map(Number);
+  const averageScore =
+    scoreValues.length > 0
+      ? scoreValues.reduce((acc, value) => acc + value, 0) /
+        scoreValues.length
+      : null;
+
   const summary = [
     {
       label: "Kehadiran kelas",
-      value: attendancePercent != null ? `${attendancePercent.toFixed(1)}%` : "-",
+      value:
+        attendancePercent != null ? `${attendancePercent.toFixed(1)}%` : "-",
+      hint:
+        totalAttendance > 0
+          ? `${totalHadir} dari ${totalAttendance} presensi`
+          : "Belum ada presensi",
+      icon: CircleCheck,
     },
-    { label: "Jurnal tercatat", value: String(journalRows.length) },
-    { label: "Penilaian", value: String(totalAssessments) },
+    {
+      label: "Jurnal tercatat",
+      value: String(journalRows.length),
+      hint: `${journalsWithAssessment} dengan penilaian`,
+      icon: NotebookPen,
+    },
+    {
+      label: "Penilaian",
+      value: String(totalAssessments),
+      hint: `${recapGroups.length} jenis penilaian`,
+      icon: ClipboardList,
+    },
+    {
+      label: "Rata-rata nilai",
+      value: averageScore !== null ? averageScore.toFixed(1) : "-",
+      hint:
+        scoreValues.length > 0
+          ? `Dari ${scoreValues.length} nilai`
+          : "Belum ada nilai",
+      icon: Calculator,
+    },
+    {
+      label: "Presensi tercatat",
+      value: String(totalAttendance),
+      hint: `${studentRows.length} siswa`,
+      icon: Users,
+    },
   ];
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <div>
         <h1 className="text-xl font-semibold">Laporan</h1>
         <p className="text-xs text-muted-foreground">
@@ -333,52 +380,74 @@ export default async function ReportsPage({
         defaultTo={defaultTo}
       />
 
-      <p className="text-xs text-muted-foreground">
-        Kelas {selectedClassLabel} · Periode: {formatDateID(from)} –{" "}
-        {formatDateID(to)}
-      </p>
-
-      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
-        {summary.map((stat, index) => (
-          <Card
-            key={stat.label}
-            className={index === 2 ? "col-span-2 sm:col-span-1" : undefined}
-          >
-            <CardHeader className="pb-2">
-              <CardDescription>{stat.label}</CardDescription>
-              <CardTitle className="text-2xl tabular-nums">
-                {stat.value}
-              </CardTitle>
-            </CardHeader>
-            <CardContent />
-          </Card>
-        ))}
+      <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+        <span className="font-medium text-foreground">
+          Kelas {selectedClassLabel}
+        </span>
+        <span aria-hidden="true">·</span>
+        <span>
+          Periode: {formatDateID(from)} – {formatDateID(to)}
+        </span>
       </div>
 
-      <section className="space-y-3">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="text-sm font-semibold">Rekap kehadiran</h2>
-          <p className="text-xs text-muted-foreground">
-            {studentRows.length} siswa · {totalAttendance} presensi tercatat
-          </p>
+      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
+        {summary.map((stat, index) => {
+          const Icon = stat.icon;
+          return (
+            <Card
+              key={stat.label}
+              className={index === 4 ? "col-span-2 sm:col-span-1" : undefined}
+            >
+              <CardContent className="flex items-start justify-between gap-3">
+                <div className="min-w-0 space-y-1">
+                  <p className="text-xs font-medium text-muted-foreground">
+                    {stat.label}
+                  </p>
+                  <p className="text-2xl leading-none font-semibold tabular-nums">
+                    {stat.value}
+                  </p>
+                  <p className="text-[11px] text-muted-foreground">
+                    {stat.hint}
+                  </p>
+                </div>
+                <span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-table-header text-table-header-foreground">
+                  <Icon className="size-4" aria-hidden="true" />
+                </span>
+              </CardContent>
+            </Card>
+          );
+        })}
+      </div>
+
+      <section className="overflow-hidden rounded-md border border-foreground/30 bg-card">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-foreground/25 bg-muted px-4 py-3">
+          <div className="flex items-center gap-2.5">
+            <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-table-header text-table-header-foreground">
+              <Users className="size-4" aria-hidden="true" />
+            </span>
+            <div className="space-y-0.5">
+              <h2 className="text-sm font-semibold">Rekap Kehadiran</h2>
+              <p className="text-xs text-muted-foreground">
+                {studentRows.length} siswa · {totalAttendance} presensi tercatat
+              </p>
+            </div>
+          </div>
         </div>
         {totalAttendance === 0 ? (
-          <div className="rounded-md border border-foreground/30 bg-card">
-            <Empty className="rounded-md border-0 py-8">
-              <EmptyHeader>
-                <EmptyTitle>Belum ada data kehadiran</EmptyTitle>
-                <EmptyDescription>
-                  Belum ada presensi kelas ini pada periode yang dipilih.
-                </EmptyDescription>
-              </EmptyHeader>
-            </Empty>
-          </div>
+          <Empty className="rounded-md border-0 py-10">
+            <EmptyHeader>
+              <EmptyTitle>Belum ada data kehadiran</EmptyTitle>
+              <EmptyDescription>
+                Belum ada presensi kelas ini pada periode yang dipilih.
+              </EmptyDescription>
+            </EmptyHeader>
+          </Empty>
         ) : (
           <>
-            <p className="text-xs text-muted-foreground sm:hidden">
+            <p className="px-4 pt-3 text-xs text-muted-foreground sm:hidden">
               Geser tabel ke kanan untuk melihat semua kolom.
             </p>
-            <div className="overflow-x-auto rounded-md border border-foreground/30 bg-card">
+            <div className="overflow-x-auto">
               <Table>
                 <TableHeader>
                   <TableRow>
@@ -436,129 +505,120 @@ export default async function ReportsPage({
         )}
       </section>
 
-      <section className="space-y-3">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="text-sm font-semibold">Rekap jurnal</h2>
-          <p className="text-xs text-muted-foreground">
-            {journalRows.length} jurnal
-          </p>
+      <section className="overflow-hidden rounded-md border border-foreground/30 bg-card">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-foreground/25 bg-muted px-4 py-3">
+          <div className="flex items-center gap-2.5">
+            <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-table-header text-table-header-foreground">
+              <NotebookPen className="size-4" aria-hidden="true" />
+            </span>
+            <div className="space-y-0.5">
+              <h2 className="text-sm font-semibold">Rekap Jurnal</h2>
+              <p className="text-xs text-muted-foreground">
+                {journalRows.length} jurnal
+              </p>
+            </div>
+          </div>
         </div>
         {journalRows.length === 0 ? (
-          <div className="rounded-md border border-foreground/30 bg-card">
-            <Empty className="rounded-md border-0 py-8">
-              <EmptyHeader>
-                <EmptyTitle>Belum ada jurnal</EmptyTitle>
-                <EmptyDescription>
-                  Belum ada jurnal kelas ini pada periode yang dipilih.
-                </EmptyDescription>
-              </EmptyHeader>
-            </Empty>
-          </div>
+          <Empty className="rounded-md border-0 py-10">
+            <EmptyHeader>
+              <EmptyTitle>Belum ada jurnal</EmptyTitle>
+              <EmptyDescription>
+                Belum ada jurnal kelas ini pada periode yang dipilih.
+              </EmptyDescription>
+            </EmptyHeader>
+          </Empty>
         ) : (
-          <>
-            <p className="text-xs text-muted-foreground sm:hidden">
-              Geser tabel ke kanan untuk melihat semua kolom.
-            </p>
-            <div className="overflow-x-auto rounded-md border border-foreground/30 bg-card">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Tanggal</TableHead>
-                    <TableHead>Jam</TableHead>
-                    <TableHead>Mapel</TableHead>
-                    <TableHead>Guru</TableHead>
-                    <TableHead>Materi</TableHead>
-                    <TableHead>Penilaian</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {journalRows.map((row) => (
-                    <TableRow key={row.id}>
-                      <TableCell className="whitespace-nowrap">
-                        <span className="block">
-                          {formatDateID(row.date)}
-                        </span>
-                        <span className="block text-xs text-muted-foreground">
-                          {row.hari}
-                        </span>
-                      </TableCell>
-                      <TableCell className="whitespace-nowrap">
-                        <span className="block">Jam ke-{row.jamKe}</span>
-                        <span className="block text-xs text-muted-foreground">
-                          {formatTime(row.jamMulai)}–{formatTime(row.jamSelesai)}
-                        </span>
-                      </TableCell>
-                      <TableCell className="whitespace-nowrap">
+          <ul className="divide-y divide-foreground/15">
+            {journalRows.map((row) => (
+              <li
+                key={row.id}
+                className="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-start sm:justify-between"
+              >
+                <div className="flex min-w-0 items-start gap-3">
+                  <span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-table-header text-table-header-foreground">
+                    <CalendarDays className="size-4" aria-hidden="true" />
+                  </span>
+                  <div className="min-w-0 space-y-1">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <p className="text-sm leading-snug font-semibold">
                         {row.mapel}
-                      </TableCell>
-                      <TableCell className="whitespace-nowrap">
-                        {row.teacherName ?? (
-                          <span className="text-muted-foreground">-</span>
-                        )}
-                      </TableCell>
-                      <TableCell className="max-w-[320px] min-w-[180px] whitespace-normal">
-                        <span
-                          className="line-clamp-2 text-sm"
-                          title={row.materi}
-                        >
-                          {row.materi}
-                        </span>
-                      </TableCell>
-                      <TableCell className="whitespace-nowrap">
-                        {row.hasAssessment ? (
-                          <div className="space-y-1">
-                            <Badge variant="secondary">
-                              {row.weightName ?? "Penilaian"}
-                              {row.weight != null
-                                ? ` (${formatPercent(row.weight)})`
-                                : ""}
-                            </Badge>
-                            <p className="text-xs text-muted-foreground">
-                              {row.jumlah} siswa
-                              {row.rata != null
-                                ? ` · rata-rata ${row.rata.toFixed(1)}`
-                                : ""}
-                            </p>
-                          </div>
-                        ) : (
-                          <span className="text-xs text-muted-foreground">
-                            Tanpa penilaian
-                          </span>
-                        )}
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
-          </>
+                      </p>
+                      <Badge
+                        variant="outline"
+                        className="border-transparent bg-table-header text-table-header-foreground"
+                      >
+                        Kelas {selectedClassLabel}
+                      </Badge>
+                    </div>
+                    <p className="text-xs text-muted-foreground">
+                      <span className="font-medium text-foreground">
+                        {formatDateID(row.date)}
+                      </span>{" "}
+                      · {row.hari} · Jam ke-{row.jamKe} ·{" "}
+                      {formatTime(row.jamMulai)}–{formatTime(row.jamSelesai)}
+                      {row.teacherName ? ` · ${row.teacherName}` : ""}
+                    </p>
+                    <p className="line-clamp-2 pt-1 text-sm text-foreground/90">
+                      {row.materi}
+                    </p>
+                  </div>
+                </div>
+                <div className="flex shrink-0 flex-col items-start gap-1.5 sm:items-end">
+                  {row.hasAssessment ? (
+                    <Badge variant="secondary">
+                      {row.weightName ?? "Penilaian"}
+                      {row.weight != null
+                        ? ` (${formatPercent(row.weight)})`
+                        : ""}
+                    </Badge>
+                  ) : (
+                    <Badge variant="outline">Tanpa penilaian</Badge>
+                  )}
+                  {row.hasAssessment && (
+                    <p className="text-xs text-muted-foreground sm:text-right">
+                      {row.jumlah} siswa
+                      {row.rata != null
+                        ? ` · rata-rata ${row.rata.toFixed(1)}`
+                        : ""}
+                    </p>
+                  )}
+                </div>
+              </li>
+            ))}
+          </ul>
         )}
       </section>
 
-      <section className="space-y-3">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="text-sm font-semibold">Rekap nilai</h2>
-          <p className="text-xs text-muted-foreground">
-            {totalAssessments} penilaian
-          </p>
+      <section className="overflow-hidden rounded-md border border-foreground/30 bg-card">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-foreground/25 bg-muted px-4 py-3">
+          <div className="flex items-center gap-2.5">
+            <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-table-header text-table-header-foreground">
+              <School className="size-4" aria-hidden="true" />
+            </span>
+            <div className="space-y-0.5">
+              <h2 className="text-sm font-semibold">Rekap Nilai</h2>
+              <p className="text-xs text-muted-foreground">
+                {totalAssessments} penilaian · {studentRows.length} siswa
+              </p>
+            </div>
+          </div>
         </div>
         {recapGroups.length === 0 ? (
-          <div className="rounded-md border border-foreground/30 bg-card">
-            <Empty className="rounded-md border-0 py-8">
-              <EmptyHeader>
-                <EmptyTitle>Belum ada nilai</EmptyTitle>
-                <EmptyDescription>
-                  Belum ada penilaian kelas ini pada periode yang dipilih.
-                </EmptyDescription>
-              </EmptyHeader>
-            </Empty>
-          </div>
+          <Empty className="rounded-md border-0 py-10">
+            <EmptyHeader>
+              <EmptyTitle>Belum ada nilai</EmptyTitle>
+              <EmptyDescription>
+                Belum ada penilaian kelas ini pada periode yang dipilih.
+              </EmptyDescription>
+            </EmptyHeader>
+          </Empty>
         ) : (
           <>
-            <p className="text-xs text-muted-foreground sm:hidden">
+            <p className="px-4 pt-3 text-xs text-muted-foreground sm:hidden">
               Geser tabel ke kanan untuk melihat semua penilaian.
             </p>
-            <div className="overflow-x-auto rounded-md border border-foreground/30 bg-card">
+            <div className="overflow-x-auto">
               <Table>
                 <TableHeader>
                   <TableRow>
