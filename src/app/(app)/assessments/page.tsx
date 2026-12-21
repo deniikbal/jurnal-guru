@@ -16,7 +16,10 @@ import { Pencil } from "lucide-react";
 import { isUuid } from "@/lib/ids";
 import { requireSession } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { classNaturalOrder } from "@/lib/class-order";
+import {
+  classNaturalOrder,
+  sortClassesNatural,
+} from "@/lib/class-order";
 import {
   assessments,
   classes,
@@ -112,13 +115,13 @@ export default async function AssessmentsPage({
     ? undefined
     : eq(schedules.teacherId, session.userId);
 
-  const [classRows, mapelRows] = await Promise.all([
+  const [classRowsRaw, mapelRows] = await Promise.all([
     db
       .selectDistinct({ id: classes.id, label: classes.classroom })
       .from(schedules)
       .innerJoin(classes, eq(schedules.classroomId, classes.id))
       .where(teacherScope)
-      .orderBy(...classNaturalOrder()),
+      .orderBy(asc(classes.classroom)),
     db
       .selectDistinct({ id: subjects.id, label: subjects.mapel })
       .from(schedules)
@@ -126,6 +129,7 @@ export default async function AssessmentsPage({
       .where(teacherScope)
       .orderBy(asc(subjects.mapel)),
   ]);
+  const classRows = sortClassesNatural(classRowsRaw);
 
   const conds = [eq(journals.hasAssessment, true)];
   if (!isAdmin) conds.push(eq(schedules.teacherId, session.userId));
