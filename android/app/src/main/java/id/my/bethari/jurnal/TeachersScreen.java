@@ -122,18 +122,14 @@ public class TeachersScreen extends Screen {
         for (int i = 0; i < items.length(); i++) {
             final JSONObject row = Common.obj(items, i);
             if (row == null) continue;
-            LinearLayout card = Ui.card(host);
+            boolean active = row.optBoolean("isActive", false);
+            View badge = active ? Ui.badge(host, "Aktif", Ui.TABLE_HEADER, Ui.PETROL)
+                    : Ui.badge(host, "Nonaktif", Ui.MUTED_BG, Ui.MUTED);
+            LinearLayout card = Common.listCard(host, Common.moduleIcon("Guru"),
+                    Ui.str(row, "name"), Ui.str(row, "email"), badge, null);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             lp.topMargin = dp(8);
-            LinearLayout head = Ui.row(host);
-            head.addView(Ui.text(host, Ui.str(row, "name"), 14, Ui.TEXT, true),
-                    new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-            boolean active = row.optBoolean("isActive", false);
-            head.addView(active ? Ui.badge(host, "Aktif", Ui.TABLE_HEADER, Ui.PETROL)
-                    : Ui.badge(host, "Nonaktif", Ui.MUTED_BG, Ui.MUTED));
-            card.addView(head);
-            card.addView(Ui.text(host, Ui.str(row, "email"), 12, Ui.MUTED, false));
             LinearLayout actions = Ui.row(host);
             LinearLayout.LayoutParams ap = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
