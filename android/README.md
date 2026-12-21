@@ -9,14 +9,14 @@ AndroidX/WebView) dan memanggil REST API server di
 ## Spesifikasi
 
 - Package: `id.my.bethari.jurnal`
-- Nama aplikasi: **Jurnal Guru**, versi `2.1.0` (versionCode 3)
+- Nama aplikasi: **Jurnal Guru**, versi `2.2.0` (versionCode 4)
 - minSdk 26 (Android 8.0+), targetSdk 34, compileSdk 35
 - Java murni + `org.json` + `HttpURLConnection`; tanpa dependency eksternal
 - Tampilan mengikuti DESIGN.md: petrol `#0F4F5C`, netral hangat `#F6F4EF`,
   header tabel `#C8E3EA`, kartu putih, radius 6-12dp, tanpa gradien/emoji
-- UI 2.1: top bar berikon, kartu sapaan di Dashboard, kartu statistik berikon,
-  menu grid kartu berikon (bukan daftar teks), dialog menu berikon, empty/error
-  state berikon, serta polish kartu/tombol/input/form
+- UI 2.2: top bar berikon, kartu sapaan di Dashboard, kartu statistik berwarna,
+  menu grid kartu berikon dengan lima keluarga aksen modul, dialog menu berikon,
+  empty/error state berikon, serta polish kartu/tombol/input/form
 
 ## Fitur native
 
@@ -50,7 +50,7 @@ AndroidX/WebView) dan memanggil REST API server di
 Tidak termasuk di APK native: import Excel massal (siswa/kelas) dan ubah
 password akun sendiri, keduanya masih tersedia di web.
 
-## Keputusan UI 2.1
+## Keputusan UI 2.2
 
 Dial: ENERGY 1 / RHYTHM 2 / MOTION 1. Bahasa visual mengikuti DESIGN.md
 (petrol, netral hangat, tanpa gradien/emoji).
@@ -62,6 +62,11 @@ Dial: ENERGY 1 / RHYTHM 2 / MOTION 1. Bahasa visual mengikuti DESIGN.md
 - Grid menu 2 kolom berikon: setiap modul punya ikon yang relevan
   (kalender untuk Jadwal, buku untuk Jurnal, kartu untuk Penilaian, grafik
   untuk Laporan) sehingga modul lebih cepat dipindai daripada daftar teks.
+- Warna modul 2.2: lima keluarga aksen (petrol, kunyit, hijau, biru, terakota)
+  hanya untuk tile ikon modul dan latar kartu statistik. Latar halaman, tombol,
+  dan top bar tetap petrol/netral. Ini pengecualian terbatas permintaan pemilik
+  produk agar UI lebih berwarna, bukan rainbow per data. Setiap pasangan
+  aksen/latar diukur 4,6:1 atau lebih untuk ikon dan teks.
 - Kartu statistik berikon: angka utama lebih menonjol, ikon memetakan metrik
   ke modul asalnya.
 - Radius kartu 12dp, tombol 8dp, input 10dp, badge 6dp: hierarki bentuk,
@@ -86,7 +91,7 @@ Script menjalankan `aapt2 compile` → `aapt2 link` → `javac` → `d8` →
 `zipalign` → `apksigner`. Hasil:
 
 ```
-android/releases/jurnal-guru-2.1.0.apk
+android/releases/jurnal-guru-2.2.0.apk
 ```
 
 Keystore sama dengan v1 (`android/keystore/jurnal-guru.jks`, password default
@@ -98,7 +103,7 @@ Studio.
 
 ## Instalasi
 
-1. Kirim `jurnal-guru-2.1.0.apk` ke HP Android.
+1. Kirim `jurnal-guru-2.2.0.apk` ke HP Android.
 2. Buka file APK, izinkan **Instal aplikasi dari sumber ini**.
 3. Buka aplikasi **Jurnal Guru** lalu login memakai akun yang sama dengan web
    (admin atau guru).

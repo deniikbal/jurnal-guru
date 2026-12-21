@@ -67,7 +67,7 @@ public abstract class Screen {
         LinearLayout box = Ui.card(host);
         box.setGravity(android.view.Gravity.CENTER);
         box.setPadding(dp(20), dp(24), dp(20), dp(24));
-        box.addView(Ui.iconBox(host, R.drawable.ic_journal, 46, 24, Ui.PETROL_SOFT, Ui.PETROL));
+        box.addView(Ui.iconBox(host, R.drawable.ic_journal, 46, 24, Ui.TILE_PETROL, Ui.PETROL));
         TextView t = Ui.text(host, message, 13, Ui.MUTED, false);
         t.setLineSpacing(0, 1.2f);
         t.setGravity(android.view.Gravity.CENTER);

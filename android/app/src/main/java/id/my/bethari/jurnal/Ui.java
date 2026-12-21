@@ -36,7 +36,7 @@ import java.util.Locale;
 
 /**
  * Kumpulan helper komponen UI native sesuai DESIGN.md
- * (petrol #0F4F5C, netral hangat #F6F4EF, kartu putih, radius 6-8dp).
+ * (petrol #0F4F5C, netral hangat #F6F4EF, kartu putih, radius 6-12dp).
  */
 public class Ui {
     public static final int PETROL = 0xFF0F4F5C;
@@ -61,6 +61,13 @@ public class Ui {
     public static final int WARNING_BG = 0xFFFBF0D9;
     public static final int INFO = 0xFF245C8C;
     public static final int INFO_BG = 0xFFE4EFF8;
+    public static final int TERRACOTTA = 0xFF9A4526;
+    // Latar tile modul: lebih pekat dari soft status agar warna terbaca, tetap pastel.
+    public static final int TILE_PETROL = 0xFFCDE4E8;
+    public static final int TILE_AMBER = 0xFFF7E2B6;
+    public static final int TILE_GREEN = 0xFFD2EADD;
+    public static final int TILE_BLUE = 0xFFD5E4F4;
+    public static final int TILE_TERRACOTTA = 0xFFF6D7C9;
 
     public interface Submit {
         boolean run();

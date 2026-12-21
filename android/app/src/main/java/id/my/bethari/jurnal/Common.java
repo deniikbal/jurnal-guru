@@ -73,15 +73,15 @@ public class Common {
 
     public static LinearLayout statCard(Activity a, String label, String value, String hint, int iconRes) {
         LinearLayout card = Ui.card(a);
-        card.setPadding(Ui.dp(a, 12), Ui.dp(a, 12), Ui.dp(a, 12), Ui.dp(a, 12));
         LinearLayout top = Ui.row(a);
         top.setGravity(Gravity.TOP);
         if (iconRes != 0) {
-            LinearLayout box = Ui.iconBox(a, iconRes, 32, 17, Ui.PETROL_SOFT, Ui.PETROL);
-            LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(Ui.dp(a, 32), Ui.dp(a, 32));
-            blp.rightMargin = Ui.dp(a, 8);
-            top.addView(box, blp);
+            card.setBackground(Ui.round(a, iconTileBg(iconRes), 0, 12));
+            LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(Ui.dp(a, 22), Ui.dp(a, 22));
+            ilp.rightMargin = Ui.dp(a, 8);
+            top.addView(Ui.icon(a, iconRes, 22, iconTileTint(iconRes)), ilp);
         }
+        card.setPadding(Ui.dp(a, 12), Ui.dp(a, 12), Ui.dp(a, 12), Ui.dp(a, 12));
         LinearLayout col = Ui.column(a, 0);
         col.addView(Ui.text(a, label, 10, Ui.MUTED, true));
         LinearLayout.LayoutParams vp = new LinearLayout.LayoutParams(
@@ -140,6 +140,27 @@ public class Common {
         }
     }
 
+    /** Warna latar tile ikon modul; lima keluarga aksen, bukan warna acak per data. */
+    public static int iconTileBg(int iconRes) {
+        if (iconRes == R.drawable.ic_schedule || iconRes == R.drawable.ic_weights) return Ui.TILE_AMBER;
+        if (iconRes == R.drawable.ic_attendance || iconRes == R.drawable.ic_classes) return Ui.TILE_GREEN;
+        if (iconRes == R.drawable.ic_assessment || iconRes == R.drawable.ic_reports) return Ui.TILE_BLUE;
+        if (iconRes == R.drawable.ic_students || iconRes == R.drawable.ic_teachers) return Ui.TILE_TERRACOTTA;
+        if (iconRes == R.drawable.ic_error) return Ui.DANGER_BG;
+        if (iconRes == R.drawable.ic_logout) return Ui.MUTED_BG;
+        return Ui.TILE_PETROL;
+    }
+
+    public static int iconTileTint(int iconRes) {
+        if (iconRes == R.drawable.ic_schedule || iconRes == R.drawable.ic_weights) return Ui.WARNING;
+        if (iconRes == R.drawable.ic_attendance || iconRes == R.drawable.ic_classes) return Ui.SUCCESS;
+        if (iconRes == R.drawable.ic_assessment || iconRes == R.drawable.ic_reports) return Ui.INFO;
+        if (iconRes == R.drawable.ic_students || iconRes == R.drawable.ic_teachers) return Ui.TERRACOTTA;
+        if (iconRes == R.drawable.ic_error) return Ui.DANGER;
+        if (iconRes == R.drawable.ic_logout) return Ui.MUTED;
+        return Ui.PETROL;
+    }
+
     /** Kartu menu berikon untuk dashboard. */
     public static LinearLayout menuCard(Activity a, String label, String desc, int iconRes, View.OnClickListener onClick) {
         LinearLayout card = Ui.card(a);
@@ -150,7 +171,7 @@ public class Common {
         card.setPadding(Ui.dp(a, 10), Ui.dp(a, 10), Ui.dp(a, 10), Ui.dp(a, 10));
         LinearLayout top = Ui.row(a);
         top.setGravity(Gravity.TOP);
-        LinearLayout box = Ui.iconBox(a, iconRes, 34, 18, Ui.PETROL_SOFT, Ui.PETROL);
+        LinearLayout box = Ui.iconBox(a, iconRes, 34, 18, iconTileBg(iconRes), iconTileTint(iconRes));
         LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(Ui.dp(a, 34), Ui.dp(a, 34));
         blp.rightMargin = Ui.dp(a, 8);
         top.addView(box, blp);
@@ -209,7 +230,7 @@ public class Common {
         tile.setClickable(true);
         tile.setFocusable(true);
         tile.setOnClickListener(onClick);
-        LinearLayout box = Ui.iconBox(a, iconRes, 32, 17, Ui.PETROL_SOFT, Ui.PETROL);
+        LinearLayout box = Ui.iconBox(a, iconRes, 32, 17, iconTileBg(iconRes), iconTileTint(iconRes));
         LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(Ui.dp(a, 32), Ui.dp(a, 32));
         blp.rightMargin = Ui.dp(a, 8);
         tile.addView(box, blp);

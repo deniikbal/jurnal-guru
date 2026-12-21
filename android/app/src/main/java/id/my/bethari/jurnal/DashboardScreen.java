@@ -79,7 +79,7 @@ public class DashboardScreen extends Screen {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         nlp.topMargin = dp(2);
         heroCol.addView(nameView, nlp);
-        TextView roleView = Ui.badge(host, api.isAdmin() ? "Administrator" : "Guru", 0x33FFFFFF, Ui.WHITE);
+        TextView roleView = Ui.badge(host, api.isAdmin() ? "Administrator" : "Guru", Ui.TILE_AMBER, Ui.WARNING);
         LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         rlp.topMargin = dp(8);
@@ -197,7 +197,7 @@ public class DashboardScreen extends Screen {
 
                 LinearLayout main = Ui.row(host);
                 main.setGravity(Gravity.TOP);
-                LinearLayout icon = Ui.iconBox(host, R.drawable.ic_journal, 36, 18, Ui.PETROL_SOFT, Ui.PETROL);
+                LinearLayout icon = Ui.iconBox(host, R.drawable.ic_journal, 36, 18, Ui.TILE_PETROL, Ui.PETROL);
                 LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(dp(36), dp(36));
                 ilp.rightMargin = dp(10);
                 main.addView(icon, ilp);
