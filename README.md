@@ -126,19 +126,26 @@ CSS v4**, **Drizzle ORM**, dan **Neon PostgreSQL**.
   Tabel `assessments` — `id`, `journal_id` (FK `journals`, cascade),
   `student_id` (FK `students`, cascade), `score` (double, 0–100),
   timestamps; unique `(journal_id, student_id)`.
-  Halaman `/journals` memakai alur ringkas: kartu **Jadwal hari ini**
-  (sesi hari WIB, badge Sudah/Belum diisi, tombol Isi Jurnal / Edit Jurnal)
-  yang membuka **Dialog** `JournalDialog` langsung di halaman (tanpa pindah
-  halaman) — materi (Textarea, autofocus), Switch "Ada penilaian pada
-  pertemuan ini" yang bila aktif menampilkan Select jenis penilaian + daftar
-  siswa dengan input nilai 0–100 (bukan tabel; kosong = tidak dinilai).
-  Tombol **"Jadwal & tanggal lain"** membuka dialog yang sama dengan pemilih
-  Jadwal + Tanggal untuk mengisi jurnal di luar jadwal hari ini (prefill bila
-  jurnal sudah ada). Data diambil lewat server action `getJournalSession`,
-  `saveJournal` mengembalikan `{ ok, error }` lalu dialog ditutup +
-  `router.refresh()`. Rekap jurnal tampil sebagai kartu (materi, status
-  penilaian, jenis/bobot, jumlah siswa dinilai, rata-rata, tombol Edit) dengan
-  filter Kelas/tanggal otomatis. Admin melihat semua; guru hanya jadwalnya.
+  Halaman `/journals` memakai gaya UI yang sama seperti halaman Siswa:
+  **5 kartu statistik berikon** (Total jurnal, Dengan penilaian, Tanpa
+  penilaian dengan persentase, Nilai tercatat + jumlah jurnal berpenilaian,
+  Rata-rata nilai + jumlah nilai), **Jadwal Hari Ini** (kartu sesi hari WIB
+  dengan ikon buku, badge kelas light petrol, badge Sudah/Belum diisi, tombol
+  Isi Jurnal / Edit Jurnal), dan **Rekap Jurnal** di dalam card ber-toolbar
+  (baris berisi ikon kalender, mapel + badge kelas, tanggal · hari · jam,
+  materi, badge Ada/Tanpa penilaian, detail jenis/bobot/siswa/rata-rata,
+  tombol Edit) dengan **pagination shadcn** 10 jurnal per halaman lewat
+  `?page=n` (`ListPagination`, mempertahankan filter from/to/classroomId).
+  Semua tombol jurnal membuka **Dialog** `JournalDialog` langsung di halaman
+  (tanpa pindah halaman) — materi (Textarea, autofocus), Switch "Ada
+  penilaian pada pertemuan ini" yang bila aktif menampilkan Select jenis
+  penilaian + daftar siswa dengan input nilai 0–100 (bukan tabel; kosong =
+  tidak dinilai). Tombol **"Jadwal & tanggal lain"** membuka dialog yang sama
+  dengan pemilih Jadwal + Tanggal untuk mengisi jurnal di luar jadwal hari
+  ini (prefill bila jurnal sudah ada). Data diambil lewat server action
+  `getJournalSession`, `saveJournal` mengembalikan `{ ok, error }` lalu dialog
+  ditutup + `router.refresh()`. Filter Kelas/tanggal otomatis. Admin melihat
+  semua; guru hanya jadwalnya.
   Halaman `/journals/record` lama sudah dihapus.
 - **Penilaian**: halaman `/assessments` (menu sidebar "Penilaian") merangkum
   semua penilaian yang dibuat dari jurnal harian. Berisi kartu ringkasan

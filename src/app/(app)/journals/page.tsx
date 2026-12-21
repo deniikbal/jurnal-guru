@@ -1,7 +1,27 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { and, asc, avg, count, desc, eq, gte, lte } from "drizzle-orm";
-import { NotebookPen, Pencil, Plus } from "lucide-react";
+import {
+  and,
+  asc,
+  avg,
+  count,
+  desc,
+  eq,
+  gte,
+  inArray,
+  lte,
+  sql,
+} from "drizzle-orm";
+import {
+  Calculator,
+  CalendarDays,
+  ClipboardList,
+  FileText,
+  NotebookPen,
+  Pencil,
+  Plus,
+  Users,
+} from "lucide-react";
 import { isUuid } from "@/lib/ids";
 import { requireSession } from "@/lib/auth";
 import { db } from "@/lib/db";
@@ -25,15 +45,10 @@ import {
 import { DAYS } from "@/lib/validations";
 import { JournalDialog } from "@/components/journal-dialog";
 import { JournalFilters } from "@/components/journal-filters";
+import { ListPagination } from "@/components/list-pagination";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import {
   Empty,
   EmptyDescription,
@@ -49,7 +64,10 @@ type SearchParams = {
   from?: string;
   to?: string;
   classroomId?: string;
+  page?: string;
 };
+
+const PAGE_SIZE = 10;
 
 export default async function JournalsPage({
   searchParams,
@@ -135,42 +153,87 @@ export default async function JournalsPage({
   if (from) conds.push(gte(journals.date, from));
   if (to) conds.push(lte(journals.date, to));
   if (filterClass) conds.push(eq(schedules.classroomId, filterClass));
+  const whereClause = conds.length ? and(...conds) : undefined;
 
-  const [rows, assessmentStats] = await Promise.all([
+  const [[summaryRow], [scoreRow]] = await Promise.all([
     db
       .select({
-        id: journals.id,
-        scheduleId: journals.scheduleId,
-        date: journals.date,
-        materi: journals.materi,
-        hasAssessment: journals.hasAssessment,
-        assessmentType: gradeWeights.name,
-        assessmentWeight: gradeWeights.weight,
-        hari: schedules.hari,
-        jamKe: schedules.jamKe,
-        jamMulai: schedules.jamMulai,
-        jamSelesai: schedules.jamSelesai,
-        mapel: subjects.mapel,
-        classroom: classes.classroom,
-        teacherName: users.name,
+        total: count(journals.id),
+        withAssessment: sql<number>`count(*) filter (where ${journals.hasAssessment})`.mapWith(
+          Number,
+        ),
       })
       .from(journals)
       .innerJoin(schedules, eq(journals.scheduleId, schedules.id))
-      .innerJoin(subjects, eq(schedules.mapelId, subjects.id))
-      .innerJoin(classes, eq(schedules.classroomId, classes.id))
-      .leftJoin(users, eq(journals.teacherId, users.id))
-      .leftJoin(gradeWeights, eq(journals.gradeWeightId, gradeWeights.id))
-      .where(conds.length ? and(...conds) : undefined)
-      .orderBy(desc(journals.date), asc(schedules.jamKe)),
+      .where(whereClause),
     db
       .select({
-        journalId: assessments.journalId,
-        jumlah: count(),
+        totalNilai: count(assessments.id),
         rata: avg(assessments.score),
       })
-      .from(assessments)
-      .groupBy(assessments.journalId),
+      .from(journals)
+      .innerJoin(schedules, eq(journals.scheduleId, schedules.id))
+      .innerJoin(assessments, eq(assessments.journalId, journals.id))
+      .where(and(...conds, eq(journals.hasAssessment, true))),
   ]);
+
+  const totalItems = Number(summaryRow?.total ?? 0);
+  const withAssessment = Number(summaryRow?.withAssessment ?? 0);
+  const withoutAssessment = totalItems - withAssessment;
+  const totalNilai = Number(scoreRow?.totalNilai ?? 0);
+  const rataRata =
+    scoreRow?.rata != null && Number.isFinite(Number(scoreRow.rata))
+      ? Number(scoreRow.rata)
+      : null;
+
+  const totalPages = Math.max(1, Math.ceil(totalItems / PAGE_SIZE));
+  const parsedPage = Number.parseInt(String(sp.page ?? ""), 10);
+  const page =
+    Number.isFinite(parsedPage) && parsedPage >= 1
+      ? Math.min(parsedPage, totalPages)
+      : 1;
+
+  const rows = await db
+    .select({
+      id: journals.id,
+      scheduleId: journals.scheduleId,
+      date: journals.date,
+      materi: journals.materi,
+      hasAssessment: journals.hasAssessment,
+      assessmentType: gradeWeights.name,
+      assessmentWeight: gradeWeights.weight,
+      hari: schedules.hari,
+      jamKe: schedules.jamKe,
+      jamMulai: schedules.jamMulai,
+      jamSelesai: schedules.jamSelesai,
+      mapel: subjects.mapel,
+      classroom: classes.classroom,
+      teacherName: users.name,
+    })
+    .from(journals)
+    .innerJoin(schedules, eq(journals.scheduleId, schedules.id))
+    .innerJoin(subjects, eq(schedules.mapelId, subjects.id))
+    .innerJoin(classes, eq(schedules.classroomId, classes.id))
+    .leftJoin(users, eq(journals.teacherId, users.id))
+    .leftJoin(gradeWeights, eq(journals.gradeWeightId, gradeWeights.id))
+    .where(whereClause)
+    .orderBy(desc(journals.date), asc(schedules.jamKe))
+    .limit(PAGE_SIZE)
+    .offset((page - 1) * PAGE_SIZE);
+
+  const pageJournalIds = rows.map((row) => row.id);
+  const assessmentStats =
+    pageJournalIds.length > 0
+      ? await db
+          .select({
+            journalId: assessments.journalId,
+            jumlah: count(),
+            rata: avg(assessments.score),
+          })
+          .from(assessments)
+          .where(inArray(assessments.journalId, pageJournalIds))
+          .groupBy(assessments.journalId)
+      : [];
 
   const statsByJournal = new Map(
     assessmentStats.map((s) => [
@@ -179,12 +242,47 @@ export default async function JournalsPage({
     ]),
   );
 
-  const withAssessment = rows.filter((r) => r.hasAssessment).length;
-  const summary = [
-    { label: "Total jurnal", value: rows.length },
-    { label: "Dengan penilaian", value: withAssessment },
-    { label: "Tanpa penilaian", value: rows.length - withAssessment },
+  const pctTotal = (value: number) =>
+    totalItems > 0
+      ? `${((value / totalItems) * 100).toFixed(1)}% dari total`
+      : "Belum ada jurnal";
+  const stats = [
+    {
+      label: "Total jurnal",
+      value: String(totalItems),
+      hint: "Sesuai filter periode",
+      icon: NotebookPen,
+    },
+    {
+      label: "Dengan penilaian",
+      value: String(withAssessment),
+      hint: pctTotal(withAssessment),
+      icon: ClipboardList,
+    },
+    {
+      label: "Tanpa penilaian",
+      value: String(withoutAssessment),
+      hint: pctTotal(withoutAssessment),
+      icon: FileText,
+    },
+    {
+      label: "Nilai tercatat",
+      value: String(totalNilai),
+      hint: `${withAssessment} jurnal berpenilaian`,
+      icon: Users,
+    },
+    {
+      label: "Rata-rata nilai",
+      value: rataRata !== null ? rataRata.toFixed(1) : "-",
+      hint: totalNilai > 0 ? `Dari ${totalNilai} nilai` : "Belum ada nilai",
+      icon: Calculator,
+    },
   ];
+
+  const pageQuery = new URLSearchParams();
+  if (sp.from) pageQuery.set("from", sp.from);
+  if (sp.to) pageQuery.set("to", sp.to);
+  if (filterClass) pageQuery.set("classroomId", filterClass);
 
   return (
     <div className="space-y-5">
@@ -228,7 +326,7 @@ export default async function JournalsPage({
         <section className="space-y-3">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
-              <h2 className="text-sm font-semibold">Jadwal hari ini</h2>
+              <h2 className="text-sm font-semibold">Jadwal Hari Ini</h2>
               <p className="text-xs text-muted-foreground">
                 {formatDateID(today)}
               </p>
@@ -258,20 +356,30 @@ export default async function JournalsPage({
                 return (
                   <div
                     key={s.id}
-                    className="flex flex-col gap-3 rounded-md border border-foreground/30 bg-card p-3"
+                    className="flex flex-col gap-3 rounded-md border border-foreground/30 bg-card p-3.5"
                   >
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="min-w-0">
-                        <p className="text-sm leading-snug font-semibold">
-                          {s.mapel}
-                        </p>
-                        <p className="text-xs text-muted-foreground">
-                          {s.classroom} · Jam ke-{s.jamKe} ·{" "}
-                          {formatTime(s.jamMulai)}–
+                    <div className="flex items-start gap-3">
+                      <span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-table-header text-table-header-foreground">
+                        <NotebookPen className="size-4" aria-hidden="true" />
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <p className="truncate text-sm font-semibold">
+                            {s.mapel}
+                          </p>
+                          <Badge
+                            variant="outline"
+                            className="border-transparent bg-table-header text-table-header-foreground"
+                          >
+                            {s.classroom}
+                          </Badge>
+                        </div>
+                        <p className="pt-0.5 text-xs text-muted-foreground">
+                          Jam ke-{s.jamKe} · {formatTime(s.jamMulai)}–
                           {formatTime(s.jamSelesai)}
                         </p>
                         {isAdmin && s.teacherName && (
-                          <p className="text-xs text-muted-foreground">
+                          <p className="text-[11px] text-muted-foreground">
                             {s.teacherName}
                           </p>
                         )}
@@ -305,85 +413,104 @@ export default async function JournalsPage({
         </section>
       )}
 
-      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
-        {summary.map((stat, index) => (
-          <Card
-            key={stat.label}
-            className={index === 2 ? "col-span-2 sm:col-span-1" : undefined}
-          >
-            <CardHeader className="pb-2">
-              <CardDescription>{stat.label}</CardDescription>
-              <CardTitle className="text-2xl tabular-nums">
-                {stat.value}
-              </CardTitle>
-            </CardHeader>
-            <CardContent />
-          </Card>
-        ))}
+      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
+        {stats.map((stat, index) => {
+          const Icon = stat.icon;
+          return (
+            <Card
+              key={stat.label}
+              className={index === 4 ? "col-span-2 sm:col-span-1" : undefined}
+            >
+              <CardContent className="flex items-start justify-between gap-3">
+                <div className="min-w-0 space-y-1">
+                  <p className="text-xs font-medium text-muted-foreground">
+                    {stat.label}
+                  </p>
+                  <p className="text-2xl leading-none font-semibold tabular-nums">
+                    {stat.value}
+                  </p>
+                  <p className="text-[11px] text-muted-foreground">
+                    {stat.hint}
+                  </p>
+                </div>
+                <span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-table-header text-table-header-foreground">
+                  <Icon className="size-4" aria-hidden="true" />
+                </span>
+              </CardContent>
+            </Card>
+          );
+        })}
       </div>
 
-      <section className="space-y-3">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="text-sm font-semibold">Rekap jurnal</h2>
-          <p className="text-xs text-muted-foreground">
-            Periode: {formatDateID(from)} – {formatDateID(to)}
-          </p>
+      <section className="overflow-hidden rounded-md border border-foreground/30 bg-card">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-foreground/25 bg-muted px-4 py-3">
+          <div className="space-y-0.5">
+            <h2 className="text-sm font-semibold">Rekap Jurnal</h2>
+            <p className="text-xs text-muted-foreground">
+              Total {totalItems} jurnal · Periode: {formatDateID(from)} –{" "}
+              {formatDateID(to)}
+            </p>
+          </div>
         </div>
 
-        {rows.length === 0 ? (
-          <div className="rounded-md border border-foreground/30 bg-card">
-            <Empty className="rounded-md border-0 py-8">
-              <EmptyHeader>
-                <EmptyTitle>Belum ada jurnal</EmptyTitle>
-                <EmptyDescription>
-                  Isi jurnal dari kartu jadwal hari ini, atau pakai tombol
-                  Jadwal &amp; tanggal lain di atas.
-                </EmptyDescription>
-              </EmptyHeader>
-            </Empty>
-          </div>
+        {totalItems === 0 ? (
+          <Empty className="rounded-md border-0 py-10">
+            <EmptyHeader>
+              <EmptyTitle>Belum ada jurnal</EmptyTitle>
+              <EmptyDescription>
+                Isi jurnal dari kartu jadwal hari ini, atau pakai tombol
+                Jadwal &amp; tanggal lain di atas.
+              </EmptyDescription>
+            </EmptyHeader>
+          </Empty>
         ) : (
-          <ul className="space-y-2">
-            {rows.map((row) => {
-              const stat = statsByJournal.get(row.id);
-              return (
-                <li
-                  key={row.id}
-                  className="rounded-md border border-foreground/30 bg-card p-3"
-                >
-                  <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                    <div className="min-w-0 space-y-1">
-                      <p className="text-xs text-muted-foreground">
-                        <span className="font-medium text-foreground">
-                          {formatDateID(row.date)}
-                        </span>{" "}
-                        · {row.hari}
-                      </p>
-                      <p className="text-sm font-semibold">
-                        {row.mapel}{" "}
-                        <span className="font-normal text-muted-foreground">
-                          · {row.classroom}
-                        </span>
-                      </p>
-                      <p className="text-xs text-muted-foreground">
-                        Jam ke-{row.jamKe} · {formatTime(row.jamMulai)}–
-                        {formatTime(row.jamSelesai)}
-                        {isAdmin && row.teacherName
-                          ? ` · ${row.teacherName}`
-                          : ""}
-                      </p>
-                      <p className="line-clamp-2 pt-1 text-sm text-foreground/90">
-                        {row.materi}
-                      </p>
+          <>
+            <ul className="divide-y divide-foreground/15">
+              {rows.map((row) => {
+                const stat = statsByJournal.get(row.id);
+                return (
+                  <li
+                    key={row.id}
+                    className="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-start sm:justify-between"
+                  >
+                    <div className="flex min-w-0 items-start gap-3">
+                      <span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-table-header text-table-header-foreground">
+                        <CalendarDays className="size-4" aria-hidden="true" />
+                      </span>
+                      <div className="min-w-0 space-y-1">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <p className="text-sm leading-snug font-semibold">
+                            {row.mapel}
+                          </p>
+                          <Badge
+                            variant="outline"
+                            className="border-transparent bg-table-header text-table-header-foreground"
+                          >
+                            {row.classroom}
+                          </Badge>
+                        </div>
+                        <p className="text-xs text-muted-foreground">
+                          <span className="font-medium text-foreground">
+                            {formatDateID(row.date)}
+                          </span>{" "}
+                          · {row.hari} · Jam ke-{row.jamKe} ·{" "}
+                          {formatTime(row.jamMulai)}–
+                          {formatTime(row.jamSelesai)}
+                          {isAdmin && row.teacherName
+                            ? ` · ${row.teacherName}`
+                            : ""}
+                        </p>
+                        <p className="line-clamp-2 pt-1 text-sm text-foreground/90">
+                          {row.materi}
+                        </p>
+                      </div>
                     </div>
                     <div className="flex shrink-0 flex-col items-start gap-1.5 sm:items-end">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        {row.hasAssessment ? (
-                          <Badge variant="secondary">Ada penilaian</Badge>
-                        ) : (
-                          <Badge variant="outline">Tanpa penilaian</Badge>
-                        )}
-                      </div>
+                      {row.hasAssessment ? (
+                        <Badge variant="secondary">Ada penilaian</Badge>
+                      ) : (
+                        <Badge variant="outline">Tanpa penilaian</Badge>
+                      )}
                       {row.hasAssessment && (
                         <p className="text-xs text-muted-foreground sm:text-right">
                           {row.assessmentType ?? "Penilaian"}
@@ -410,11 +537,22 @@ export default async function JournalsPage({
                         }
                       />
                     </div>
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
+                  </li>
+                );
+              })}
+            </ul>
+            {totalItems > 0 && (
+              <ListPagination
+                basePath="/journals"
+                itemLabel="jurnal"
+                page={page}
+                totalPages={totalPages}
+                pageSize={PAGE_SIZE}
+                totalItems={totalItems}
+                query={pageQuery.toString()}
+              />
+            )}
+          </>
         )}
       </section>
     </div>

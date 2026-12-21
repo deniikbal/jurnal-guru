@@ -39,7 +39,7 @@ import {
 import { DAYS } from "@/lib/validations";
 import { AttendanceDialog } from "@/components/attendance-dialog";
 import { AttendanceFilters } from "@/components/attendance-filters";
-import { AttendanceSessionPagination } from "@/components/attendance-session-pagination";
+import { ListPagination } from "@/components/list-pagination";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -508,7 +508,9 @@ export default async function AttendancePage({
               ))}
             </ul>
             {totalSessions > 0 && (
-              <AttendanceSessionPagination
+              <ListPagination
+                basePath="/attendance"
+                itemLabel="sesi"
                 page={page}
                 totalPages={totalPages}
                 pageSize={PAGE_SIZE}

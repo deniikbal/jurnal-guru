@@ -33,13 +33,17 @@ function getPageNumbers(
   return pages;
 }
 
-export function AttendanceSessionPagination({
+export function ListPagination({
+  basePath,
+  itemLabel,
   page,
   totalPages,
   pageSize,
   totalItems,
   query,
 }: {
+  basePath: string;
+  itemLabel: string;
   page: number;
   totalPages: number;
   pageSize: number;
@@ -50,6 +54,14 @@ export function AttendanceSessionPagination({
   const firstItem = totalItems === 0 ? 0 : (page - 1) * pageSize + 1;
   const lastItem = Math.min(page * pageSize, totalItems);
 
+  function hrefFor(targetPage: number) {
+    const qs = new URLSearchParams(query);
+    if (targetPage > 1) qs.set("page", String(targetPage));
+    else qs.delete("page");
+    const q = qs.toString();
+    return q ? `${basePath}?${q}` : basePath;
+  }
+
   function goToPage(
     event: React.MouseEvent<HTMLAnchorElement>,
     targetPage: number,
@@ -58,19 +70,7 @@ export function AttendanceSessionPagination({
     if (targetPage < 1 || targetPage > totalPages || targetPage === page) {
       return;
     }
-    const qs = new URLSearchParams(query);
-    if (targetPage > 1) qs.set("page", String(targetPage));
-    else qs.delete("page");
-    const q = qs.toString();
-    router.push(q ? `/attendance?${q}` : "/attendance");
-  }
-
-  function hrefFor(targetPage: number) {
-    const qs = new URLSearchParams(query);
-    if (targetPage > 1) qs.set("page", String(targetPage));
-    else qs.delete("page");
-    const q = qs.toString();
-    return q ? `/attendance?${q}` : "/attendance";
+    router.push(hrefFor(targetPage));
   }
 
   return (
@@ -81,7 +81,8 @@ export function AttendanceSessionPagination({
           {firstItem}–{lastItem}
         </span>{" "}
         dari{" "}
-        <span className="font-medium text-foreground">{totalItems}</span> sesi
+        <span className="font-medium text-foreground">{totalItems}</span>{" "}
+        {itemLabel}
       </p>
       <Pagination className="mx-0 w-auto justify-start sm:justify-end">
         <PaginationContent>
