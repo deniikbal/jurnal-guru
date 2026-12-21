@@ -14,6 +14,7 @@ import { ClipboardCheck } from "lucide-react";
 import { isUuid } from "@/lib/ids";
 import { requireSession } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { classNaturalOrder } from "@/lib/class-order";
 import {
   attendances,
   classes,
@@ -102,7 +103,7 @@ export default async function AttendancePage({
       ? db
           .select({ id: classes.id, label: classes.classroom })
           .from(classes)
-          .orderBy(asc(classes.classroom))
+          .orderBy(...classNaturalOrder())
       : Promise.resolve([]),
     db
       .select({
@@ -176,7 +177,7 @@ export default async function AttendancePage({
       classes.classroom,
       users.name,
     )
-    .orderBy(desc(attendances.date), asc(schedules.jamKe), asc(classes.classroom));
+    .orderBy(desc(attendances.date), asc(schedules.jamKe), ...classNaturalOrder());
 
   const sessions = sessionRowsRaw.map((row) => ({
     scheduleId: row.scheduleId,

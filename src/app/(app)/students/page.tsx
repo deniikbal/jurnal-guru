@@ -4,6 +4,7 @@ import { Calculator, School, User, UserRound, Users } from "lucide-react";
 import { requireAdmin } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { classes, students } from "@/lib/db/schema";
+import { classNaturalOrder } from "@/lib/class-order";
 import { StudentsManager } from "@/components/students-manager";
 import { Card, CardContent } from "@/components/ui/card";
 
@@ -33,7 +34,7 @@ export default async function StudentsPage({
         ),
       })
       .from(students),
-    db.select().from(classes).orderBy(asc(classes.classroom)),
+    db.select().from(classes).orderBy(...classNaturalOrder()),
   ]);
   const totalItems = Number(totalRows[0]?.total ?? 0);
   const maleCount = Number(totalRows[0]?.male ?? 0);
@@ -98,10 +99,7 @@ export default async function StudentsPage({
     .from(students)
     .leftJoin(classes, eq(students.classroomId, classes.id))
     .orderBy(
-      sql`${classes.classroom} is null`,
-      sql`regexp_replace(${classes.classroom}, '[0-9]+', '')`,
-      sql`coalesce(nullif(regexp_replace(${classes.classroom}, '[^0-9]', '', 'g'), '')::int, 0)`,
-      asc(classes.classroom),
+      ...classNaturalOrder(),
       asc(students.name),
       asc(students.nis),
     )

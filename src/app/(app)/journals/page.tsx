@@ -5,6 +5,7 @@ import { NotebookPen, Pencil, Plus } from "lucide-react";
 import { isUuid } from "@/lib/ids";
 import { requireSession } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { classNaturalOrder } from "@/lib/class-order";
 import {
   assessments,
   classes,
@@ -96,7 +97,7 @@ export default async function JournalsPage({
       ? db
           .select({ id: classes.id, label: classes.classroom })
           .from(classes)
-          .orderBy(asc(classes.classroom))
+          .orderBy(...classNaturalOrder())
       : Promise.resolve([]),
     db
       .select({ scheduleId: journals.scheduleId })

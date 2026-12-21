@@ -50,7 +50,10 @@ CSS v4**, **Drizzle ORM**, dan **Neon PostgreSQL**.
   Halaman `/classes` memakai `ClassesManager` dengan gaya seperti halaman
   Siswa: 5 kartu statistik berikon (Total kelas, Total siswa, Wali kelas
   terisi, Rata-rata per kelas, Kelas terbesar), tabel di dalam card
-  ber-toolbar "Daftar Kelas" (tombol Import Excel + Tambah Kelas), kolom
+  ber-toolbar "Daftar Kelas" (tombol Import Excel + Tambah Kelas), urutan
+  kelas natural lewat helper `classNaturalOrder()` (X 1, X 2, …, X 12,
+  XI MIPA 1, XI MIPA 2) yang juga dipakai di semua dropdown pilihan kelas,
+  kolom
   Kelas (ikon sekolah + nama), Wali Kelas (avatar inisial + nama atau badge
   "Belum ditentukan"), Jumlah (tombol "n siswa" pembuka AlertDialog daftar
   siswa dengan avatar inisial, nomor, nama, NIS), dan Aksi; di mobile kolom

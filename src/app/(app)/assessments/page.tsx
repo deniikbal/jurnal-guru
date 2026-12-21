@@ -16,6 +16,7 @@ import { Pencil } from "lucide-react";
 import { isUuid } from "@/lib/ids";
 import { requireSession } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { classNaturalOrder } from "@/lib/class-order";
 import {
   assessments,
   classes,
@@ -117,7 +118,7 @@ export default async function AssessmentsPage({
       .from(schedules)
       .innerJoin(classes, eq(schedules.classroomId, classes.id))
       .where(teacherScope)
-      .orderBy(asc(classes.classroom)),
+      .orderBy(...classNaturalOrder()),
     db
       .selectDistinct({ id: subjects.id, label: subjects.mapel })
       .from(schedules)
@@ -171,7 +172,7 @@ export default async function AssessmentsPage({
       gradeWeights.name,
       gradeWeights.weight,
     )
-    .orderBy(desc(journals.date), asc(schedules.jamKe), asc(classes.classroom));
+    .orderBy(desc(journals.date), asc(schedules.jamKe), ...classNaturalOrder());
 
   const rows = rawRows.map((row) => ({
     id: row.id,

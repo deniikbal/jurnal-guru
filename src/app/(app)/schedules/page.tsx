@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { and, asc, eq } from "drizzle-orm";
 import { requireSession } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { classNaturalOrder } from "@/lib/class-order";
 import { classes, schedules, subjects, users } from "@/lib/db/schema";
 import { isUuid } from "@/lib/ids";
 import { DAYS } from "@/lib/validations";
@@ -41,7 +42,7 @@ export default async function SchedulesPage({
     db
       .select({ id: classes.id, label: classes.classroom })
       .from(classes)
-      .orderBy(asc(classes.classroom)),
+      .orderBy(...classNaturalOrder()),
     isAdmin
       ? db
           .select({ id: users.id, label: users.name })

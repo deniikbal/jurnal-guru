@@ -11,6 +11,7 @@ import {
 } from "drizzle-orm";
 import { requireAdmin } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { classNaturalOrder } from "@/lib/class-order";
 import {
   assessments,
   attendances,
@@ -96,7 +97,7 @@ export default async function ReportsPage({
   const classRows = await db
     .select({ id: classes.id, label: classes.classroom })
     .from(classes)
-    .orderBy(asc(classes.classroom));
+    .orderBy(...classNaturalOrder());
 
   const selectedClass =
     classRows.find((c) => c.id === sp.classroomId) ?? classRows[0] ?? null;

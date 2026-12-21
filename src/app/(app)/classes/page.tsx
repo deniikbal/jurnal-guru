@@ -11,6 +11,7 @@ import { requireAdmin } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { classes, students, users } from "@/lib/db/schema";
 import { listTeachers } from "@/lib/queries";
+import { classNaturalOrder } from "@/lib/class-order";
 import { deleteClass, saveClass } from "./actions";
 import { ClassImportDialog } from "@/components/class-import-dialog";
 import { ClassesManager } from "@/components/classes-manager";
@@ -42,7 +43,7 @@ export default async function ClassesPage({
       .from(classes)
       .leftJoin(students, eq(students.classroomId, classes.id))
       .groupBy(classes.id, classes.classroom, classes.teacherId)
-      .orderBy(asc(classes.classroom)),
+      .orderBy(...classNaturalOrder()),
   ]);
 
   const totalItems = allClassRows.length;
@@ -122,7 +123,7 @@ export default async function ClassesPage({
     .leftJoin(users, eq(classes.teacherId, users.id))
     .leftJoin(students, eq(students.classroomId, classes.id))
     .groupBy(classes.id, classes.classroom, classes.teacherId, users.name)
-    .orderBy(asc(classes.classroom))
+    .orderBy(...classNaturalOrder())
     .limit(PAGE_SIZE)
     .offset((page - 1) * PAGE_SIZE);
 
