@@ -2,9 +2,11 @@
 
 import { useActionState, useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Loader2, Pencil, Plus, Trash2, Users } from "lucide-react";
+import { Loader2, Pencil, Plus, School, Trash2, Users } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import {
@@ -75,6 +77,17 @@ export type ClassTeacherOption = {
   name: string;
   isActive: boolean;
 };
+
+function getInitials(name: string) {
+  const parts = name
+    .replace(/[^\p{L}\s.]/gu, " ")
+    .split(/\s+/)
+    .filter(Boolean);
+  if (parts.length === 0) return "?";
+  const first = parts[0][0] ?? "";
+  const last = parts.length > 1 ? (parts[parts.length - 1][0] ?? "") : "";
+  return `${first}${last}`.toUpperCase();
+}
 
 function getPageNumbers(
   currentPage: number,
@@ -188,13 +201,17 @@ export function ClassesManager({
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-xs text-muted-foreground">
-          Total {totalItems} kelas
-        </p>
-        <div className="flex flex-wrap items-center gap-2">
-          {extraActions}
-          <Dialog
+      <div className="overflow-hidden rounded-md border border-foreground/30 bg-card">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-foreground/25 bg-muted px-4 py-3">
+          <div className="space-y-0.5">
+            <h2 className="text-sm font-semibold">Daftar Kelas</h2>
+            <p className="text-xs text-muted-foreground">
+              Total {totalItems} kelas · urut nama kelas
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            {extraActions}
+            <Dialog
             open={open}
             onOpenChange={(value) => {
               setOpen(value);
@@ -287,18 +304,21 @@ export function ClassesManager({
                 </DialogFooter>
               </form>
             </DialogContent>
-          </Dialog>
+            </Dialog>
+          </div>
         </div>
-      </div>
 
-      <div className="overflow-x-auto rounded-md border border-foreground/30 bg-card">
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Kelas</TableHead>
-              <TableHead>Wali Kelas</TableHead>
-              <TableHead>Jumlah</TableHead>
-              <TableHead className="text-right">Aksi</TableHead>
+              <TableHead className="h-9 pl-4">Kelas</TableHead>
+              <TableHead className="hidden h-9 md:table-cell">
+                Wali Kelas
+              </TableHead>
+              <TableHead className="h-9 px-1 sm:px-2">Jumlah</TableHead>
+              <TableHead className="h-9 pr-2 text-right sm:pr-4">
+                Aksi
+              </TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -319,17 +339,41 @@ export function ClassesManager({
             ) : (
               items.map((item) => (
                 <TableRow key={item.id}>
-                  <TableCell className="font-medium">
-                    {item.classroom}
-                  </TableCell>
-                  <TableCell>
-                    {item.teacherName ?? (
-                      <span className="text-muted-foreground">
-                        Belum ditentukan
+                  <TableCell className="py-2.5 pl-4 whitespace-normal">
+                    <div className="flex items-center gap-2.5">
+                      <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-table-header text-table-header-foreground max-[359px]:hidden">
+                        <School className="size-4" aria-hidden="true" />
                       </span>
+                      <div className="min-w-0">
+                        <p className="text-sm leading-snug font-medium">
+                          {item.classroom}
+                        </p>
+                        <p className="text-[11px] text-muted-foreground md:hidden">
+                          Wali: {item.teacherName ?? "Belum ditentukan"}
+                        </p>
+                      </div>
+                    </div>
+                  </TableCell>
+                  <TableCell className="hidden py-2.5 md:table-cell">
+                    {item.teacherName ? (
+                      <div className="flex items-center gap-2">
+                        <Avatar className="size-7">
+                          <AvatarFallback className="bg-table-header text-[10px] font-semibold text-table-header-foreground">
+                            {getInitials(item.teacherName)}
+                          </AvatarFallback>
+                        </Avatar>
+                        <span className="text-sm">{item.teacherName}</span>
+                      </div>
+                    ) : (
+                      <Badge
+                        variant="outline"
+                        className="font-normal text-muted-foreground"
+                      >
+                        Belum ditentukan
+                      </Badge>
                     )}
                   </TableCell>
-                  <TableCell>
+                  <TableCell className="px-1 py-2.5 sm:px-2">
                     <Button
                       variant="outline"
                       size="sm"
@@ -341,7 +385,7 @@ export function ClassesManager({
                       {item.students.length} siswa
                     </Button>
                   </TableCell>
-                  <TableCell className="whitespace-nowrap text-right">
+                  <TableCell className="py-2.5 pr-2 whitespace-nowrap text-right sm:pr-4">
                     <Button
                       variant="ghost"
                       size="icon-xs"
@@ -366,12 +410,17 @@ export function ClassesManager({
             )}
           </TableBody>
         </Table>
-      </div>
 
       {totalItems > 0 && (
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-3 border-t border-foreground/25 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-xs text-muted-foreground">
-            Menampilkan {firstItem}–{lastItem} dari {totalItems} kelas
+            Menampilkan{" "}
+            <span className="font-medium text-foreground">
+              {firstItem}–{lastItem}
+            </span>{" "}
+            dari{" "}
+            <span className="font-medium text-foreground">{totalItems}</span>{" "}
+            kelas
           </p>
           <Pagination className="mx-0 w-auto justify-start sm:justify-end">
             <PaginationContent>
@@ -425,6 +474,7 @@ export function ClassesManager({
           </Pagination>
         </div>
       )}
+      </div>
 
       <ConfirmDialog
         open={deleteTarget !== null}
@@ -470,13 +520,20 @@ export function ClassesManager({
               {studentsTarget?.students.map((student, index) => (
                 <li
                   key={student.id}
-                  className="flex items-center justify-between gap-3 rounded-md border border-foreground/30 bg-card px-3 py-2"
+                  className="flex items-center justify-between gap-2 rounded-md border border-foreground/30 bg-card px-3 py-2"
                 >
-                  <span className="min-w-0 truncate text-sm">
-                    <span className="mr-2 text-xs tabular-nums text-muted-foreground">
-                      {index + 1}.
+                  <span className="flex min-w-0 items-center gap-2">
+                    <span className="w-4 shrink-0 text-right text-xs tabular-nums text-muted-foreground">
+                      {index + 1}
                     </span>
-                    <span className="font-medium">{student.name}</span>
+                    <Avatar className="size-7 shrink-0">
+                      <AvatarFallback className="bg-table-header text-[10px] font-semibold text-table-header-foreground">
+                        {getInitials(student.name)}
+                      </AvatarFallback>
+                    </Avatar>
+                    <span className="min-w-0 truncate text-sm font-medium">
+                      {student.name}
+                    </span>
                   </span>
                   <span className="shrink-0 font-mono text-xs tabular-nums text-muted-foreground">
                     {student.nis}

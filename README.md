@@ -47,12 +47,17 @@ CSS v4**, **Drizzle ORM**, dan **Neon PostgreSQL**.
   NIS, badge gender, badge kelas (light petrol), kolom Dibuat/Diperbarui
   tersembunyi di bawah `lg`, dan footer pagination terpisah garis; di bawah
   `sm` kolom Gender disembunyikan dan gender tampil di bawah NIS.
-  Halaman `/classes` memakai `ClassesManager`: tabel kolom Kelas, Wali Kelas,
-  Jumlah, Aksi; form tambah/edit berisi Nama Kelas + Select Wali Kelas (guru
-  dari `users` role guru, opsi "Belum ditentukan", guru nonaktif ditandai);
-  kolom **Jumlah** berisi tombol "n siswa" yang membuka AlertDialog daftar
-  siswa kelas tersebut (nomor, nama, NIS; kosong menampilkan pesan belum ada
-  siswa). Tabel memakai **pagination shadcn** (`Pagination`, `PaginationContent`,
+  Halaman `/classes` memakai `ClassesManager` dengan gaya seperti halaman
+  Siswa: 5 kartu statistik berikon (Total kelas, Total siswa, Wali kelas
+  terisi, Rata-rata per kelas, Kelas terbesar), tabel di dalam card
+  ber-toolbar "Daftar Kelas" (tombol Import Excel + Tambah Kelas), kolom
+  Kelas (ikon sekolah + nama), Wali Kelas (avatar inisial + nama atau badge
+  "Belum ditentukan"), Jumlah (tombol "n siswa" pembuka AlertDialog daftar
+  siswa dengan avatar inisial, nomor, nama, NIS), dan Aksi; di mobile kolom
+  Wali Kelas disembunyikan dan tampil sebagai baris kecil di bawah nama kelas.
+  Form tambah/edit berisi Nama Kelas + Select Wali Kelas (guru dari `users`
+  role guru, opsi "Belum ditentukan", guru nonaktif ditandai).
+  Tabel memakai **pagination shadcn** (`Pagination`, `PaginationContent`,
   `PaginationItem`, `PaginationLink`, `PaginationPrevious/Next`, `PaginationEllipsis`)
   dengan default 10 kelas per halaman lewat query `?page=n` (server
   `limit`/`offset` + total `count`, nomor halaman dengan ellipsis, tombol
