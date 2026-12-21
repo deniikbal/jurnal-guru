@@ -9,7 +9,7 @@ AndroidX/WebView) dan memanggil REST API server di
 ## Spesifikasi
 
 - Package: `id.my.bethari.jurnal`
-- Nama aplikasi: **Jurnal Guru**, versi `2.3.0` (versionCode 5)
+- Nama aplikasi: **Jurnal Guru**, versi `2.4.0` (versionCode 6)
 - minSdk 26 (Android 8.0+), targetSdk 34, compileSdk 35
 - Java murni + `org.json` + `HttpURLConnection`; tanpa dependency eksternal
 - Tampilan mengikuti DESIGN.md: petrol `#0F4F5C`, netral hangat `#F6F4EF`,
@@ -30,8 +30,9 @@ AndroidX/WebView) dan memanggil REST API server di
 - **Kehadiran**: bagian **Jadwal Hari Ini** menampilkan jadwal yang jatuh pada
   hari ini (Asia/Jakarta, difilter role dan kelas), status Sudah/Belum diisi,
   dan tombol Isi/Edit Kehadiran; daftar sesi dengan filter tanggal & kelas +
-  pagination. Form per sesi berisi semua siswa dengan pilihan
-  Hadir/Sakit/Izin/Alpa, tombol "Semua Hadir", simpan bulk.
+  pagination.  Form per sesi berisi semua siswa dengan tombol singkat
+  **H/S/I/A** (Hadir, Sakit, Izin, Alpa), tombol "Semua Hadir",
+  simpan bulk.
 - **Jurnal Harian**: daftar dengan filter tanggal & kelas + pagination;
   tambah/edit jurnal (pilih jadwal & tanggal, materi, switch Ada penilaian,
   jenis penilaian sesuai mapel, nilai 0–100 per siswa, kosong = tidak dinilai).
@@ -81,6 +82,9 @@ Dial: ENERGY 1 / RHYTHM 2 / MOTION 1. Bahasa visual mengikuti DESIGN.md
   `GET /api/mobile/attendance`, sehingga guru dan admin bisa membuat presensi
   baru dari jadwal hari ini tanpa harus menunggu data dari web. Setelah simpan,
   layar Kehadiran dimuat ulang dan status berubah menjadi Sudah diisi.
+- Kehadiran 2.4: status per siswa memakai empat tombol ringkas 44x44dp
+  (`H/S/I/A`, teks 12sp) alih-alih dropdown; warna status sama dengan badge
+  web (hijau, kuning, biru, merah). Kontras teks terukur 5,93:1 sampai 7,04:1.
 
 ## Build
 
@@ -97,7 +101,7 @@ Script menjalankan `aapt2 compile` → `aapt2 link` → `javac` → `d8` →
 `zipalign` → `apksigner`. Hasil:
 
 ```
-android/releases/jurnal-guru-2.3.0.apk
+android/releases/jurnal-guru-2.4.0.apk
 ```
 
 Keystore sama dengan v1 (`android/keystore/jurnal-guru.jks`, password default
@@ -109,7 +113,7 @@ Studio.
 
 ## Instalasi
 
-1. Kirim `jurnal-guru-2.3.0.apk` ke HP Android.
+1. Kirim `jurnal-guru-2.4.0.apk` ke HP Android.
 2. Buka file APK, izinkan **Instal aplikasi dari sumber ini**.
 3. Buka aplikasi **Jurnal Guru** lalu login memakai akun yang sama dengan web
    (admin atau guru).
