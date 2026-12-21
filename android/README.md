@@ -1,62 +1,80 @@
-# Jurnal Guru — Aplikasi Android
+# Jurnal Guru — Aplikasi Android Native
 
-Aplikasi Android native shell (WebView) untuk web **Jurnal Guru**
-`https://jurnal.bethari.my.id`. Semua fitur (login, jadwal, kehadiran, jurnal,
-penilaian, siswa, kelas, laporan) tetap memakai web yang sudah berjalan —
-perubahan di web langsung terlihat di aplikasi tanpa perlu build ulang APK.
+Aplikasi Android **native penuh** (bukan WebView) untuk Jurnal Guru. Semua layar
+dan transaksi dibuat dengan komponen Android bawaan (Java murni, tanpa
+AndroidX/WebView) dan memanggil REST API server di
+`https://jurnal.bethari.my.id/api/mobile` (kontrak lengkap:
+`docs/mobile-api.md`).
 
 ## Spesifikasi
 
 - Package: `id.my.bethari.jurnal`
-- Nama aplikasi: **Jurnal Guru**
-- Versi: `1.0.0` (versionCode 1)
+- Nama aplikasi: **Jurnal Guru**, versi `2.0.0` (versionCode 2)
 - minSdk 26 (Android 8.0+), targetSdk 34, compileSdk 35
-- Java murni + API Android bawaan (tanpa dependency AndroidX/Gradle library)
-- Ikon adaptive (background petrol `#0F4F5C`, glyph buku putih), splash petrol
+- Java murni + `org.json` + `HttpURLConnection`; tanpa dependency eksternal
+- Tampilan mengikuti DESIGN.md: petrol `#0F4F5C`, netral hangat `#F6F4EF`,
+  header tabel `#C8E3EA`, kartu putih, radius 6–8dp, tanpa gradien/emoji
 
-## Fitur aplikasi
+## Fitur native
 
-- Memuat `https://jurnal.bethari.my.id` fullscreen dengan session cookie
-  persisten (login tetap tersimpan selama cookie valid).
-- JavaScript, DOM storage, cookie pihak ketiga aktif; hanya HTTPS (cleartext
-  diblokir).
-- **Upload file** dari WebView (mis. import Excel siswa/kelas) lewat pemilih
-  file Android (`ACTION_GET_CONTENT`, mendukung pilih banyak file).
-- **Unduh file** (mis. template import) lewat `DownloadManager` ke folder
-  Download dengan cookie login ikut dikirim.
-- Link ke domain lain (`mailto:`, `tel:`, situs luar) dibuka di aplikasi lain.
-- Halaman error ramah saat offline + tombol **Coba Lagi**.
-- Tombol Back: kembali ke halaman sebelumnya di WebView; di halaman awal tekan
-  dua kali untuk keluar. Rotasi layar tidak me-reload halaman.
+- **Login** email + password (token Bearer disimpan di SharedPreferences,
+  auto-logout saat 401, akun nonaktif ditolak).
+- **Dashboard**: 5 kartu statistik (Guru aktif / Jurnal hari ini / Jurnal bulan
+  ini / Total jurnal / Dengan penilaian / Tanpa penilaian sesuai role), menu
+  semua modul, daftar Jurnal Terbaru.
+- **Jadwal**: daftar + filter kelas, tambah/edit/hapus (admin) dengan pilihan
+  hari, jam ke, jam mulai/selesai, mapel, kelas, guru; guru melihat jadwalnya.
+- **Kehadiran**: daftar sesi dengan filter tanggal & kelas + pagination;
+  form per sesi berisi semua siswa dengan pilihan Hadir/Sakit/Izin/Alpa,
+  tombol "Semua Hadir", simpan bulk.
+- **Jurnal Harian**: daftar dengan filter tanggal & kelas + pagination;
+  tambah/edit jurnal (pilih jadwal & tanggal, materi, switch Ada penilaian,
+  jenis penilaian sesuai mapel, nilai 0–100 per siswa, kosong = tidak dinilai).
+- **Penilaian**: tab **Daftar Nilai** (5 kartu statistik, daftar penilaian,
+  tombol Isi Nilai) dan tab **Rekap Nilai** (tabel per kelas: nama siswa ×
+  kolom penilaian + rata-rata, bisa digeser horizontal).
+- **Master Data (admin)**:
+  - **Siswa**: cari nama/NIS, filter kelas, pagination, tambah/edit/hapus.
+  - **Kelas**: daftar + jumlah siswa + wali kelas, tambah/edit/hapus.
+  - **Mapel**: tambah/edit/hapus.
+  - **Bobot Nilai**: filter mapel, total bobot per mapel, tambah/edit/hapus.
+  - **Guru**: cari, pagination, tambah akun, reset password, aktif/nonaktif.
+- **Laporan (admin)**: filter kelas & tanggal, 5 kartu ringkasan, rekap
+  kehadiran per siswa (tabel), rekap jurnal, rekap nilai per siswa.
+- Dialog konfirmasi hapus/nonaktif, DatePicker/TimePicker, loading overlay,
+  pesan error jaringan; semua operasi jaringan di thread pool.
+
+Tidak termasuk di APK native: import Excel massal (siswa/kelas) dan ubah
+password akun sendiri — keduanya masih tersedia di web.
 
 ## Build
 
 Prasyarat: JDK 17 (`java`, `javac`, `keytool`) dan Android SDK berisi
 `platforms/android-35/android.jar` + `build-tools` (aapt2, d8, zipalign,
-apksigner). Di server ini SDK sudah ada di `/opt/android-sdk`.
+apksigner). Di server ini SDK ada di `/opt/android-sdk`.
 
 ```bash
 cd android
 ./build_apk.sh
 ```
 
-Script manual (tanpa Gradle) menjalankan: `aapt2 compile` → `aapt2 link` →
-`javac` → `d8` → `zipalign` → `apksigner`. Hasil:
+Script menjalankan `aapt2 compile` → `aapt2 link` → `javac` → `d8` →
+`zipalign` → `apksigner`. Hasil:
 
 ```
-android/releases/jurnal-guru-1.0.0.apk
+android/releases/jurnal-guru-2.0.0.apk
 ```
 
-Keystore dibuat otomatis di `android/keystore/jurnal-guru.jks` (password
-default `jurnal-guru-local`, bisa diubah lewat env `KEYSTORE_PASSWORD`).
-Folder `keystore/`, `build/`, dan `releases/` di-ignore dari git.
+Keystore sama dengan v1 (`android/keystore/jurnal-guru.jks`, password default
+`jurnal-guru-local`) sehingga APK v2 bisa dipasang menimpa aplikasi v1.
+Folder `keystore/`, `build/`, `releases/` di-ignore dari git.
 
-Untuk membuka di Android Studio, buka folder `android/` (Gradle project dengan
-AGP 8.7.3, Java 17, tanpa dependency tambahan).
+Gradle project tersedia di folder ini (AGP 8.7.3) bila ingin dibuka di Android
+Studio.
 
-## Instalasi ke HP
+## Instalasi
 
-1. Kirim file `jurnal-guru-1.0.0.apk` ke perangkat Android (atau unduh dari
-   server).
-2. Buka file APK, izinkan **Instal aplikasi dari sumber ini** bila diminta.
-3. Buka aplikasi **Jurnal Guru**, login seperti biasa di web.
+1. Kirim `jurnal-guru-2.0.0.apk` ke HP Android.
+2. Buka file APK, izinkan **Instal aplikasi dari sumber ini**.
+3. Buka aplikasi **Jurnal Guru** lalu login memakai akun yang sama dengan web
+   (admin atau guru).

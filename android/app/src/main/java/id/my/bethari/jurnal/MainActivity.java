@@ -1,315 +1,293 @@
 package id.my.bethari.jurnal;
 
-import android.annotation.SuppressLint;
 import android.app.Activity;
-import android.app.DownloadManager;
-import android.content.ActivityNotFoundException;
-import android.content.ClipData;
-import android.content.Context;
-import android.content.Intent;
-import android.graphics.Bitmap;
-import android.net.Uri;
+import android.app.AlertDialog;
+import android.content.DialogInterface;
 import android.os.Bundle;
-import android.os.Environment;
-import android.view.KeyEvent;
 import android.view.View;
-import android.webkit.CookieManager;
-import android.webkit.DownloadListener;
-import android.webkit.URLUtil;
-import android.webkit.ValueCallback;
-import android.webkit.WebChromeClient;
-import android.webkit.WebResourceError;
-import android.webkit.WebResourceRequest;
-import android.webkit.WebSettings;
-import android.webkit.WebView;
-import android.webkit.WebViewClient;
-import android.widget.Button;
+import android.view.ViewGroup;
+import android.widget.FrameLayout;
+import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import org.json.JSONObject;
+
+import java.util.ArrayList;
+
 public class MainActivity extends Activity {
-    private static final String HOME_URL = "https://jurnal.bethari.my.id/";
-    private static final int FILE_CHOOSER_REQUEST = 1001;
-    private static final long DOUBLE_BACK_MS = 2000L;
+    public Api api;
 
-    private WebView webView;
-    private ProgressBar progressBar;
-    private View errorView;
-    private TextView errorMessage;
-    private Button retryButton;
-    private ValueCallback<Uri[]> filePathCallback;
-    private String lastFailedUrl;
-    private long lastBackPressAt = 0L;
+    private FrameLayout content;
+    private LinearLayout header;
+    private TextView titleView;
+    private TextView backView;
+    private TextView menuView;
+    private View loadingOverlay;
+    private TextView loadingText;
+    private final ArrayList<Screen> stack = new ArrayList<Screen>();
+    private long lastBackAt = 0L;
 
-    @SuppressLint("SetJavaScriptEnabled")
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        setContentView(R.layout.activity_main);
-
-        webView = findViewById(R.id.webview);
-        progressBar = findViewById(R.id.progress);
-        errorView = findViewById(R.id.error_view);
-        errorMessage = findViewById(R.id.error_message);
-        retryButton = findViewById(R.id.retry_button);
-
-        WebSettings settings = webView.getSettings();
-        settings.setJavaScriptEnabled(true);
-        settings.setDomStorageEnabled(true);
-        settings.setDatabaseEnabled(true);
-        settings.setLoadWithOverviewMode(true);
-        settings.setUseWideViewPort(true);
-        settings.setSupportZoom(false);
-        settings.setBuiltInZoomControls(false);
-        settings.setDisplayZoomControls(false);
-        settings.setMediaPlaybackRequiresUserGesture(true);
-        settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
-        settings.setUserAgentString(settings.getUserAgentString() + " JurnalGuruAndroid/1.0");
-
-        CookieManager cookieManager = CookieManager.getInstance();
-        cookieManager.setAcceptCookie(true);
-        cookieManager.setAcceptThirdPartyCookies(webView, true);
-
-        webView.setBackgroundColor(getResources().getColor(R.color.page_bg, getTheme()));
-        webView.setWebViewClient(new JurnalWebViewClient());
-        webView.setWebChromeClient(new JurnalChromeClient());
-        webView.setDownloadListener(new DownloadListener() {
+        api = new Api(this);
+        api.setOnUnauthorized(new Runnable() {
             @Override
-            public void onDownloadStart(String url, String userAgent, String contentDisposition,
-                                        String mimetype, long contentLength) {
-                if (url == null || !(url.startsWith("http://") || url.startsWith("https://"))) {
-                    return;
-                }
-                try {
-                    DownloadManager.Request request = new DownloadManager.Request(Uri.parse(url));
-                    String cookies = CookieManager.getInstance().getCookie(url);
-                    if (cookies != null) {
-                        request.addRequestHeader("Cookie", cookies);
-                    }
-                    request.addRequestHeader("User-Agent", userAgent);
-                    String fileName = URLUtil.guessFileName(url, contentDisposition, mimetype);
-                    request.setTitle(fileName);
-                    request.setNotificationVisibility(
-                            DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
-                    request.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, fileName);
-                    DownloadManager manager = (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
-                    if (manager != null) {
-                        manager.enqueue(request);
-                        Toast.makeText(MainActivity.this, "Mengunduh " + fileName, Toast.LENGTH_SHORT).show();
-                    }
-                } catch (Exception ex) {
-                    openExternal(Uri.parse(url));
-                }
+            public void run() {
+                handleUnauthorized();
             }
         });
+        buildRoot();
 
-        retryButton.setOnClickListener(new View.OnClickListener() {
+        if (api.isLoggedIn()) {
+            showRoot(new DashboardScreen(this));
+            verifySession();
+        } else {
+            showRoot(new LoginScreen(this));
+        }
+    }
+
+    private void buildRoot() {
+        FrameLayout root = new FrameLayout(this);
+        root.setBackgroundColor(Ui.PAGE_BG);
+
+        LinearLayout col = new LinearLayout(this);
+        col.setOrientation(LinearLayout.VERTICAL);
+
+        header = new LinearLayout(this);
+        header.setOrientation(LinearLayout.HORIZONTAL);
+        header.setBackgroundColor(Ui.PETROL);
+        header.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        header.setPadding(dp(6), 0, dp(6), 0);
+
+        backView = Ui.text(this, "Kembali", 14, Ui.WHITE, true);
+        backView.setPadding(dp(10), dp(12), dp(10), dp(12));
+        backView.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                retryLoad();
+                pop();
             }
         });
+        header.addView(backView);
 
-        if (savedInstanceState != null) {
-            webView.restoreState(savedInstanceState);
-        } else {
-            String startUrl = getIntent().getStringExtra("start_url");
-            webView.loadUrl(startUrl != null && startUrl.startsWith("https://jurnal.bethari.my.id")
-                    ? startUrl : HOME_URL);
-        }
+        titleView = Ui.text(this, "Jurnal Guru", 18, Ui.WHITE, true);
+        titleView.setSingleLine(true);
+        titleView.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        header.addView(titleView, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        menuView = Ui.text(this, "Menu", 14, Ui.WHITE, true);
+        menuView.setPadding(dp(12), dp(12), dp(12), dp(12));
+        menuView.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                openMenu();
+            }
+        });
+        header.addView(menuView);
+
+        col.addView(header, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(56)));
+
+        content = new FrameLayout(this);
+        col.addView(content, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+
+        root.addView(col, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+
+        loadingOverlay = buildLoading();
+        root.addView(loadingOverlay, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+
+        setContentView(root);
     }
 
-    private class JurnalWebViewClient extends WebViewClient {
-        @Override
-        public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
-            Uri uri = request.getUrl();
-            String scheme = uri.getScheme();
-            if (scheme == null) return false;
-            if (scheme.equals("http") || scheme.equals("https")) {
-                String host = uri.getHost();
-                if (host != null && (host.equals("jurnal.bethari.my.id") || host.endsWith(".bethari.my.id"))) {
-                    return false;
-                }
-                openExternal(uri);
-                return true;
-            }
-            if (scheme.equals("mailto") || scheme.equals("tel") || scheme.equals("whatsapp")) {
-                openExternal(uri);
-                return true;
-            }
-            return false;
-        }
-
-        @Override
-        public void onPageStarted(WebView view, String url, Bitmap favicon) {
-            super.onPageStarted(view, url, favicon);
-            errorView.setVisibility(View.GONE);
-            progressBar.setVisibility(View.VISIBLE);
-        }
-
-        @Override
-        public void onPageFinished(WebView view, String url) {
-            super.onPageFinished(view, url);
-            progressBar.setVisibility(View.GONE);
-            CookieManager.getInstance().flush();
-        }
-
-        @Override
-        public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
-            super.onReceivedError(view, request, error);
-            if (request.isForMainFrame()) {
-                lastFailedUrl = request.getUrl() != null ? request.getUrl().toString() : HOME_URL;
-                showError(error != null && error.getDescription() != null
-                        ? error.getDescription().toString()
-                        : "Periksa koneksi internet lalu coba lagi.");
-            }
-        }
+    private View buildLoading() {
+        LinearLayout overlay = new LinearLayout(this);
+        overlay.setOrientation(LinearLayout.VERTICAL);
+        overlay.setGravity(android.view.Gravity.CENTER);
+        overlay.setBackgroundColor(0xCCF6F4EF);
+        overlay.setClickable(true);
+        ProgressBar pb = new ProgressBar(this);
+        overlay.addView(pb);
+        loadingText = Ui.text(this, "Memuat data...", 14, Ui.MUTED, false);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        lp.topMargin = dp(12);
+        overlay.addView(loadingText, lp);
+        overlay.setVisibility(View.GONE);
+        return overlay;
     }
 
-    private class JurnalChromeClient extends WebChromeClient {
-        @Override
-        public void onProgressChanged(WebView view, int newProgress) {
-            super.onProgressChanged(view, newProgress);
-            progressBar.setProgress(newProgress);
-            if (newProgress >= 100) {
-                progressBar.setVisibility(View.GONE);
-            } else if (errorView.getVisibility() != View.VISIBLE) {
-                progressBar.setVisibility(View.VISIBLE);
-            }
-        }
-
-        @Override
-        public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback,
-                                         FileChooserParams params) {
-            if (filePathCallback != null) {
-                filePathCallback.onReceiveValue(null);
-            }
-            filePathCallback = callback;
-
-            Intent intent = new Intent(Intent.ACTION_GET_CONTENT);
-            intent.addCategory(Intent.CATEGORY_OPENABLE);
-            intent.setType("*/*");
-            if (params != null && params.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE) {
-                intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
-            }
-            try {
-                startActivityForResult(Intent.createChooser(intent, "Pilih file"), FILE_CHOOSER_REQUEST);
-                return true;
-            } catch (ActivityNotFoundException ex) {
-                filePathCallback = null;
-                Toast.makeText(MainActivity.this, "Tidak ada aplikasi pemilih file.", Toast.LENGTH_SHORT).show();
-                return false;
-            }
-        }
+    public int dp(float v) {
+        return Ui.dp(this, v);
     }
 
-    private void showError(String message) {
-        progressBar.setVisibility(View.GONE);
-        errorMessage.setText(message);
-        errorView.setVisibility(View.VISIBLE);
+    public void showLoading(String message) {
+        loadingText.setText(message == null ? "Memuat data..." : message);
+        loadingOverlay.setVisibility(View.VISIBLE);
     }
 
-    private void retryLoad() {
-        errorView.setVisibility(View.GONE);
-        progressBar.setVisibility(View.VISIBLE);
-        webView.loadUrl(lastFailedUrl != null ? lastFailedUrl : HOME_URL);
+    public void hideLoading() {
+        loadingOverlay.setVisibility(View.GONE);
     }
 
-    private void openExternal(Uri uri) {
-        try {
-            Intent intent = new Intent(Intent.ACTION_VIEW, uri);
-            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            startActivity(intent);
-        } catch (ActivityNotFoundException ignored) {
-            // No app can handle the link; stay in the WebView.
-        }
+    public void toast(String message) {
+        Toast.makeText(this, message, Toast.LENGTH_SHORT).show();
     }
 
-    @Override
-    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
-        if (requestCode == FILE_CHOOSER_REQUEST) {
-            Uri[] results = null;
-            if (resultCode == RESULT_OK && data != null) {
-                ClipData clipData = data.getClipData();
-                if (clipData != null && clipData.getItemCount() > 0) {
-                    results = new Uri[clipData.getItemCount()];
-                    for (int i = 0; i < clipData.getItemCount(); i++) {
-                        results[i] = clipData.getItemAt(i).getUri();
-                    }
-                } else if (data.getData() != null) {
-                    results = new Uri[]{data.getData()};
-                }
-            }
-            if (filePathCallback != null) {
-                filePathCallback.onReceiveValue(results);
-                filePathCallback = null;
+    public void showRoot(Screen screen) {
+        stack.clear();
+        stack.add(screen);
+        render();
+    }
+
+    public void push(Screen screen) {
+        stack.add(screen);
+        render();
+    }
+
+    public void pop() {
+        if (stack.size() <= 1) {
+            if (stack.size() == 1 && !(stack.get(0) instanceof LoginScreen) && !(stack.get(0) instanceof DashboardScreen)) {
+                showRoot(new DashboardScreen(this));
             }
             return;
         }
-        super.onActivityResult(requestCode, resultCode, data);
+        Screen removed = stack.remove(stack.size() - 1);
+        removed.onDestroy();
+        render();
+        Screen top = stack.get(stack.size() - 1);
+        top.onShow();
     }
 
-    @Override
-    public boolean onKeyDown(int keyCode, KeyEvent event) {
-        if (keyCode == KeyEvent.KEYCODE_BACK) {
-            if (errorView.getVisibility() == View.VISIBLE) {
-                errorView.setVisibility(View.GONE);
-                if (webView.canGoBack()) {
-                    webView.goBack();
-                } else {
-                    webView.loadUrl(HOME_URL);
-                }
-                return true;
+    private void render() {
+        if (stack.isEmpty()) return;
+        Screen top = stack.get(stack.size() - 1);
+        content.removeAllViews();
+        View v = top.createView();
+        top.rootView = v;
+        content.addView(v, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+
+        boolean login = top instanceof LoginScreen;
+        header.setVisibility(login ? View.GONE : View.VISIBLE);
+        titleView.setText(top.title());
+        backView.setVisibility(stack.size() > 1 ? View.VISIBLE : View.GONE);
+    }
+
+    public boolean isTop(Screen s) {
+        return !stack.isEmpty() && stack.get(stack.size() - 1) == s;
+    }
+
+    private void handleUnauthorized() {
+        if (!stack.isEmpty() && stack.get(stack.size() - 1) instanceof LoginScreen) {
+            return;
+        }
+        api.clearSession();
+        hideLoading();
+        showRoot(new LoginScreen(this));
+        toast("Sesi berakhir. Silakan masuk kembali.");
+    }
+
+    private void verifySession() {
+        api.get("/me", new Api.Cb() {
+            @Override
+            public void ok(JSONObject body) {
+                JSONObject user = body.optJSONObject("user");
+                if (user != null) api.updateUser(user);
             }
-            if (webView.canGoBack()) {
-                webView.goBack();
-                return true;
+
+            @Override
+            public void fail(String message) {
+                // 401 ditangani Api lewat onUnauthorized; kegagalan jaringan diabaikan.
             }
-            long now = System.currentTimeMillis();
-            if (now - lastBackPressAt < DOUBLE_BACK_MS) {
-                finish();
-            } else {
-                lastBackPressAt = now;
-                Toast.makeText(this, "Tekan sekali lagi untuk keluar", Toast.LENGTH_SHORT).show();
+        });
+    }
+
+    private void openMenu() {
+        if (stack.isEmpty() || stack.get(stack.size() - 1) instanceof LoginScreen) return;
+        final String[] labels = api.isAdmin()
+                ? new String[]{"Beranda", "Jadwal", "Kehadiran", "Jurnal Harian", "Penilaian",
+                "Siswa", "Kelas", "Mapel", "Bobot Nilai", "Guru", "Laporan", "Keluar"}
+                : new String[]{"Beranda", "Jadwal", "Kehadiran", "Jurnal Harian", "Penilaian", "Keluar"};
+        new AlertDialog.Builder(this)
+                .setTitle("Menu")
+                .setItems(labels, new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface dialog, int which) {
+                        String label = labels[which];
+                        if ("Beranda".equals(label)) {
+                            showRoot(new DashboardScreen(MainActivity.this));
+                        } else if ("Keluar".equals(label)) {
+                            confirmLogout();
+                        } else {
+                            openModule(label);
+                        }
+                    }
+                })
+                .show();
+    }
+
+    public void confirmLogout() {
+        Ui.confirm(this, "Keluar", "Keluar dari aplikasi? Anda perlu masuk kembali untuk membuka data.",
+                "Keluar", new Runnable() {
+                    @Override
+                    public void run() {
+                        api.clearSession();
+                        showRoot(new LoginScreen(MainActivity.this));
+                    }
+                });
+    }
+
+    public void openModule(String label) {
+        if (stack.isEmpty() || !(stack.get(0) instanceof DashboardScreen)) {
+            stack.clear();
+            stack.add(new DashboardScreen(this));
+        } else {
+            while (stack.size() > 1) {
+                Screen removed = stack.remove(stack.size() - 1);
+                removed.onDestroy();
             }
-            return true;
         }
-        return super.onKeyDown(keyCode, event);
+        Screen s = createModule(label);
+        if (s == null) return;
+        stack.add(s);
+        render();
+    }
+
+    private Screen createModule(String label) {
+        if ("Jadwal".equals(label)) return new ScheduleScreen(this);
+        if ("Kehadiran".equals(label)) return new AttendanceScreen(this);
+        if ("Jurnal Harian".equals(label)) return new JournalScreen(this);
+        if ("Penilaian".equals(label)) return new AssessmentScreen(this);
+        if ("Siswa".equals(label)) return new StudentsScreen(this);
+        if ("Kelas".equals(label)) return new ClassesScreen(this);
+        if ("Mapel".equals(label)) return new SubjectsScreen(this);
+        if ("Bobot Nilai".equals(label)) return new WeightsScreen(this);
+        if ("Guru".equals(label)) return new TeachersScreen(this);
+        if ("Laporan".equals(label)) return new ReportsScreen(this);
+        return null;
     }
 
     @Override
-    protected void onSaveInstanceState(Bundle outState) {
-        super.onSaveInstanceState(outState);
-        if (webView != null) {
-            webView.saveState(outState);
+    public void onBackPressed() {
+        if (stack.size() > 1) {
+            pop();
+            return;
         }
-    }
-
-    @Override
-    protected void onPause() {
-        if (webView != null) {
-            webView.onPause();
+        if (!stack.isEmpty() && stack.get(0) instanceof LoginScreen) {
+            super.onBackPressed();
+            return;
         }
-        CookieManager.getInstance().flush();
-        super.onPause();
-    }
-
-    @Override
-    protected void onResume() {
-        super.onResume();
-        if (webView != null) {
-            webView.onResume();
+        long now = System.currentTimeMillis();
+        if (now - lastBackAt < 2000L) {
+            finish();
+        } else {
+            lastBackAt = now;
+            toast("Tekan sekali lagi untuk keluar");
         }
-    }
-
-    @Override
-    protected void onDestroy() {
-        if (webView != null) {
-            webView.setWebChromeClient(null);
-            webView.destroy();
-            webView = null;
-        }
-        super.onDestroy();
     }
 }

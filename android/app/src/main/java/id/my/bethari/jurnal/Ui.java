@@ -1,0 +1,632 @@
+package id.my.bethari.jurnal;
+
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.app.DatePickerDialog;
+import android.app.TimePickerDialog;
+import android.content.Context;
+import android.content.DialogInterface;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
+import android.text.InputType;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.ArrayAdapter;
+import android.widget.Button;
+import android.widget.DatePicker;
+import android.widget.EditText;
+import android.widget.HorizontalScrollView;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.Spinner;
+import android.widget.TextView;
+import android.widget.TimePicker;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.util.ArrayList;
+import java.util.Calendar;
+import java.util.List;
+import java.util.Locale;
+
+/**
+ * Kumpulan helper komponen UI native sesuai DESIGN.md
+ * (petrol #0F4F5C, netral hangat #F6F4EF, kartu putih, radius 6-8dp).
+ */
+public class Ui {
+    public static final int PETROL = 0xFF0F4F5C;
+    public static final int PAGE_BG = 0xFFF6F4EF;
+    public static final int TABLE_HEADER = 0xFFC8E3EA;
+    public static final int TEXT = 0xFF221F1B;
+    public static final int MUTED = 0xFF655D53;
+    public static final int BORDER = 0xFFDCD5C6;
+    public static final int CARD = 0xFFFFFFFF;
+    public static final int ROW_ALT = 0xFFFAF8F4;
+    public static final int MUTED_BG = 0xFFF0EDE6;
+    public static final int DANGER = 0xFFB3261E;
+    public static final int WHITE = 0xFFFFFFFF;
+    public static final int HINT = 0xFF8A8378;
+
+    public interface Submit {
+        boolean run();
+    }
+
+    public interface DateCb {
+        void onDate(String ymd);
+    }
+
+    public interface TimeCb {
+        void onTime(String hm);
+    }
+
+    public static int dp(Context c, float v) {
+        return Math.round(v * c.getResources().getDisplayMetrics().density);
+    }
+
+    public static GradientDrawable round(Context c, int fill, int stroke, float radiusDp) {
+        GradientDrawable g = new GradientDrawable();
+        g.setShape(GradientDrawable.RECTANGLE);
+        g.setColor(fill);
+        g.setCornerRadius(dp(c, radiusDp));
+        if (stroke != 0) {
+            g.setStroke(dp(c, 1), stroke);
+        }
+        return g;
+    }
+
+    public static LinearLayout column(Context c, int padDp) {
+        LinearLayout l = new LinearLayout(c);
+        l.setOrientation(LinearLayout.VERTICAL);
+        int p = dp(c, padDp);
+        l.setPadding(p, p, p, p);
+        return l;
+    }
+
+    public static LinearLayout row(Context c) {
+        LinearLayout l = new LinearLayout(c);
+        l.setOrientation(LinearLayout.HORIZONTAL);
+        l.setGravity(Gravity.CENTER_VERTICAL);
+        return l;
+    }
+
+    public static View space(Context c, int dp) {
+        View v = new View(c);
+        v.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(c, dp)));
+        return v;
+    }
+
+    public static View divider(Context c) {
+        View v = new View(c);
+        v.setBackgroundColor(BORDER);
+        v.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(c, 1)));
+        return v;
+    }
+
+    public static LinearLayout.LayoutParams weightParams(float weight) {
+        return new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, weight);
+    }
+
+    public static LinearLayout.LayoutParams matchWrap(Context c, int topDp, int bottomDp) {
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.topMargin = dp(c, topDp);
+        lp.bottomMargin = dp(c, bottomDp);
+        return lp;
+    }
+
+    public static void add(LinearLayout parent, View child, int topDp, int bottomDp) {
+        parent.addView(child, matchWrap(parent.getContext(), topDp, bottomDp));
+    }
+
+    public static TextView text(Context c, String s, float sp, int color, boolean bold) {
+        TextView t = new TextView(c);
+        t.setText(s == null ? "" : s);
+        t.setTextSize(sp);
+        t.setTextColor(color);
+        if (bold) t.setTypeface(null, Typeface.BOLD);
+        return t;
+    }
+
+    public static TextView title(Context c, String s) {
+        return text(c, s, 17, TEXT, true);
+    }
+
+    public static TextView sectionTitle(Context c, String s) {
+        return text(c, s, 15, TEXT, true);
+    }
+
+    public static TextView muted(Context c, String s) {
+        TextView t = text(c, s, 13, MUTED, false);
+        t.setLineSpacing(0, 1.15f);
+        return t;
+    }
+
+    public static TextView label(Context c, String s) {
+        return text(c, s, 12, MUTED, true);
+    }
+
+    public static LinearLayout fieldGroup(Context c, String label, View field) {
+        LinearLayout g = new LinearLayout(c);
+        g.setOrientation(LinearLayout.VERTICAL);
+        TextView l = label(c, label);
+        g.addView(l);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.topMargin = dp(c, 4);
+        g.addView(field, lp);
+        return g;
+    }
+
+    public static LinearLayout card(Context c) {
+        LinearLayout l = new LinearLayout(c);
+        l.setOrientation(LinearLayout.VERTICAL);
+        l.setBackground(round(c, CARD, BORDER, 8));
+        int p = dp(c, 14);
+        l.setPadding(p, p, p, p);
+        return l;
+    }
+
+    public static Button button(Context c, String label, boolean primary, View.OnClickListener l) {
+        Button b = new Button(c);
+        b.setAllCaps(false);
+        b.setText(label);
+        b.setTextSize(14);
+        b.setTextColor(primary ? WHITE : PETROL);
+        b.setTypeface(null, Typeface.BOLD);
+        b.setBackground(round(c, primary ? PETROL : CARD, primary ? 0 : BORDER, 6));
+        b.setMinHeight(dp(c, 44));
+        b.setMinimumHeight(dp(c, 44));
+        b.setPadding(dp(c, 14), dp(c, 8), dp(c, 14), dp(c, 8));
+        b.setStateListAnimator(null);
+        b.setElevation(0);
+        if (l != null) b.setOnClickListener(l);
+        return b;
+    }
+
+    public static Button smallButton(Context c, String label, View.OnClickListener l) {
+        Button b = new Button(c);
+        b.setAllCaps(false);
+        b.setText(label);
+        b.setTextSize(12);
+        b.setTextColor(PETROL);
+        b.setTypeface(null, Typeface.BOLD);
+        b.setBackground(round(c, CARD, BORDER, 6));
+        b.setMinHeight(dp(c, 40));
+        b.setMinimumHeight(dp(c, 40));
+        b.setMinimumWidth(dp(c, 44));
+        b.setPadding(dp(c, 10), dp(c, 4), dp(c, 10), dp(c, 4));
+        b.setStateListAnimator(null);
+        b.setElevation(0);
+        if (l != null) b.setOnClickListener(l);
+        return b;
+    }
+
+    public static Button dangerButton(Context c, String label, View.OnClickListener l) {
+        Button b = smallButton(c, label, l);
+        b.setTextColor(DANGER);
+        return b;
+    }
+
+    public static EditText input(Context c, String hint, int inputType) {
+        EditText e = new EditText(c);
+        e.setHint(hint);
+        e.setHintTextColor(HINT);
+        e.setTextSize(15);
+        e.setTextColor(TEXT);
+        e.setInputType(inputType);
+        e.setBackground(round(c, CARD, BORDER, 6));
+        e.setPadding(dp(c, 12), dp(c, 10), dp(c, 12), dp(c, 10));
+        e.setMinHeight(dp(c, 48));
+        boolean multiline = (inputType & InputType.TYPE_TEXT_FLAG_MULTI_LINE) != 0;
+        if (multiline) {
+            e.setSingleLine(false);
+            e.setGravity(Gravity.TOP | Gravity.START);
+            e.setMinLines(3);
+        } else {
+            e.setSingleLine(true);
+        }
+        return e;
+    }
+
+    public static EditText textInput(Context c, String hint) {
+        return input(c, hint, InputType.TYPE_CLASS_TEXT);
+    }
+
+    public static EditText emailInput(Context c, String hint) {
+        return input(c, hint, InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS);
+    }
+
+    public static EditText passwordInput(Context c, String hint) {
+        return input(c, hint, InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+    }
+
+    public static EditText numberInput(Context c, String hint) {
+        return input(c, hint, InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
+    }
+
+    public static TextView badge(Context c, String text, int fill, int color) {
+        TextView t = new TextView(c);
+        t.setText(text);
+        t.setTextSize(11);
+        t.setTextColor(color);
+        t.setTypeface(null, Typeface.BOLD);
+        t.setBackground(round(c, fill, 0, 4));
+        t.setPadding(dp(c, 8), dp(c, 3), dp(c, 8), dp(c, 3));
+        return t;
+    }
+
+    public static Spinner spinner(Context c) {
+        Spinner sp = new Spinner(c);
+        sp.setMinimumHeight(dp(c, 48));
+        sp.setPadding(dp(c, 2), dp(c, 4), dp(c, 2), dp(c, 4));
+        return sp;
+    }
+
+    public static ArrayAdapter<String> adapter(Context c, List<String> labels) {
+        ArrayAdapter<String> ad = new ArrayAdapter<String>(c, android.R.layout.simple_spinner_item, labels);
+        ad.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        return ad;
+    }
+
+    public static void setItems(Spinner sp, List<String> labels, int selected) {
+        ArrayAdapter<String> ad = adapter(sp.getContext(), labels);
+        sp.setAdapter(ad);
+        if (selected >= 0 && selected < labels.size()) {
+            sp.setSelection(selected);
+        }
+    }
+
+    public static int indexOfId(List<Integer> ids, int id) {
+        for (int i = 0; i < ids.size(); i++) {
+            if (ids.get(i) != null && ids.get(i) == id) return i;
+        }
+        return 0;
+    }
+
+    public static int selectedId(Spinner sp, List<Integer> ids) {
+        int p = sp.getSelectedItemPosition();
+        if (p < 0 || p >= ids.size()) return -1;
+        Integer v = ids.get(p);
+        return v == null ? -1 : v;
+    }
+
+    public static int selectedInt(Spinner sp, List<Integer> ids) {
+        return selectedId(sp, ids);
+    }
+
+    /** Field tanggal (yyyy-MM-dd) dengan DatePickerDialog. */
+    public static class DateView extends TextView {
+        public String value = "";
+
+        public DateView(Context c) {
+            super(c);
+            setTextSize(15);
+            setTextColor(TEXT);
+            setBackground(round(c, CARD, BORDER, 6));
+            setPadding(dp(c, 12), dp(c, 10), dp(c, 12), dp(c, 10));
+            setMinHeight(dp(c, 48));
+            setGravity(Gravity.CENTER_VERTICAL);
+            setClickable(true);
+            setFocusable(true);
+        }
+
+        public void setValue(String v) {
+            value = v == null ? "" : v;
+            if (value.length() == 0) {
+                setText("Pilih tanggal");
+                setTextColor(HINT);
+            } else {
+                setText(value);
+                setTextColor(TEXT);
+            }
+        }
+    }
+
+    public static DateView dateField(final Activity a, String initial, final DateCb cb) {
+        final DateView t = new DateView(a);
+        t.setValue(initial);
+        t.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                Calendar cal = Calendar.getInstance();
+                if (t.value.length() >= 10) {
+                    try {
+                        String[] p = t.value.split("-");
+                        cal.set(Integer.parseInt(p[0]), Integer.parseInt(p[1]) - 1, Integer.parseInt(p[2]));
+                    } catch (Exception ignored) {
+                    }
+                }
+                DatePickerDialog d = new DatePickerDialog(a, new DatePickerDialog.OnDateSetListener() {
+                    @Override
+                    public void onDateSet(DatePicker view, int year, int month, int day) {
+                        String ymd = String.format(Locale.US, "%04d-%02d-%02d", year, month + 1, day);
+                        t.setValue(ymd);
+                        if (cb != null) cb.onDate(ymd);
+                    }
+                }, cal.get(Calendar.YEAR), cal.get(Calendar.MONTH), cal.get(Calendar.DAY_OF_MONTH));
+                d.show();
+            }
+        });
+        return t;
+    }
+
+    /** Field jam (HH:MM) dengan TimePickerDialog 24 jam. */
+    public static class TimeView extends TextView {
+        public String value = "";
+
+        public TimeView(Context c) {
+            super(c);
+            setTextSize(15);
+            setTextColor(TEXT);
+            setBackground(round(c, CARD, BORDER, 6));
+            setPadding(dp(c, 12), dp(c, 10), dp(c, 12), dp(c, 10));
+            setMinHeight(dp(c, 48));
+            setGravity(Gravity.CENTER_VERTICAL);
+            setClickable(true);
+            setFocusable(true);
+        }
+
+        public void setValue(String v) {
+            value = v == null ? "" : v;
+            if (value.length() == 0) {
+                setText("Pilih jam");
+                setTextColor(HINT);
+            } else {
+                setText(value);
+                setTextColor(TEXT);
+            }
+        }
+    }
+
+    public static TimeView timeField(final Activity a, String initial, final TimeCb cb) {
+        final TimeView t = new TimeView(a);
+        t.setValue(initial);
+        t.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                int hour = 7;
+                int minute = 0;
+                if (t.value.length() >= 4) {
+                    try {
+                        String[] p = t.value.split(":");
+                        hour = Integer.parseInt(p[0]);
+                        minute = Integer.parseInt(p[1]);
+                    } catch (Exception ignored) {
+                    }
+                }
+                TimePickerDialog d = new TimePickerDialog(a, new TimePickerDialog.OnTimeSetListener() {
+                    @Override
+                    public void onTimeSet(TimePicker view, int h, int m) {
+                        String hm = String.format(Locale.US, "%02d:%02d", h, m);
+                        t.setValue(hm);
+                        if (cb != null) cb.onTime(hm);
+                    }
+                }, hour, minute, true);
+                d.show();
+            }
+        });
+        return t;
+    }
+
+    public static AlertDialog formDialog(Activity a, String title, View content, String positive, final Submit submit) {
+        ScrollView sv = new ScrollView(a);
+        int pad = dp(a, 20);
+        sv.setPadding(pad, dp(a, 4), pad, dp(a, 4));
+        sv.addView(content);
+        final AlertDialog d = new AlertDialog.Builder(a)
+                .setTitle(title)
+                .setView(sv)
+                .setNegativeButton("Batal", null)
+                .setPositiveButton(positive, null)
+                .create();
+        d.show();
+        d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                if (submit.run()) d.dismiss();
+            }
+        });
+        return d;
+    }
+
+    public static void confirm(Activity a, String title, String message, String positive, final Runnable onYes) {
+        new AlertDialog.Builder(a)
+                .setTitle(title)
+                .setMessage(message)
+                .setNegativeButton("Batal", null)
+                .setPositiveButton(positive, new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface dialog, int which) {
+                        if (onYes != null) onYes.run();
+                    }
+                })
+                .show();
+    }
+
+    public static void alert(Activity a, String title, String message) {
+        new AlertDialog.Builder(a)
+                .setTitle(title)
+                .setMessage(message)
+                .setPositiveButton("Tutup", null)
+                .show();
+    }
+
+    /** Bungkus konten agar bisa digulir vertikal. */
+    public static ScrollView scroll(Context c, View content) {
+        ScrollView sv = new ScrollView(c);
+        sv.setBackgroundColor(PAGE_BG);
+        sv.setFillViewport(true);
+        sv.addView(content, new ScrollView.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        return sv;
+    }
+
+    // ---------- Util JSON ----------
+
+    public static String str(JSONObject o, String key) {
+        if (o == null || !o.has(key) || o.isNull(key)) return "";
+        return o.optString(key, "");
+    }
+
+    public static int intVal(JSONObject o, String key, int def) {
+        if (o == null || !o.has(key) || o.isNull(key)) return def;
+        return o.optInt(key, def);
+    }
+
+    public static double doubleVal(JSONObject o, String key, double def) {
+        if (o == null || !o.has(key) || o.isNull(key)) return def;
+        double d = o.optDouble(key, Double.NaN);
+        return Double.isNaN(d) ? def : d;
+    }
+
+    public static String num(double v) {
+        if (Double.isNaN(v) || Double.isInfinite(v)) return "-";
+        if (Math.abs(v - Math.rint(v)) < 0.005) {
+            return String.valueOf((long) Math.rint(v));
+        }
+        return String.format(Locale.US, "%.2f", v);
+    }
+
+    public static String numField(JSONObject o, String key) {
+        if (o == null || !o.has(key) || o.isNull(key)) return "-";
+        double d = o.optDouble(key, Double.NaN);
+        if (Double.isNaN(d)) return "-";
+        return num(d);
+    }
+
+    public static String avgField(JSONObject o, String key) {
+        if (o == null || !o.has(key) || o.isNull(key)) return "-";
+        double d = o.optDouble(key, Double.NaN);
+        if (Double.isNaN(d)) return "-";
+        return num(d);
+    }
+
+    public static double parseDouble(String s) {
+        if (s == null) return Double.NaN;
+        String v = s.trim().replace(',', '.');
+        if (v.length() == 0) return Double.NaN;
+        try {
+            return Double.parseDouble(v);
+        } catch (Exception e) {
+            return Double.NaN;
+        }
+    }
+
+    public static String scoreCell(JSONArray arr, int index) {
+        if (arr == null || index < 0 || index >= arr.length()) return "";
+        if (arr.isNull(index)) return "";
+        double d = arr.optDouble(index, Double.NaN);
+        if (Double.isNaN(d)) return "";
+        return num(d);
+    }
+
+    public static String shortDate(String ymd) {
+        if (ymd == null) return "";
+        String[] p = ymd.split("-");
+        if (p.length == 3) {
+            return p[2] + "/" + p[1];
+        }
+        return ymd;
+    }
+
+    public static String longDate(String ymd) {
+        if (ymd == null || ymd.length() < 10) return ymd == null ? "" : ymd;
+        String[] p = ymd.split("-");
+        if (p.length < 3) return ymd;
+        String[] bln = {"Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"};
+        int m;
+        try {
+            m = Integer.parseInt(p[1]) - 1;
+        } catch (Exception e) {
+            return ymd;
+        }
+        if (m < 0 || m > 11) return ymd;
+        return Integer.parseInt(p[2]) + " " + bln[m] + " " + p[0];
+    }
+
+    // ---------- Tabel ----------
+
+    private static TextView cell(Context c, String s, int widthDp, boolean header) {
+        TextView t = new TextView(c);
+        t.setText(s == null ? "" : s);
+        t.setTextSize(12);
+        t.setTextColor(header ? PETROL : TEXT);
+        if (header) t.setTypeface(null, Typeface.BOLD);
+        t.setPadding(dp(c, 8), dp(c, 8), dp(c, 8), dp(c, 8));
+        t.setLayoutParams(new LinearLayout.LayoutParams(dp(c, widthDp), ViewGroup.LayoutParams.WRAP_CONTENT));
+        return t;
+    }
+
+    /** Tabel data dengan scroll horizontal. Kolom pertama lebih lebar. */
+    public static View gridTable(Context c, String[] headers, List<String[]> rows, int firstWidthDp, int colWidthDp) {
+        LinearLayout table = new LinearLayout(c);
+        table.setOrientation(LinearLayout.VERTICAL);
+
+        LinearLayout hr = new LinearLayout(c);
+        hr.setOrientation(LinearLayout.HORIZONTAL);
+        hr.setBackgroundColor(TABLE_HEADER);
+        for (int i = 0; i < headers.length; i++) {
+            hr.addView(cell(c, headers[i], i == 0 ? firstWidthDp : colWidthDp, true));
+        }
+        table.addView(hr);
+
+        for (int r = 0; r < rows.size(); r++) {
+            String[] vals = rows.get(r);
+            LinearLayout rr = new LinearLayout(c);
+            rr.setOrientation(LinearLayout.HORIZONTAL);
+            rr.setBackgroundColor(r % 2 == 0 ? CARD : ROW_ALT);
+            for (int i = 0; i < headers.length; i++) {
+                rr.addView(cell(c, i < vals.length ? vals[i] : "", i == 0 ? firstWidthDp : colWidthDp, false));
+            }
+            table.addView(rr);
+            View div = new View(c);
+            div.setBackgroundColor(BORDER);
+            table.addView(div, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(c, 1)));
+        }
+
+        HorizontalScrollView h = new HorizontalScrollView(c);
+        h.setHorizontalScrollBarEnabled(true);
+        h.setBackground(round(c, CARD, BORDER, 8));
+        h.addView(table);
+        return h;
+    }
+
+    /** Tabel rekap nilai: kolom penilaian + baris siswa + rata-rata. */
+    public static View rekapTable(Context c, JSONArray columns, JSONArray rows) {
+        int colCount = columns == null ? 0 : columns.length();
+        String[] headers = new String[colCount + 2];
+        headers[0] = "Nama siswa";
+        for (int i = 0; i < colCount; i++) {
+            JSONObject col = columns.optJSONObject(i);
+            String group = str(col, "group");
+            String label = str(col, "label");
+            String date = shortDate(str(col, "date"));
+            String h;
+            if (group.length() > 0 && !group.equals(label)) {
+                h = group + "\n" + label + "\n" + date;
+            } else {
+                h = label + "\n" + date;
+            }
+            headers[i + 1] = h;
+        }
+        headers[colCount + 1] = "Rata-rata";
+
+        List<String[]> out = new ArrayList<String[]>();
+        int rowCount = rows == null ? 0 : rows.length();
+        for (int r = 0; r < rowCount; r++) {
+            JSONObject row = rows.optJSONObject(r);
+            if (row == null) continue;
+            String[] vals = new String[colCount + 2];
+            vals[0] = str(row, "name");
+            JSONArray sc = row.optJSONArray("scores");
+            for (int i = 0; i < colCount; i++) {
+                vals[i + 1] = scoreCell(sc, i);
+            }
+            vals[colCount + 1] = numField(row, "average");
+            out.add(vals);
+        }
+        return gridTable(c, headers, out, 140, 84);
+    }
+}
