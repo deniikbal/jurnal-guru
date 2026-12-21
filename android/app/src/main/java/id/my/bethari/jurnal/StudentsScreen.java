@@ -166,25 +166,15 @@ public class StudentsScreen extends Screen {
         for (int i = 0; i < items.length(); i++) {
             final JSONObject row = Common.obj(items, i);
             if (row == null) continue;
-            LinearLayout card = Ui.card(host);
+            String gender = "P".equals(Ui.str(row, "gender")) ? "Perempuan" : "Laki-laki";
+            String classroomName = Ui.str(row, "classroomName");
+            String subtitle = "NIS " + Ui.str(row, "nis") + " · " + gender
+                    + (classroomName.length() > 0 ? " · " + classroomName : "");
+            LinearLayout card = Common.listCard(host, Common.moduleIcon("Siswa"),
+                    Ui.str(row, "name"), subtitle, null, null);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             lp.topMargin = dp(8);
-            LinearLayout head = Ui.row(host);
-            head.addView(Ui.text(host, Ui.str(row, "name"), 14, Ui.TEXT, true),
-                    new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-            String gender = "P".equals(Ui.str(row, "gender")) ? "Perempuan" : "Laki-laki";
-            head.addView(Common.chipMuted(host, gender));
-            card.addView(head);
-            LinearLayout subRow = Ui.row(host);
-            subRow.addView(Ui.text(host, "NIS " + Ui.str(row, "nis"), 12, Ui.MUTED, false));
-            if (Ui.str(row, "classroomName").length() > 0) {
-                LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-                cp.leftMargin = dp(8);
-                subRow.addView(Common.chip(host, Ui.str(row, "classroomName")), cp);
-            }
-            card.addView(subRow);
             LinearLayout actions = Ui.row(host);
             LinearLayout.LayoutParams ap = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);

@@ -69,70 +69,80 @@ public class Common {
         return t;
     }
 
-    public static LinearLayout statCard(Activity a, String label, String value, String hint) {
-        return statCard(a, label, value, hint, 0);
-    }
-
-    public static LinearLayout statCard(Activity a, String label, String value, String hint, int iconRes) {
-        LinearLayout card = Ui.card(a);
-        card.setMinimumHeight(Ui.dp(a, 92));
-        LinearLayout top = Ui.row(a);
-        top.setGravity(Gravity.TOP);
-        if (iconRes != 0) {
-            card.setBackground(Ui.round(a, iconTileBg(iconRes), 0, 12));
-            LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(Ui.dp(a, 20), Ui.dp(a, 20));
-            ilp.rightMargin = Ui.dp(a, 8);
-            ilp.topMargin = Ui.dp(a, 1);
-            top.addView(Ui.icon(a, iconRes, 20, iconTileTint(iconRes)), ilp);
-        }
-        card.setPadding(Ui.dp(a, 10), Ui.dp(a, 10), Ui.dp(a, 10), Ui.dp(a, 10));
+    /** Sel statistik tanpa kartu; dipakai di dalam kartu grid. */
+    private static LinearLayout statCell(Activity a, String label, String value, String hint, int iconRes) {
         LinearLayout col = Ui.column(a, 0);
-        TextView labelView = Ui.text(a, label, 11, Ui.TEXT, true);
-        labelView.setMaxLines(2);
-        labelView.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        col.addView(labelView);
+        if (iconRes != 0) {
+            LinearLayout top = Ui.row(a);
+            top.setGravity(Gravity.TOP);
+            LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(Ui.dp(a, 18), Ui.dp(a, 18));
+            ilp.rightMargin = Ui.dp(a, 6);
+            ilp.topMargin = Ui.dp(a, 1);
+            top.addView(Ui.icon(a, iconRes, 18, iconTileTint(iconRes)), ilp);
+            TextView labelView = Ui.text(a, label, 11, Ui.TEXT, true);
+            labelView.setMaxLines(2);
+            labelView.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            top.addView(labelView, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            col.addView(top);
+        } else {
+            TextView labelView = Ui.text(a, label, 11, Ui.TEXT, true);
+            labelView.setMaxLines(2);
+            labelView.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            col.addView(labelView);
+        }
         LinearLayout.LayoutParams vp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        vp.topMargin = Ui.dp(a, 3);
+        vp.topMargin = Ui.dp(a, 2);
         col.addView(bigValue(a, value), vp);
         if (hint != null && hint.length() > 0) {
             LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            hp.topMargin = Ui.dp(a, 2);
+            hp.topMargin = Ui.dp(a, 1);
             TextView hintView = Ui.text(a, hint, 10.5f, Ui.MUTED, false);
             hintView.setMaxLines(2);
             hintView.setEllipsize(android.text.TextUtils.TruncateAt.END);
             col.addView(hintView, hp);
         }
-        top.addView(col, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        card.addView(top);
-        return card;
+        return col;
     }
 
-    /** Grid kartu statistik 2 kolom; item terakhir melebar bila jumlah ganjil. */
+    /** Grid statistik dalam satu kartu; pemisah tipis antar sel. */
     public static void addStats(Activity a, LinearLayout parent, String[] labels, String[] values, String[] hints) {
         addStats(a, parent, labels, values, hints, null);
     }
 
     public static void addStats(Activity a, LinearLayout parent, String[] labels, String[] values, String[] hints, int[] icons) {
+        LinearLayout card = Ui.card(a);
+        card.setPadding(Ui.dp(a, 10), Ui.dp(a, 10), Ui.dp(a, 10), Ui.dp(a, 10));
         for (int i = 0; i < labels.length; i += 2) {
             LinearLayout row = Ui.row(a);
             row.setGravity(Gravity.TOP);
             LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            rp.topMargin = Ui.dp(a, 6);
-            parent.addView(row, rp);
-            int iconL = icons != null && i < icons.length ? icons[i] : 0;
-            LinearLayout left = statCard(a, labels[i], values[i], hints[i], iconL);
-            LinearLayout.LayoutParams lpl = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-            lpl.rightMargin = Ui.dp(a, 6);
-            row.addView(left, lpl);
+            row.addView(statCell(a, labels[i], values[i], hints[i], icons != null && i < icons.length ? icons[i] : 0),
+                    new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
             if (i + 1 < labels.length) {
+                LinearLayout.LayoutParams vlp = new LinearLayout.LayoutParams(Ui.dp(a, 1), ViewGroup.LayoutParams.MATCH_PARENT);
+                vlp.leftMargin = Ui.dp(a, 8);
+                vlp.rightMargin = Ui.dp(a, 8);
+                row.addView(Ui.vDivider(a), vlp);
                 int iconR = icons != null && i + 1 < icons.length ? icons[i + 1] : 0;
-                LinearLayout right = statCard(a, labels[i + 1], values[i + 1], hints[i + 1], iconR);
-                row.addView(right, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+                row.addView(statCell(a, labels[i + 1], values[i + 1], hints[i + 1], iconR),
+                        new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            }
+            card.addView(row, rp);
+            if (i + 2 < labels.length) {
+                LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(a, 1));
+                dlp.topMargin = Ui.dp(a, 8);
+                dlp.bottomMargin = Ui.dp(a, 8);
+                card.addView(Ui.divider(a), dlp);
             }
         }
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.topMargin = Ui.dp(a, 8);
+        parent.addView(card, lp);
     }
 
     public static void addSectionHeader(Activity a, LinearLayout parent, String title, String subtitle) {
@@ -230,6 +240,55 @@ public class Common {
         lp.topMargin = Ui.dp(a, 6);
         item.addView(text, lp);
         return item;
+    }
+
+    /** Baris daftar konsisten: lingkaran ikon, judul, subjudul, chevron. */
+    public static LinearLayout listCard(Activity a, int iconRes, String title, String subtitle,
+                                        View trailing, View.OnClickListener onClick) {
+        LinearLayout card = Ui.card(a);
+        card.setPadding(Ui.dp(a, 12), Ui.dp(a, 10), Ui.dp(a, 12), Ui.dp(a, 10));
+        LinearLayout main = Ui.row(a);
+        main.setGravity(Gravity.CENTER_VERTICAL);
+
+        LinearLayout iconBox = Ui.iconCircle(a, iconRes, 34, 18, iconTileBg(iconRes), iconTileTint(iconRes));
+        LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(Ui.dp(a, 34), Ui.dp(a, 34));
+        ilp.rightMargin = Ui.dp(a, 10);
+        main.addView(iconBox, ilp);
+
+        LinearLayout col = Ui.column(a, 0);
+        TextView titleView = Ui.text(a, title, 14, Ui.TEXT, true);
+        titleView.setSingleLine(true);
+        titleView.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        col.addView(titleView);
+        if (subtitle != null && subtitle.length() > 0) {
+            TextView sub = Ui.text(a, subtitle, 12, Ui.MUTED, false);
+            sub.setMaxLines(2);
+            sub.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            slp.topMargin = Ui.dp(a, 1);
+            col.addView(sub, slp);
+        }
+        main.addView(col, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        if (trailing != null) {
+            LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            tlp.leftMargin = Ui.dp(a, 8);
+            main.addView(trailing, tlp);
+        }
+        if (onClick != null) {
+            LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(Ui.dp(a, 18), Ui.dp(a, 18));
+            clp.leftMargin = Ui.dp(a, 6);
+            main.addView(Ui.icon(a, R.drawable.ic_chevron_right, 18, Ui.HINT), clp);
+            card.setOnClickListener(onClick);
+            card.setClickable(true);
+            card.setFocusable(true);
+            card.setBackground(Ui.pressable(a, Ui.CARD, Ui.BORDER_SOFT, 12));
+            card.setElevation(Ui.dp(a, 1));
+        }
+        card.addView(main);
+        return card;
     }
 
     public static int moduleIcon(String label) {

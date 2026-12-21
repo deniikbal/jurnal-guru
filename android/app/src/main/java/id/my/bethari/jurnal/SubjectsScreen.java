@@ -83,14 +83,16 @@ public class SubjectsScreen extends Screen {
         for (int i = 0; i < subjects.length(); i++) {
             final JSONObject row = Common.obj(subjects, i);
             if (row == null) continue;
-            LinearLayout card = Ui.card(host);
+            LinearLayout card = Common.listCard(host, Common.moduleIcon("Mapel"),
+                    Ui.str(row, "mapel"), null, null, null);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             lp.topMargin = dp(8);
-            LinearLayout rowLine = Ui.row(host);
-            rowLine.addView(Ui.text(host, Ui.str(row, "mapel"), 15, Ui.TEXT, true),
-                    new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-            rowLine.addView(Ui.smallButton(host, "Edit", new View.OnClickListener() {
+            LinearLayout actions = Ui.row(host);
+            LinearLayout.LayoutParams ap = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            ap.topMargin = dp(8);
+            actions.addView(Ui.smallButton(host, "Edit", new View.OnClickListener() {
                 @Override
                 public void onClick(View v) {
                     openForm(row);
@@ -99,13 +101,13 @@ public class SubjectsScreen extends Screen {
             LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             dlp.leftMargin = dp(8);
-            rowLine.addView(Ui.dangerButton(host, "Hapus", new View.OnClickListener() {
+            actions.addView(Ui.dangerButton(host, "Hapus", new View.OnClickListener() {
                 @Override
                 public void onClick(View v) {
                     confirmDelete(row);
                 }
             }), dlp);
-            card.addView(rowLine);
+            card.addView(actions, ap);
             content.addView(card, lp);
         }
     }

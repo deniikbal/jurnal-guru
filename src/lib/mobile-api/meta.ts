@@ -194,6 +194,43 @@ export async function handleMetaRoutes(
         isAdmin ? countTeachers(true) : Promise.resolve(0),
       ]);
 
+    const todayNameRaw = new Intl.DateTimeFormat("id-ID", {
+      weekday: "long",
+      timeZone: "Asia/Jakarta",
+    }).format(new Date());
+    const todayName: (typeof DAYS)[number] =
+      (DAYS as readonly string[]).includes(todayNameRaw)
+        ? (todayNameRaw as (typeof DAYS)[number])
+        : "Senin";
+    const nowHHMM = new Intl.DateTimeFormat("en-GB", {
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: false,
+      timeZone: "Asia/Jakarta",
+    }).format(new Date());
+    const scheduleConds = [eq(schedules.hari, todayName)];
+    if (!isAdmin) scheduleConds.push(eq(schedules.teacherId, session.userId));
+    const todayScheduleRows = await db
+      .select({
+        id: schedules.id,
+        jamKe: schedules.jamKe,
+        jamMulai: schedules.jamMulai,
+        jamSelesai: schedules.jamSelesai,
+        mapel: subjects.mapel,
+        classroom: classes.classroom,
+        teacherName: users.name,
+      })
+      .from(schedules)
+      .innerJoin(subjects, eq(schedules.mapelId, subjects.id))
+      .innerJoin(classes, eq(schedules.classroomId, classes.id))
+      .leftJoin(users, eq(schedules.teacherId, users.id))
+      .where(and(...scheduleConds))
+      .orderBy(asc(schedules.jamKe));
+    const nextScheduleRow =
+      todayScheduleRows.find(
+        (row) => String(row.jamSelesai).slice(0, 5) >= nowHHMM,
+      ) ?? null;
+
     return json({
       stats: {
         teachers,
@@ -202,6 +239,17 @@ export async function handleMetaRoutes(
         assessedJournals: Number(assessedRows[0]?.value ?? 0),
         todayJournals: Number(todayRows[0]?.value ?? 0),
       },
+      nextSchedule: nextScheduleRow
+        ? {
+            scheduleId: nextScheduleRow.id,
+            jamKe: nextScheduleRow.jamKe,
+            jamMulai: String(nextScheduleRow.jamMulai).slice(0, 5),
+            jamSelesai: String(nextScheduleRow.jamSelesai).slice(0, 5),
+            mapel: nextScheduleRow.mapel,
+            classroom: nextScheduleRow.classroom,
+            teacherName: nextScheduleRow.teacherName,
+          }
+        : null,
       recent,
     });
   }

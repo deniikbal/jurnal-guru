@@ -105,21 +105,15 @@ public class ClassesScreen extends Screen {
         for (int i = 0; i < classes.length(); i++) {
             final JSONObject row = Common.obj(classes, i);
             if (row == null) continue;
-            LinearLayout card = Ui.card(host);
+            String wali = Ui.str(row, "teacherName");
+            TextView chip = Common.chipMuted(host, Ui.intVal(row, "studentCount", 0) + " siswa");
+            LinearLayout card = Common.listCard(host, Common.moduleIcon("Kelas"),
+                    Ui.str(row, "classroom"),
+                    wali.length() > 0 ? "Wali kelas: " + wali : "Wali kelas: belum ditentukan",
+                    chip, null);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             lp.topMargin = dp(8);
-            LinearLayout head = Ui.row(host);
-            head.addView(Ui.text(host, Ui.str(row, "classroom"), 16, Ui.TEXT, true));
-            TextView chip = Common.chipMuted(host, Ui.intVal(row, "studentCount", 0) + " siswa");
-            LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            cp.leftMargin = dp(8);
-            head.addView(chip, cp);
-            card.addView(head);
-            String wali = Ui.str(row, "teacherName");
-            card.addView(Ui.text(host, wali.length() > 0 ? "Wali kelas: " + wali : "Wali kelas: belum ditentukan",
-                    13, Ui.MUTED, false));
             LinearLayout actions = Ui.row(host);
             LinearLayout.LayoutParams ap = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);

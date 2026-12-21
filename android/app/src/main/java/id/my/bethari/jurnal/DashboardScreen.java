@@ -85,6 +85,22 @@ public class DashboardScreen extends Screen {
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         rlp.topMargin = dp(5);
         heroCol.addView(roleView, rlp);
+
+        JSONObject nextSchedule = body.optJSONObject("nextSchedule");
+        TextView scheduleView = Ui.text(host,
+                nextSchedule != null
+                        ? "Jadwal berikutnya: " + Ui.str(nextSchedule, "mapel") + " · " + Ui.str(nextSchedule, "classroom")
+                        + " · Jam ke-" + Ui.intVal(nextSchedule, "jamKe", 0)
+                        + " · " + Ui.str(nextSchedule, "jamMulai") + "–" + Ui.str(nextSchedule, "jamSelesai")
+                        : "Belum ada jadwal hari ini.",
+                11.5f, 0xD9FFFFFF, false);
+        scheduleView.setMaxLines(2);
+        scheduleView.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        slp.topMargin = dp(5);
+        heroCol.addView(scheduleView, slp);
+
         hero.addView(heroCol, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
         LinearLayout heroIcon = Ui.iconBox(host, R.drawable.ic_dashboard, 40, 21, 0x26FFFFFF, Ui.WHITE);
@@ -92,6 +108,28 @@ public class DashboardScreen extends Screen {
         hilp.leftMargin = dp(10);
         hero.addView(heroIcon, hilp);
         content.addView(hero);
+
+        LinearLayout heroActions = Ui.row(host);
+        heroActions.setGravity(Gravity.END);
+        heroActions.addView(Ui.smallButton(host, "Isi jurnal", new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                host.openModule("Jurnal Harian");
+            }
+        }));
+        LinearLayout.LayoutParams klp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        klp.leftMargin = dp(6);
+        heroActions.addView(Ui.smallButton(host, "Isi kehadiran", new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                host.openModule("Kehadiran");
+            }
+        }), klp);
+        LinearLayout.LayoutParams halp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        halp.topMargin = dp(6);
+        content.addView(heroActions, halp);
 
         int total = Ui.intVal(stats, "totalJournals", 0);
         int assessed = Ui.intVal(stats, "assessedJournals", 0);

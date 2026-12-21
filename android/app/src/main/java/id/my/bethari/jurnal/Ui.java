@@ -173,8 +173,15 @@ public class Ui {
 
     public static View divider(Context c) {
         View v = new View(c);
-        v.setBackgroundColor(BORDER);
+        v.setBackgroundColor(BORDER_SOFT);
         v.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(c, 1)));
+        return v;
+    }
+
+    public static View vDivider(Context c) {
+        View v = new View(c);
+        v.setBackgroundColor(BORDER_SOFT);
+        v.setLayoutParams(new LinearLayout.LayoutParams(dp(c, 1), ViewGroup.LayoutParams.MATCH_PARENT));
         return v;
     }
 
@@ -401,6 +408,15 @@ public class Ui {
         iv.setColorFilter(tint);
         iv.setLayoutParams(new LinearLayout.LayoutParams(dp(c, sizeDp), dp(c, sizeDp)));
         return iv;
+    }
+
+    public static LinearLayout iconCircle(Context c, int resId, int boxDp, int iconDp, int bgColor, int tint) {
+        LinearLayout box = new LinearLayout(c);
+        box.setGravity(Gravity.CENTER);
+        box.setBackground(round(c, bgColor, 0, boxDp / 2f));
+        box.setLayoutParams(new LinearLayout.LayoutParams(dp(c, boxDp), dp(c, boxDp)));
+        box.addView(icon(c, resId, iconDp, tint));
+        return box;
     }
 
     public static LinearLayout iconBox(Context c, int resId, int boxDp, int iconDp, int bgColor, int tint) {

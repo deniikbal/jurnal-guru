@@ -9,7 +9,7 @@ AndroidX/WebView) dan memanggil REST API server di
 ## Spesifikasi
 
 - Package: `id.my.bethari.jurnal`
-- Nama aplikasi: **Jurnal Guru**, versi `2.7.0` (versionCode 9)
+- Nama aplikasi: **Jurnal Guru**, versi `2.8.0` (versionCode 10)</arg_value><arg_key>replace_all</arg_key>false
 - minSdk 26 (Android 8.0+), targetSdk 34, compileSdk 35
 - Java murni + `org.json` + `HttpURLConnection`; tanpa dependency eksternal
 - Tampilan mengikuti DESIGN.md: petrol `#0F4F5C`, netral hangat `#F6F4EF`,
@@ -112,6 +112,10 @@ Dial: ENERGY 1 / RHYTHM 2 / MOTION 1. Bahasa visual mengikuti DESIGN.md
   ikon. Admin melihat 8 item (Kehadiran, Jadwal, Jurnal, Penilaian, Siswa,
   Kelas, Laporan, Semua Fitur); guru melihat 4 item utama. "Semua Fitur"
   membuka dialog menu lengkap dengan pola grid yang sama.
+- Tata letak 2.8: statistik ditata dalam satu kartu dengan pemisah tipis,
+  daftar data memakai baris konsisten (lingkaran ikon, judul, subjudul,
+  chevron), dan hero beranda menampilkan jadwal berikutnya plus tombol cepat
+  "Isi jurnal" dan "Isi kehadiran".</arg_value><arg_key>replace_all</arg_key>false
 
 ## Build
 
