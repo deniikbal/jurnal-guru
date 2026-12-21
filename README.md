@@ -97,11 +97,18 @@ CSS v4**, **Drizzle ORM**, dan **Neon PostgreSQL**.
   Unique `(schedule_id, student_id, date)` sehingga simpan ulang = update
   (upsert). Admin bisa semua jadwal; guru hanya jadwal yang ditugaskan ke dia
   (`schedules.teacher_id`).
-  Halaman `/attendance` menampilkan **kartu Jadwal hari ini** (sesi hari ini
-  sesuai hari WIB, badge Sudah/Belum diisi, tombol Isi/Edit Kehadiran),
-  **rekap per sesi** (kartu per tanggal+sesi dengan jumlah Hadir/Sakit/Izin/
-  Alpa dan tombol Detail — bukan tabel panjang per siswa), kartu ringkasan,
-  serta filter tanggal & kelas yang otomatis berpindah tanpa tombol Filter.
+  Halaman `/attendance` memakai gaya yang sama seperti halaman Siswa:
+  **5 kartu statistik berikon** (Total presensi + hint jumlah sesi, Hadir,
+  Sakit, Izin, Alpa dengan persentase dari total), **Jadwal Hari Ini**
+  (kartu sesi hari ini sesuai hari WIB dengan ikon buku, badge kelas light
+  petrol, badge Sudah/Belum diisi, tombol Isi/Edit Kehadiran), **Rekap per
+  Sesi** di dalam card ber-toolbar (baris per tanggal+sesi dengan ikon
+  kalender, badge kelas, badge Hadir/Sakit/Izin/Alpa, tombol Detail) dengan
+  **pagination shadcn** 10 sesi per halaman lewat `?page=n`
+  (`AttendanceSessionPagination`, mempertahankan filter from/to/classroomId),
+  serta filter tanggal & kelas yang otomatis berpindah tanpa tombol Filter;
+  statistik dihitung dari seluruh presensi sesuai filter, bukan hanya halaman
+  aktif.
   Pengisian kehadiran memakai **AlertDialog** (`AttendanceDialog`, dibuka dari
   tombol Isi/Edit Kehadiran pada kartu jadwal hari ini atau tombol Detail pada
   rekap): data siswa & presensi diambil lewat server action

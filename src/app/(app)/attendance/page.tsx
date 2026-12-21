@@ -10,7 +10,15 @@ import {
   lte,
   sql,
 } from "drizzle-orm";
-import { ClipboardCheck } from "lucide-react";
+import {
+  BookOpen,
+  CalendarDays,
+  CircleCheck,
+  ClipboardCheck,
+  FileText,
+  Thermometer,
+  UserX,
+} from "lucide-react";
 import { isUuid } from "@/lib/ids";
 import { requireSession } from "@/lib/auth";
 import { db } from "@/lib/db";
@@ -31,15 +39,10 @@ import {
 import { DAYS } from "@/lib/validations";
 import { AttendanceDialog } from "@/components/attendance-dialog";
 import { AttendanceFilters } from "@/components/attendance-filters";
+import { AttendanceSessionPagination } from "@/components/attendance-session-pagination";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import {
   Empty,
   EmptyDescription,
@@ -55,7 +58,10 @@ type SearchParams = {
   from?: string;
   to?: string;
   classroomId?: string;
+  page?: string;
 };
+
+const PAGE_SIZE = 10;
 
 export default async function AttendancePage({
   searchParams,
@@ -142,6 +148,44 @@ export default async function AttendancePage({
   if (from) conds.push(gte(attendances.date, from));
   if (to) conds.push(lte(attendances.date, to));
   if (filterClass) conds.push(eq(schedules.classroomId, filterClass));
+  const whereClause = conds.length ? and(...conds) : undefined;
+
+  const [summaryRow] = await db
+    .select({
+      total: count(),
+      sessions: sql<number>`count(distinct (${attendances.scheduleId}, ${attendances.date}))`.mapWith(
+        Number,
+      ),
+      hadir: sql<number>`count(*) filter (where ${attendances.status} = 'Hadir')`.mapWith(
+        Number,
+      ),
+      sakit: sql<number>`count(*) filter (where ${attendances.status} = 'Sakit')`.mapWith(
+        Number,
+      ),
+      izin: sql<number>`count(*) filter (where ${attendances.status} = 'Izin')`.mapWith(
+        Number,
+      ),
+      alpa: sql<number>`count(*) filter (where ${attendances.status} = 'Alpa')`.mapWith(
+        Number,
+      ),
+    })
+    .from(attendances)
+    .innerJoin(schedules, eq(attendances.scheduleId, schedules.id))
+    .where(whereClause);
+
+  const totalPresensi = Number(summaryRow?.total ?? 0);
+  const totalSessions = Number(summaryRow?.sessions ?? 0);
+  const hadirCount = Number(summaryRow?.hadir ?? 0);
+  const sakitCount = Number(summaryRow?.sakit ?? 0);
+  const izinCount = Number(summaryRow?.izin ?? 0);
+  const alpaCount = Number(summaryRow?.alpa ?? 0);
+
+  const totalPages = Math.max(1, Math.ceil(totalSessions / PAGE_SIZE));
+  const parsedPage = Number.parseInt(String(sp.page ?? ""), 10);
+  const page =
+    Number.isFinite(parsedPage) && parsedPage >= 1
+      ? Math.min(parsedPage, totalPages)
+      : 1;
 
   const sessionRowsRaw = await db
     .select({
@@ -165,7 +209,7 @@ export default async function AttendancePage({
     .innerJoin(subjects, eq(schedules.mapelId, subjects.id))
     .innerJoin(classes, eq(schedules.classroomId, classes.id))
     .leftJoin(users, eq(schedules.teacherId, users.id))
-    .where(conds.length ? and(...conds) : undefined)
+    .where(whereClause)
     .groupBy(
       attendances.scheduleId,
       attendances.date,
@@ -177,7 +221,9 @@ export default async function AttendancePage({
       classes.classroom,
       users.name,
     )
-    .orderBy(desc(attendances.date), asc(schedules.jamKe), ...classNaturalOrder());
+    .orderBy(desc(attendances.date), asc(schedules.jamKe), ...classNaturalOrder())
+    .limit(PAGE_SIZE)
+    .offset((page - 1) * PAGE_SIZE);
 
   const sessions = sessionRowsRaw.map((row) => ({
     scheduleId: row.scheduleId,
@@ -196,24 +242,47 @@ export default async function AttendancePage({
     alpa: Number(row.alpa),
   }));
 
-  const summary = sessions.reduce(
-    (acc, s) => ({
-      total: acc.total + s.total,
-      Hadir: acc.Hadir + s.hadir,
-      Sakit: acc.Sakit + s.sakit,
-      Izin: acc.Izin + s.izin,
-      Alpa: acc.Alpa + s.alpa,
-    }),
-    { total: 0, Hadir: 0, Sakit: 0, Izin: 0, Alpa: 0 },
-  );
-
+  const pctHint = (value: number) =>
+    totalPresensi > 0
+      ? `${((value / totalPresensi) * 100).toFixed(1)}% dari total`
+      : "Belum ada presensi";
   const stats = [
-    { label: "Total presensi", value: summary.total },
-    { label: "Hadir", value: summary.Hadir },
-    { label: "Sakit", value: summary.Sakit },
-    { label: "Izin", value: summary.Izin },
-    { label: "Alpa", value: summary.Alpa },
+    {
+      label: "Total presensi",
+      value: String(totalPresensi),
+      hint: `${totalSessions} sesi tercatat`,
+      icon: ClipboardCheck,
+    },
+    {
+      label: "Hadir",
+      value: String(hadirCount),
+      hint: pctHint(hadirCount),
+      icon: CircleCheck,
+    },
+    {
+      label: "Sakit",
+      value: String(sakitCount),
+      hint: pctHint(sakitCount),
+      icon: Thermometer,
+    },
+    {
+      label: "Izin",
+      value: String(izinCount),
+      hint: pctHint(izinCount),
+      icon: FileText,
+    },
+    {
+      label: "Alpa",
+      value: String(alpaCount),
+      hint: pctHint(alpaCount),
+      icon: UserX,
+    },
   ];
+
+  const pageQuery = new URLSearchParams();
+  if (sp.from) pageQuery.set("from", sp.from);
+  if (sp.to) pageQuery.set("to", sp.to);
+  if (filterClass) pageQuery.set("classroomId", filterClass);
 
   return (
     <div className="space-y-5">
@@ -256,7 +325,7 @@ export default async function AttendancePage({
       ) : (
         <section className="space-y-3">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h2 className="text-sm font-semibold">Jadwal hari ini</h2>
+            <h2 className="text-sm font-semibold">Jadwal Hari Ini</h2>
             <p className="text-xs text-muted-foreground">
               {formatDateID(today)}
             </p>
@@ -275,20 +344,30 @@ export default async function AttendancePage({
                 return (
                   <div
                     key={s.id}
-                    className="flex flex-col gap-3 rounded-md border border-foreground/30 bg-card p-3"
+                    className="flex flex-col gap-3 rounded-md border border-foreground/30 bg-card p-3.5"
                   >
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="min-w-0">
-                        <p className="truncate text-sm font-semibold">
-                          {s.mapel}
-                        </p>
-                        <p className="text-xs text-muted-foreground">
-                          {s.classroom} · Jam ke-{s.jamKe} ·{" "}
-                          {formatTime(s.jamMulai)}–
+                    <div className="flex items-start gap-3">
+                      <span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-table-header text-table-header-foreground">
+                        <BookOpen className="size-4" aria-hidden="true" />
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <p className="truncate text-sm font-semibold">
+                            {s.mapel}
+                          </p>
+                          <Badge
+                            variant="outline"
+                            className="border-transparent bg-table-header text-table-header-foreground"
+                          >
+                            {s.classroom}
+                          </Badge>
+                        </div>
+                        <p className="pt-0.5 text-xs text-muted-foreground">
+                          Jam ke-{s.jamKe} · {formatTime(s.jamMulai)}–
                           {formatTime(s.jamSelesai)}
                         </p>
                         {isAdmin && s.teacherName && (
-                          <p className="text-xs text-muted-foreground">
+                          <p className="text-[11px] text-muted-foreground">
                             {s.teacherName}
                           </p>
                         )}
@@ -325,70 +404,90 @@ export default async function AttendancePage({
       )}
 
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
-        {stats.map((stat, index) => (
-          <Card
-            key={stat.label}
-            className={index === 4 ? "col-span-2 sm:col-span-1" : undefined}
-          >
-            <CardHeader className="pb-2">
-              <CardDescription>{stat.label}</CardDescription>
-              <CardTitle className="text-2xl tabular-nums">
-                {stat.value}
-              </CardTitle>
-            </CardHeader>
-            <CardContent />
-          </Card>
-        ))}
+        {stats.map((stat, index) => {
+          const Icon = stat.icon;
+          return (
+            <Card
+              key={stat.label}
+              className={index === 4 ? "col-span-2 sm:col-span-1" : undefined}
+            >
+              <CardContent className="flex items-start justify-between gap-3">
+                <div className="min-w-0 space-y-1">
+                  <p className="text-xs font-medium text-muted-foreground">
+                    {stat.label}
+                  </p>
+                  <p className="text-2xl leading-none font-semibold tabular-nums">
+                    {stat.value}
+                  </p>
+                  <p className="text-[11px] text-muted-foreground">
+                    {stat.hint}
+                  </p>
+                </div>
+                <span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-table-header text-table-header-foreground">
+                  <Icon className="size-4" aria-hidden="true" />
+                </span>
+              </CardContent>
+            </Card>
+          );
+        })}
       </div>
 
-      <section className="space-y-3">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="text-sm font-semibold">Rekap per sesi</h2>
-          <p className="text-xs text-muted-foreground">
-            Periode: {formatDateID(from)} – {formatDateID(to)}
-          </p>
+      <section className="overflow-hidden rounded-md border border-foreground/30 bg-card">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-foreground/25 bg-muted px-4 py-3">
+          <div className="space-y-0.5">
+            <h2 className="text-sm font-semibold">Rekap per Sesi</h2>
+            <p className="text-xs text-muted-foreground">
+              Total {totalSessions} sesi · Periode: {formatDateID(from)} –{" "}
+              {formatDateID(to)}
+            </p>
+          </div>
         </div>
 
         {sessions.length === 0 ? (
-          <div className="rounded-md border border-foreground/30 bg-card">
-            <Empty className="rounded-md border-0 py-8">
-              <EmptyHeader>
-                <EmptyTitle>Belum ada data kehadiran</EmptyTitle>
-                <EmptyDescription>
-                  Isi kehadiran dari kartu jadwal hari ini di atas, atau ubah
-                  periode filter untuk melihat sesi lain.
-                </EmptyDescription>
-              </EmptyHeader>
-            </Empty>
-          </div>
+          <Empty className="rounded-md border-0 py-10">
+            <EmptyHeader>
+              <EmptyTitle>Belum ada data kehadiran</EmptyTitle>
+              <EmptyDescription>
+                Isi kehadiran dari kartu jadwal hari ini di atas, atau ubah
+                periode filter untuk melihat sesi lain.
+              </EmptyDescription>
+            </EmptyHeader>
+          </Empty>
         ) : (
-          <ul className="space-y-2">
-            {sessions.map((s) => (
-              <li
-                key={`${s.scheduleId}|${s.date}`}
-                className="rounded-md border border-foreground/30 bg-card p-3"
-              >
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                  <div className="min-w-0 space-y-1">
-                    <p className="text-xs text-muted-foreground">
-                      <span className="font-medium text-foreground">
-                        {formatDateID(s.date)}
-                      </span>{" "}
-                      · {s.hari}
-                    </p>
-                    <p className="text-sm font-semibold">
-                      {s.mapel}{" "}
-                      <span className="font-normal text-muted-foreground">
-                        · {s.classroom}
-                      </span>
-                    </p>
-                    <p className="text-xs text-muted-foreground">
-                      Jam ke-{s.jamKe} · {formatTime(s.jamMulai)}–
-                      {formatTime(s.jamSelesai)}
-                      {isAdmin && s.teacherName ? ` · ${s.teacherName}` : ""}
-                    </p>
+          <>
+            <ul className="divide-y divide-foreground/15">
+              {sessions.map((s) => (
+                <li
+                  key={`${s.scheduleId}|${s.date}`}
+                  className="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between"
+                >
+                  <div className="flex min-w-0 items-start gap-3">
+                    <span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-table-header text-table-header-foreground">
+                      <CalendarDays className="size-4" aria-hidden="true" />
+                    </span>
+                    <div className="min-w-0 space-y-1">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <p className="text-sm leading-snug font-semibold">
+                          {s.mapel}
+                        </p>
+                        <Badge
+                          variant="outline"
+                          className="border-transparent bg-table-header text-table-header-foreground"
+                        >
+                          {s.classroom}
+                        </Badge>
+                      </div>
+                      <p className="text-xs text-muted-foreground">
+                        <span className="font-medium text-foreground">
+                          {formatDateID(s.date)}
+                        </span>{" "}
+                        · {s.hari} · Jam ke-{s.jamKe} · {formatTime(s.jamMulai)}
+                        –{formatTime(s.jamSelesai)}
+                        {isAdmin && s.teacherName ? ` · ${s.teacherName}` : ""}
+                      </p>
+                    </div>
                   </div>
-                  <div className="flex flex-wrap items-center gap-1.5">
+                  <div className="flex flex-wrap items-center gap-1.5 sm:justify-end">
                     <Badge variant="secondary">Hadir {s.hadir}</Badge>
                     <Badge variant="outline">Sakit {s.sakit}</Badge>
                     <Badge variant="outline">Izin {s.izin}</Badge>
@@ -405,10 +504,19 @@ export default async function AttendancePage({
                       }
                     />
                   </div>
-                </div>
-              </li>
-            ))}
-          </ul>
+                </li>
+              ))}
+            </ul>
+            {totalSessions > 0 && (
+              <AttendanceSessionPagination
+                page={page}
+                totalPages={totalPages}
+                pageSize={PAGE_SIZE}
+                totalItems={totalSessions}
+                query={pageQuery.toString()}
+              />
+            )}
+          </>
         )}
       </section>
     </div>
