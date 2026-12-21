@@ -192,9 +192,14 @@ public class ReportsScreen extends Screen {
                         + " · " + Ui.str(row, "jamMulai") + "–" + Ui.str(row, "jamSelesai")
                         + (Ui.str(row, "teacherName").length() > 0 ? " · " + Ui.str(row, "teacherName") : ""),
                         12, Ui.MUTED, false));
-                card.addView(Ui.text(host, Ui.str(row, "materi"), 13, Ui.TEXT, false));
+                LinearLayout.LayoutParams mtp = new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                mtp.topMargin = dp(4);
+                card.addView(Ui.text(host, Ui.str(row, "materi"), 13, Ui.TEXT, false), mtp);
                 if (row.optBoolean("hasAssessment", false)) {
-                    String detail = Ui.str(row, "weightName").length() > 0 ? Ui.str(row, "weightName") : "Penilaian";
+                    String detail = Ui.str(row, "assessmentName");
+                    if (detail.length() == 0) detail = Ui.str(row, "weightName");
+                    if (detail.length() == 0) detail = "Penilaian";
                     if (!row.isNull("weight")) detail += " (" + Ui.numField(row, "weight") + "%)";
                     detail += " · " + Ui.intVal(row, "jumlah", 0) + " siswa";
                     if (!row.isNull("rata")) detail += " · rata-rata " + Ui.numField(row, "rata");

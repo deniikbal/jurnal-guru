@@ -67,13 +67,14 @@ public class DashboardScreen extends Screen {
         hero.setOrientation(LinearLayout.HORIZONTAL);
         hero.setGravity(Gravity.CENTER_VERTICAL);
         hero.setBackground(Ui.round(host, Ui.PETROL, 0, 14));
-        int hp = dp(18);
+        int hp = dp(20);
         hero.setPadding(hp, hp, hp, hp);
         hero.setElevation(dp(1));
 
         LinearLayout heroCol = Ui.column(host, 0);
-        heroCol.addView(Ui.text(host, "Selamat datang,", 12, 0xCCFFFFFF, false));
-        TextView nameView = Ui.text(host, api.userName(), 19, Ui.WHITE, true);
+        heroCol.addView(Ui.text(host, "Selamat datang,", 12.5f, 0xD9FFFFFF, false));
+        TextView nameView = Ui.text(host, api.userName(), 20, Ui.WHITE, true);
+        nameView.setTypeface(Ui.fontBold(host));
         nameView.setLineSpacing(0, 1.1f);
         LinearLayout.LayoutParams nlp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -239,9 +240,12 @@ public class DashboardScreen extends Screen {
                         an += " (" + Ui.numField(row, "assessmentWeight") + "%)";
                     }
                     LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(
-                            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                            0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
                     tp.leftMargin = dp(8);
-                    tags.addView(Ui.text(host, an, 11, Ui.MUTED, false), tp);
+                    TextView anView = Ui.text(host, an, 12, Ui.MUTED, false);
+                    anView.setMaxLines(2);
+                    anView.setEllipsize(android.text.TextUtils.TruncateAt.END);
+                    tags.addView(anView, tp);
                 }
                 LinearLayout.LayoutParams tagLp = new LinearLayout.LayoutParams(
                         ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);

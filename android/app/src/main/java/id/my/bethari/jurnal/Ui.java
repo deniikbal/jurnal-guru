@@ -12,6 +12,7 @@ import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
 import android.text.InputType;
+import android.text.TextUtils;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -79,6 +80,39 @@ public class Ui {
 
     public interface TimeCb {
         void onTime(String hm);
+    }
+
+    private static Typeface REGULAR_FONT;
+    private static Typeface MEDIUM_FONT;
+    private static Typeface BOLD_FONT;
+
+    private static Typeface loadFont(Context c, int res, Typeface fallback) {
+        try {
+            return c.getResources().getFont(res);
+        } catch (Exception e) {
+            return fallback;
+        }
+    }
+
+    public static Typeface fontRegular(Context c) {
+        if (REGULAR_FONT == null) {
+            REGULAR_FONT = loadFont(c, R.font.google_sans_regular, Typeface.DEFAULT);
+        }
+        return REGULAR_FONT;
+    }
+
+    public static Typeface fontMedium(Context c) {
+        if (MEDIUM_FONT == null) {
+            MEDIUM_FONT = loadFont(c, R.font.google_sans_medium, Typeface.DEFAULT_BOLD);
+        }
+        return MEDIUM_FONT;
+    }
+
+    public static Typeface fontBold(Context c) {
+        if (BOLD_FONT == null) {
+            BOLD_FONT = loadFont(c, R.font.google_sans_bold, Typeface.DEFAULT_BOLD);
+        }
+        return BOLD_FONT;
     }
 
     public static int dp(Context c, float v) {
@@ -165,26 +199,34 @@ public class Ui {
         t.setText(s == null ? "" : s);
         t.setTextSize(sp);
         t.setTextColor(color);
-        if (bold) t.setTypeface(null, Typeface.BOLD);
+        t.setTypeface(bold ? fontMedium(c) : fontRegular(c));
+        t.setIncludeFontPadding(false);
+        t.setLineSpacing(0, 1.14f);
         return t;
     }
 
     public static TextView title(Context c, String s) {
-        return text(c, s, 17, TEXT, true);
+        TextView t = text(c, s, 18, TEXT, true);
+        t.setTypeface(fontBold(c));
+        return t;
     }
 
     public static TextView sectionTitle(Context c, String s) {
-        return text(c, s, 15, TEXT, true);
+        TextView t = text(c, s, 16, TEXT, true);
+        t.setTypeface(fontBold(c));
+        return t;
     }
 
     public static TextView muted(Context c, String s) {
         TextView t = text(c, s, 13, MUTED, false);
-        t.setLineSpacing(0, 1.15f);
+        t.setLineSpacing(0, 1.18f);
         return t;
     }
 
     public static TextView label(Context c, String s) {
-        return text(c, s, 12, MUTED, true);
+        TextView t = text(c, s, 12, MUTED, false);
+        t.setTypeface(fontMedium(c));
+        return t;
     }
 
     public static LinearLayout fieldGroup(Context c, String label, View field) {
@@ -222,17 +264,38 @@ public class Ui {
         tintCompound(b, color);
     }
 
+    public static Button tabButton(Context c, String label, boolean active, View.OnClickListener l) {
+        Button b = new Button(c);
+        b.setAllCaps(false);
+        b.setText(label);
+        b.setTextSize(12);
+        b.setTextColor(active ? WHITE : PETROL);
+        b.setTypeface(fontMedium(c));
+        b.setIncludeFontPadding(false);
+        b.setBackground(pressable(c, active ? PETROL : CARD, active ? 0 : BORDER_SOFT, 8));
+        b.setMinHeight(dp(c, 44));
+        b.setMinimumHeight(dp(c, 44));
+        b.setPadding(dp(c, 4), dp(c, 8), dp(c, 4), dp(c, 8));
+        b.setStateListAnimator(null);
+        b.setElevation(0);
+        b.setSingleLine(true);
+        b.setEllipsize(TextUtils.TruncateAt.END);
+        b.setOnClickListener(l);
+        return b;
+    }
+
     public static Button button(Context c, String label, boolean primary, View.OnClickListener l) {
         Button b = new Button(c);
         b.setAllCaps(false);
         b.setText(label);
         b.setTextSize(14);
         b.setTextColor(primary ? WHITE : PETROL);
-        b.setTypeface(null, Typeface.BOLD);
+        b.setTypeface(fontMedium(c));
+        b.setIncludeFontPadding(false);
         b.setBackground(pressable(c, primary ? PETROL : CARD, primary ? 0 : BORDER_SOFT, 8));
-        b.setMinHeight(dp(c, 46));
-        b.setMinimumHeight(dp(c, 46));
-        b.setPadding(dp(c, 16), dp(c, 9), dp(c, 16), dp(c, 9));
+        b.setMinHeight(dp(c, 48));
+        b.setMinimumHeight(dp(c, 48));
+        b.setPadding(dp(c, 16), dp(c, 10), dp(c, 16), dp(c, 10));
         b.setStateListAnimator(null);
         b.setElevation(dp(c, 1));
         if (label != null && label.startsWith("Tambah")) {
@@ -250,12 +313,13 @@ public class Ui {
         b.setText(label);
         b.setTextSize(12);
         b.setTextColor(PETROL);
-        b.setTypeface(null, Typeface.BOLD);
+        b.setTypeface(fontMedium(c));
+        b.setIncludeFontPadding(false);
         b.setBackground(pressable(c, CARD, BORDER_SOFT, 8));
-        b.setMinHeight(dp(c, 40));
-        b.setMinimumHeight(dp(c, 40));
+        b.setMinHeight(dp(c, 44));
+        b.setMinimumHeight(dp(c, 44));
         b.setMinimumWidth(dp(c, 44));
-        b.setPadding(dp(c, 12), dp(c, 5), dp(c, 12), dp(c, 5));
+        b.setPadding(dp(c, 12), dp(c, 6), dp(c, 12), dp(c, 6));
         b.setStateListAnimator(null);
         b.setElevation(0);
         if (label != null) {
@@ -286,6 +350,8 @@ public class Ui {
         e.setHintTextColor(HINT);
         e.setTextSize(15);
         e.setTextColor(TEXT);
+        e.setTypeface(fontRegular(c));
+        e.setIncludeFontPadding(false);
         e.setInputType(inputType);
         e.setBackground(round(c, CARD, BORDER_SOFT, 10));
         e.setPadding(dp(c, 14), dp(c, 12), dp(c, 14), dp(c, 12));
@@ -322,9 +388,10 @@ public class Ui {
         t.setText(text);
         t.setTextSize(11);
         t.setTextColor(color);
-        t.setTypeface(null, Typeface.BOLD);
+        t.setTypeface(fontMedium(c));
+        t.setIncludeFontPadding(false);
         t.setBackground(round(c, fill, 0, 6));
-        t.setPadding(dp(c, 9), dp(c, 4), dp(c, 9), dp(c, 4));
+        t.setPadding(dp(c, 9), dp(c, 5), dp(c, 9), dp(c, 5));
         return t;
     }
 
@@ -349,15 +416,52 @@ public class Ui {
     public static Spinner spinner(Context c) {
         Spinner sp = new Spinner(c);
         sp.setMinimumHeight(dp(c, 50));
-        sp.setPadding(dp(c, 2), dp(c, 4), dp(c, 2), dp(c, 4));
-        sp.setBackground(round(c, CARD, BORDER_SOFT, 10));
+        sp.setPadding(0, 0, 0, 0);
+        sp.setBackground(pressable(c, CARD, BORDER_SOFT, 10));
         return sp;
     }
 
     public static ArrayAdapter<String> adapter(Context c, List<String> labels) {
-        ArrayAdapter<String> ad = new ArrayAdapter<String>(c, android.R.layout.simple_spinner_item, labels);
-        ad.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
-        return ad;
+        return new FontAdapter(c, labels);
+    }
+
+    private static class FontAdapter extends ArrayAdapter<String> {
+        FontAdapter(Context c, List<String> labels) {
+            super(c, android.R.layout.simple_spinner_item, labels);
+        }
+
+        @Override
+        public View getView(int position, View convertView, ViewGroup parent) {
+            TextView t = convertView instanceof TextView ? (TextView) convertView : new TextView(getContext());
+            t.setText(getItem(position) == null ? "" : getItem(position));
+            t.setTextSize(15);
+            t.setTextColor(TEXT);
+            t.setTypeface(fontRegular(getContext()));
+            t.setIncludeFontPadding(false);
+            t.setSingleLine(true);
+            t.setEllipsize(TextUtils.TruncateAt.END);
+            t.setGravity(Gravity.CENTER_VERTICAL);
+            t.setPadding(dp(getContext(), 14), 0, dp(getContext(), 8), 0);
+            t.setCompoundDrawablesWithIntrinsicBounds(0, 0, R.drawable.ic_chevron_down, 0);
+            t.setCompoundDrawablePadding(dp(getContext(), 8));
+            t.setMinHeight(dp(getContext(), 50));
+            return t;
+        }
+
+        @Override
+        public View getDropDownView(int position, View convertView, ViewGroup parent) {
+            TextView t = convertView instanceof TextView ? (TextView) convertView : new TextView(getContext());
+            t.setText(getItem(position) == null ? "" : getItem(position));
+            t.setTextSize(15);
+            t.setTextColor(TEXT);
+            t.setTypeface(fontRegular(getContext()));
+            t.setIncludeFontPadding(false);
+            t.setLineSpacing(0, 1.14f);
+            t.setCompoundDrawablesWithIntrinsicBounds(0, 0, 0, 0);
+            t.setPadding(dp(getContext(), 14), dp(getContext(), 12), dp(getContext(), 14), dp(getContext(), 12));
+            t.setBackgroundColor(CARD);
+            return t;
+        }
     }
 
     public static void setItems(Spinner sp, List<String> labels, int selected) {
@@ -394,9 +498,11 @@ public class Ui {
             super(c);
             setTextSize(15);
             setTextColor(TEXT);
-            setBackground(round(c, CARD, BORDER, 6));
-            setPadding(dp(c, 12), dp(c, 10), dp(c, 12), dp(c, 10));
-            setMinHeight(dp(c, 48));
+            setTypeface(fontRegular(c));
+            setIncludeFontPadding(false);
+            setBackground(round(c, CARD, BORDER_SOFT, 10));
+            setPadding(dp(c, 14), dp(c, 12), dp(c, 14), dp(c, 12));
+            setMinHeight(dp(c, 50));
             setGravity(Gravity.CENTER_VERTICAL);
             setClickable(true);
             setFocusable(true);
@@ -450,9 +556,11 @@ public class Ui {
             super(c);
             setTextSize(15);
             setTextColor(TEXT);
-            setBackground(round(c, CARD, BORDER, 6));
-            setPadding(dp(c, 12), dp(c, 10), dp(c, 12), dp(c, 10));
-            setMinHeight(dp(c, 48));
+            setTypeface(fontRegular(c));
+            setIncludeFontPadding(false);
+            setBackground(round(c, CARD, BORDER_SOFT, 10));
+            setPadding(dp(c, 14), dp(c, 12), dp(c, 14), dp(c, 12));
+            setMinHeight(dp(c, 50));
             setGravity(Gravity.CENTER_VERTICAL);
             setClickable(true);
             setFocusable(true);
@@ -512,6 +620,7 @@ public class Ui {
                 .setPositiveButton(positive, null)
                 .create();
         d.show();
+        styleDialog(d);
         d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -521,8 +630,25 @@ public class Ui {
         return d;
     }
 
+    private static void styleDialog(AlertDialog d) {
+        if (d == null) return;
+        Context c = d.getContext();
+        android.widget.Button positive = d.getButton(AlertDialog.BUTTON_POSITIVE);
+        if (positive != null) {
+            positive.setAllCaps(false);
+            positive.setTypeface(fontMedium(c));
+            positive.setTextSize(14);
+        }
+        android.widget.Button negative = d.getButton(AlertDialog.BUTTON_NEGATIVE);
+        if (negative != null) {
+            negative.setAllCaps(false);
+            negative.setTypeface(fontMedium(c));
+            negative.setTextSize(14);
+        }
+    }
+
     public static void confirm(Activity a, String title, String message, String positive, final Runnable onYes) {
-        new AlertDialog.Builder(a)
+        AlertDialog d = new AlertDialog.Builder(a)
                 .setTitle(title)
                 .setMessage(message)
                 .setNegativeButton("Batal", null)
@@ -533,14 +659,16 @@ public class Ui {
                     }
                 })
                 .show();
+        styleDialog(d);
     }
 
     public static void alert(Activity a, String title, String message) {
-        new AlertDialog.Builder(a)
+        AlertDialog d = new AlertDialog.Builder(a)
                 .setTitle(title)
                 .setMessage(message)
                 .setPositiveButton("Tutup", null)
                 .show();
+        styleDialog(d);
     }
 
     /** Bungkus konten agar bisa digulir vertikal. */
@@ -643,8 +771,10 @@ public class Ui {
         t.setText(s == null ? "" : s);
         t.setTextSize(12);
         t.setTextColor(header ? PETROL : TEXT);
-        if (header) t.setTypeface(null, Typeface.BOLD);
-        t.setPadding(dp(c, 8), dp(c, 8), dp(c, 8), dp(c, 8));
+        t.setTypeface(header ? fontMedium(c) : fontRegular(c));
+        t.setIncludeFontPadding(false);
+        t.setLineSpacing(0, 1.14f);
+        t.setPadding(dp(c, 9), dp(c, 9), dp(c, 9), dp(c, 9));
         t.setLayoutParams(new LinearLayout.LayoutParams(dp(c, widthDp), ViewGroup.LayoutParams.WRAP_CONTENT));
         return t;
     }

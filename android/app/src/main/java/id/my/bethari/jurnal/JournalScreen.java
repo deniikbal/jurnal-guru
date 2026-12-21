@@ -220,14 +220,17 @@ public class JournalScreen extends Screen {
                         + "–" + Ui.str(row, "jamSelesai")
                         + (api.isAdmin() && Ui.str(row, "teacherName").length() > 0
                         ? " · " + Ui.str(row, "teacherName") : ""), 12, Ui.MUTED, false));
+                LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                mlp.topMargin = dp(6);
                 TextView materi = Ui.text(host, Ui.str(row, "materi"), 13, Ui.TEXT, false);
                 materi.setMaxLines(4);
-                materi.setPadding(0, dp(6), 0, dp(4));
-                card.addView(materi);
+                card.addView(materi, mlp);
                 LinearLayout badges = Ui.row(host);
                 if (row.optBoolean("hasAssessment", false)) {
                     badges.addView(Ui.badge(host, "Ada penilaian", Ui.TABLE_HEADER, Ui.PETROL));
-                    String detail = Ui.str(row, "assessmentType");
+                    String detail = Ui.str(row, "assessmentName");
+                    if (detail.length() == 0) detail = Ui.str(row, "assessmentType");
                     if (detail.length() == 0) detail = "Penilaian";
                     if (!row.isNull("assessmentWeight")) detail += " (" + Ui.numField(row, "assessmentWeight") + "%)";
                     detail += " • " + Ui.intVal(row, "jumlahSiswa", 0) + " siswa";

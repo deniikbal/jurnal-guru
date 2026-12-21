@@ -3,6 +3,7 @@ package id.my.bethari.jurnal;
 import android.text.InputType;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.AdapterView;
 import android.widget.CompoundButton;
 import android.widget.EditText;
 import android.widget.LinearLayout;
@@ -25,11 +26,16 @@ public class JournalFormScreen extends Screen {
     private EditText materiField;
     private Switch assessmentSwitch;
     private Spinner weightSpinner;
+    private Spinner nameSpinner;
+    private JSONArray nameOptions = new JSONArray();
+    private String lastWeightId = "";
     private final List<String> weightIds = new ArrayList<String>();
+    private final List<String> nameIds = new ArrayList<String>();
     private final List<String> studentIds = new ArrayList<String>();
     private final List<EditText> scoreFields = new ArrayList<EditText>();
     private LinearLayout weightGroup;
     private LinearLayout scoresGroup;
+    private TextView nameHint;
 
     public JournalFormScreen(MainActivity host, String scheduleId, String date) {
         super(host);
@@ -81,13 +87,16 @@ public class JournalFormScreen extends Screen {
         studentIds.clear();
         scoreFields.clear();
         weightIds.clear();
+        nameIds.clear();
+        nameOptions = Common.arr(body, "assessmentNames");
         JSONObject schedule = body.optJSONObject("schedule");
         if (schedule == null) schedule = new JSONObject();
-        JSONObject journal = body.optJSONObject("journal");
+        final JSONObject journal = body.optJSONObject("journal");
         boolean isEdit = journal != null;
 
         LinearLayout meta = Ui.card(host);
         LinearLayout head = Ui.row(host);
+        head.setGravity(android.view.Gravity.CENTER_VERTICAL);
         head.addView(Ui.text(host, Ui.str(schedule, "mapel"), 16, Ui.TEXT, true));
         TextView chip = Common.chip(host, Ui.str(schedule, "classroom"));
         LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(
@@ -95,15 +104,21 @@ public class JournalFormScreen extends Screen {
         cp.leftMargin = dp(8);
         head.addView(chip, cp);
         meta.addView(head);
+        LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        mlp.topMargin = dp(4);
         meta.addView(Ui.text(host, Ui.longDate(date) + " · " + Ui.str(schedule, "hari")
                 + " · Jam ke-" + Ui.intVal(schedule, "jamKe", 0) + " · "
-                + Ui.str(schedule, "jamMulai") + "–" + Ui.str(schedule, "jamSelesai"), 12, Ui.MUTED, false));
+                + Ui.str(schedule, "jamMulai") + "–" + Ui.str(schedule, "jamSelesai"), 12.5f, Ui.MUTED, false), mlp);
         if (Ui.str(schedule, "teacherName").length() > 0) {
-            meta.addView(Ui.text(host, "Guru: " + Ui.str(schedule, "teacherName"), 12, Ui.MUTED, false));
+            LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            tp.topMargin = dp(2);
+            meta.addView(Ui.text(host, "Guru: " + Ui.str(schedule, "teacherName"), 12.5f, Ui.MUTED, false), tp);
         }
         LinearLayout.LayoutParams mp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        mp.topMargin = dp(8);
+        mp.topMargin = dp(10);
         meta.addView(isEdit ? Ui.badge(host, "Edit jurnal", Ui.TABLE_HEADER, Ui.PETROL)
                 : Ui.badge(host, "Jurnal baru", Ui.MUTED_BG, Ui.MUTED), mp);
         content.addView(meta);
@@ -118,10 +133,12 @@ public class JournalFormScreen extends Screen {
         Common.wrapField(host, form, "Materi", materiField);
 
         LinearLayout switchRow = Ui.row(host);
+        switchRow.setGravity(android.view.Gravity.CENTER_VERTICAL);
         assessmentSwitch = new Switch(host);
         assessmentSwitch.setText("Ada penilaian pada pertemuan ini");
         assessmentSwitch.setTextSize(14);
         assessmentSwitch.setTextColor(Ui.TEXT);
+        assessmentSwitch.setTypeface(Ui.fontMedium(host));
         assessmentSwitch.setChecked(journal != null && journal.optBoolean("hasAssessment", false));
         switchRow.addView(assessmentSwitch);
         form.addView(switchRow);
@@ -129,6 +146,7 @@ public class JournalFormScreen extends Screen {
         final JSONArray weights = Common.arr(body, "gradeWeights");
         weightGroup = Ui.column(host, 0);
         weightSpinner = Ui.spinner(host);
+        nameSpinner = Ui.spinner(host);
         List<String> labels = new ArrayList<String>();
         for (int i = 0; i < weights.length(); i++) {
             JSONObject w = Common.obj(weights, i);
@@ -137,16 +155,37 @@ public class JournalFormScreen extends Screen {
             labels.add(Ui.str(w, "name") + " (" + Ui.numField(w, "weight") + "%)");
         }
         if (labels.isEmpty()) {
-            labels.add("Belum ada jenis penilaian");
+            labels.add("Belum ada bobot nilai");
             weightIds.add("");
         }
-        Common.setupSpinner(weightSpinner, labels, weightIds,
-                journal != null ? Ui.str(journal, "gradeWeightId") : "");
-        Common.wrapSpinner(host, weightGroup, "Jenis penilaian", weightSpinner);
+        String initialWeightId = journal != null ? Ui.str(journal, "gradeWeightId") : "";
+        String initialNameId = journal != null ? Ui.str(journal, "assessmentNameId") : "";
+        Common.setupSpinner(weightSpinner, labels, weightIds, initialWeightId);
+        Common.wrapSpinner(host, weightGroup, "Bobot Nilai", weightSpinner);
         if (weights.length() == 0) {
             weightGroup.addView(Ui.text(host, "Belum ada bobot nilai untuk mapel ini. Tambahkan dulu di menu Bobot Nilai.",
                     12, Ui.DANGER, false));
         }
+        Common.wrapSpinner(host, weightGroup, "Nama Penilaian", nameSpinner);
+        nameHint = Ui.text(host, "Belum ada nama penilaian untuk bobot ini. Tambahkan dulu di menu Penilaian, tab Nama Penilaian.",
+                12, Ui.DANGER, false);
+        nameHint.setLineSpacing(0, 1.16f);
+        weightGroup.addView(nameHint);
+        refreshNames(initialNameId);
+        lastWeightId = weightIds.isEmpty() ? "" : Common.selectedId(weightSpinner, weightIds);
+        weightSpinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+            @Override
+            public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
+                String current = weightIds.isEmpty() ? "" : Common.selectedId(weightSpinner, weightIds);
+                if (current.equals(lastWeightId)) return;
+                lastWeightId = current;
+                refreshNames("");
+            }
+
+            @Override
+            public void onNothingSelected(AdapterView<?> parent) {
+            }
+        });
         form.addView(weightGroup);
         content.addView(form, fp);
 
@@ -160,14 +199,18 @@ public class JournalFormScreen extends Screen {
                 JSONObject s = Common.obj(students, i);
                 if (s == null) continue;
                 LinearLayout row = Ui.card(host);
-                row.setPadding(dp(12), dp(8), dp(12), dp(8));
+                row.setPadding(dp(14), dp(10), dp(14), dp(10));
                 LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
                 lp.topMargin = dp(8);
                 LinearLayout line = Ui.row(host);
+                line.setGravity(android.view.Gravity.CENTER_VERTICAL);
                 LinearLayout textCol = Ui.column(host, 0);
                 textCol.addView(Ui.text(host, Ui.str(s, "name"), 14, Ui.TEXT, true));
-                textCol.addView(Ui.text(host, "NIS " + Ui.str(s, "nis"), 11, Ui.MUTED, false));
+                LinearLayout.LayoutParams nlp = new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                nlp.topMargin = dp(2);
+                textCol.addView(Ui.text(host, "NIS " + Ui.str(s, "nis"), 11, Ui.MUTED, false), nlp);
                 line.addView(textCol, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
                 EditText score = Ui.numberInput(host, "0–100");
                 score.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
@@ -175,7 +218,9 @@ public class JournalFormScreen extends Screen {
                 if (s.has("score") && !s.isNull("score")) {
                     score.setText(Ui.num(Ui.doubleVal(s, "score", Double.NaN)));
                 }
-                line.addView(score, new LinearLayout.LayoutParams(dp(92), ViewGroup.LayoutParams.WRAP_CONTENT));
+                LinearLayout.LayoutParams scp = new LinearLayout.LayoutParams(dp(92), ViewGroup.LayoutParams.WRAP_CONTENT);
+                scp.leftMargin = dp(10);
+                line.addView(score, scp);
                 row.addView(line);
                 scoresGroup.addView(row, lp);
                 studentIds.add(Ui.str(s, "id"));
@@ -206,6 +251,28 @@ public class JournalFormScreen extends Screen {
         }), bp);
     }
 
+    private void refreshNames(String preferredId) {
+        nameIds.clear();
+        List<String> labels = new ArrayList<String>();
+        String weightId = weightIds.isEmpty() ? "" : Common.selectedId(weightSpinner, weightIds);
+        if (weightId.length() > 0) {
+            for (int i = 0; i < nameOptions.length(); i++) {
+                JSONObject n = nameOptions.optJSONObject(i);
+                if (n == null) continue;
+                if (!weightId.equals(Ui.str(n, "gradeWeightId"))) continue;
+                nameIds.add(Ui.str(n, "id"));
+                labels.add(Ui.str(n, "name"));
+            }
+        }
+        if (labels.isEmpty()) {
+            labels.add(weightId.length() == 0 ? "Pilih bobot nilai dulu" : "Belum ada nama penilaian");
+            nameIds.add("");
+        }
+        Ui.setItems(nameSpinner, labels, Math.max(0, nameIds.indexOf(preferredId)));
+        nameSpinner.setEnabled(nameIds.size() > 0 && nameIds.get(0).length() > 0);
+        nameHint.setVisibility(nameSpinner.isEnabled() ? View.GONE : View.VISIBLE);
+    }
+
     private void save() {
         String materi = materiField.getText().toString().trim();
         if (materi.length() < 3) {
@@ -214,12 +281,18 @@ public class JournalFormScreen extends Screen {
         }
         boolean hasAssessment = assessmentSwitch.isChecked();
         String weightId = "";
+        String nameId = "";
         if (hasAssessment) {
-            if (weightIds.isEmpty() || Common.selectedId(weightSpinner, weightIds).length() == 0) {
-                host.toast("Pilih jenis penilaian. Bila daftar kosong, tambahkan dulu di menu Bobot Nilai.");
+            weightId = Common.selectedId(weightSpinner, weightIds);
+            if (weightId.length() == 0) {
+                host.toast("Pilih bobot nilai. Bila daftar kosong, tambahkan dulu di menu Bobot Nilai.");
                 return;
             }
-            weightId = Common.selectedId(weightSpinner, weightIds);
+            nameId = Common.selectedId(nameSpinner, nameIds);
+            if (nameId.length() == 0) {
+                host.toast("Pilih nama penilaian. Bila daftar kosong, tambahkan dulu di menu Penilaian, tab Nama Penilaian.");
+                return;
+            }
         }
         try {
             JSONArray scores = new JSONArray();
@@ -246,7 +319,10 @@ public class JournalFormScreen extends Screen {
             body.put("date", date);
             body.put("materi", materi);
             body.put("hasAssessment", hasAssessment);
-            if (hasAssessment) body.put("gradeWeightId", weightId);
+            if (hasAssessment) {
+                body.put("gradeWeightId", weightId);
+                body.put("assessmentNameId", nameId);
+            }
             body.put("scores", scores);
             host.showLoading("Menyimpan jurnal...");
             api.post("/journals/session", body, new Api.Cb() {

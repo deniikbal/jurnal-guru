@@ -124,14 +124,18 @@ public class AttendanceFormScreen extends Screen {
             JSONObject s = Common.obj(students, i);
             if (s == null) continue;
             LinearLayout card = Ui.card(host);
-            card.setPadding(dp(12), dp(10), dp(12), dp(10));
+            card.setPadding(dp(14), dp(10), dp(14), dp(10));
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             lp.topMargin = dp(8);
             LinearLayout row = Ui.row(host);
+            row.setGravity(android.view.Gravity.CENTER_VERTICAL);
             LinearLayout textCol = Ui.column(host, 0);
-            textCol.addView(Ui.text(host, Ui.str(s, "name"), 13, Ui.TEXT, true));
-            textCol.addView(Ui.text(host, "NIS " + Ui.str(s, "nis"), 10, Ui.MUTED, false));
+            textCol.addView(Ui.text(host, Ui.str(s, "name"), 14, Ui.TEXT, true));
+            LinearLayout.LayoutParams nl = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            nl.topMargin = dp(2);
+            textCol.addView(Ui.text(host, "NIS " + Ui.str(s, "nis"), 11, Ui.MUTED, false), nl);
             row.addView(textCol, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
             LinearLayout statusRow = Ui.row(host);
@@ -148,7 +152,7 @@ public class AttendanceFormScreen extends Screen {
                 b.setContentDescription(STATUSES[k]);
                 b.setTooltipText(STATUSES[k]);
                 b.setTextSize(12);
-                b.setTypeface(null, Typeface.BOLD);
+                b.setTypeface(Ui.fontMedium(host));
                 b.setGravity(android.view.Gravity.CENTER);
                 b.setIncludeFontPadding(false);
                 b.setMinWidth(0);

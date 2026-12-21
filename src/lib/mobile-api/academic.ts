@@ -31,6 +31,7 @@ import { formatPercent, monthStartISO, todayISO } from "@/lib/format";
 import { isUuid } from "@/lib/ids";
 import {
   DAYS,
+  assessmentNameSchema,
   attendanceSessionSchema,
   attendanceStatusSchema,
   journalInputSchema,
@@ -1060,6 +1061,179 @@ export async function handleAcademicRoutes(
   }
 
   // ---------------- Assessments ----------------
+  if (path === "assessment-names" && method === "GET") {
+    await requireApiSession(request, true);
+    const mapelId = url.searchParams.get("mapelId") ?? "";
+    const cond =
+      mapelId && isUuid(mapelId)
+        ? eq(gradeWeights.subjectId, mapelId)
+        : undefined;
+    const [rows, weightRows] = await Promise.all([
+      db
+        .select({
+          id: assessmentNames.id,
+          name: assessmentNames.name,
+          gradeWeightId: assessmentNames.gradeWeightId,
+          weightName: gradeWeights.name,
+          weight: gradeWeights.weight,
+          mapel: subjects.mapel,
+          used: count(journals.id),
+        })
+        .from(assessmentNames)
+        .innerJoin(
+          gradeWeights,
+          eq(assessmentNames.gradeWeightId, gradeWeights.id),
+        )
+        .innerJoin(subjects, eq(gradeWeights.subjectId, subjects.id))
+        .leftJoin(journals, eq(journals.assessmentNameId, assessmentNames.id))
+        .where(cond)
+        .groupBy(
+          assessmentNames.id,
+          assessmentNames.name,
+          assessmentNames.gradeWeightId,
+          gradeWeights.name,
+          gradeWeights.weight,
+          subjects.mapel,
+        )
+        .orderBy(
+          asc(subjects.mapel),
+          desc(gradeWeights.weight),
+          asc(gradeWeights.name),
+          asc(assessmentNames.name),
+        ),
+      db
+        .select({
+          id: gradeWeights.id,
+          subjectId: gradeWeights.subjectId,
+          mapel: subjects.mapel,
+          name: gradeWeights.name,
+          weight: gradeWeights.weight,
+        })
+        .from(gradeWeights)
+        .innerJoin(subjects, eq(gradeWeights.subjectId, subjects.id))
+        .orderBy(
+          asc(subjects.mapel),
+          asc(gradeWeights.createdAt),
+          asc(gradeWeights.name),
+        ),
+    ]);
+    return json({
+      items: rows.map((row) => ({ ...row, used: Number(row.used) })),
+      weights: weightRows,
+    });
+  }
+
+  if (path === "assessment-names" && method === "POST") {
+    await requireApiSession(request, true);
+    const body = await readJson(request);
+    const parsed = assessmentNameSchema.safeParse({
+      name: body.name,
+      gradeWeightId: body.gradeWeightId,
+    });
+    if (!parsed.success) throw new ApiError(400, firstZodError(parsed.error));
+    const { name, gradeWeightId } = parsed.data;
+    const [weight] = await db
+      .select({ id: gradeWeights.id })
+      .from(gradeWeights)
+      .where(eq(gradeWeights.id, gradeWeightId))
+      .limit(1);
+    if (!weight) throw new ApiError(404, "Bobot nilai tidak ditemukan.");
+    const [duplicate] = await db
+      .select({ id: assessmentNames.id })
+      .from(assessmentNames)
+      .where(
+        and(
+          eq(assessmentNames.gradeWeightId, gradeWeightId),
+          sql`lower(${assessmentNames.name}) = lower(${name})`,
+        ),
+      )
+      .limit(1);
+    if (duplicate) {
+      throw new ApiError(409, "Nama penilaian sudah ada pada bobot nilai ini.");
+    }
+    const [created] = await db
+      .insert(assessmentNames)
+      .values({ name, gradeWeightId })
+      .returning({ id: assessmentNames.id });
+    return json({ item: { id: created.id, name, gradeWeightId } }, 201);
+  }
+
+  if (head === "assessment-names" && segments.length === 2 && method === "PUT") {
+    await requireApiSession(request, true);
+    if (!isUuid(id)) throw new ApiError(400, "Data tidak valid.");
+    const body = await readJson(request);
+    const parsed = assessmentNameSchema.safeParse({
+      name: body.name,
+      gradeWeightId: body.gradeWeightId,
+    });
+    if (!parsed.success) throw new ApiError(400, firstZodError(parsed.error));
+    const { name, gradeWeightId } = parsed.data;
+    const [existing] = await db
+      .select()
+      .from(assessmentNames)
+      .where(eq(assessmentNames.id, id))
+      .limit(1);
+    if (!existing) throw new ApiError(404, "Nama penilaian tidak ditemukan.");
+    if (existing.gradeWeightId !== gradeWeightId) {
+      const [used] = await db
+        .select({ total: count() })
+        .from(journals)
+        .where(eq(journals.assessmentNameId, id));
+      if (Number(used?.total ?? 0) > 0) {
+        throw new ApiError(
+          400,
+          "Penilaian ini sudah dipakai di jurnal. Bobot nilainya tidak bisa dipindah; ubah nama saja atau ganti dulu penilaian di jurnal terkait.",
+        );
+      }
+    }
+    const [duplicate] = await db
+      .select({ id: assessmentNames.id })
+      .from(assessmentNames)
+      .where(
+        and(
+          eq(assessmentNames.gradeWeightId, gradeWeightId),
+          sql`lower(${assessmentNames.name}) = lower(${name})`,
+        ),
+      )
+      .limit(1);
+    if (duplicate && duplicate.id !== id) {
+      throw new ApiError(409, "Nama penilaian sudah ada pada bobot nilai ini.");
+    }
+    const updated = await db
+      .update(assessmentNames)
+      .set({ name, gradeWeightId, updatedAt: new Date() })
+      .where(eq(assessmentNames.id, id))
+      .returning({ id: assessmentNames.id });
+    if (updated.length === 0) {
+      throw new ApiError(404, "Nama penilaian tidak ditemukan.");
+    }
+    return json({ item: { id, name, gradeWeightId } });
+  }
+
+  if (head === "assessment-names" && segments.length === 2 && method === "DELETE") {
+    await requireApiSession(request, true);
+    if (!isUuid(id)) throw new ApiError(400, "Data tidak valid.");
+    const [used] = await db
+      .select({ total: count() })
+      .from(journals)
+      .where(eq(journals.assessmentNameId, id));
+    const usedCount = Number(used?.total ?? 0);
+    if (usedCount > 0) {
+      throw new ApiError(
+        409,
+        `Nama penilaian masih dipakai di ${usedCount} jurnal. Ganti penilaian di jurnal tersebut dulu sebelum menghapus.`,
+      );
+    }
+    const removed = await db
+      .delete(assessmentNames)
+      .where(eq(assessmentNames.id, id))
+      .returning({ id: assessmentNames.id });
+    if (removed.length === 0) {
+      throw new ApiError(404, "Nama penilaian tidak ditemukan.");
+    }
+    return json({ ok: true });
+  }
+
   if (path === "assessments" && method === "GET") {
     const session = await requireApiSession(request);
     const isAdmin = session.role === "admin";

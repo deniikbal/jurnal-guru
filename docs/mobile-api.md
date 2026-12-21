@@ -60,6 +60,16 @@ Format tanggal `YYYY-MM-DD`, jam `HH:MM`.
 - `DELETE /grade-weights/{id}` → `{ok:true}`.
   Validasi: nama unik per mapel, total bobot mapel ≤ 100%, weight 0.01–100.
 
+### Nama Penilaian (admin)
+- `GET /assessment-names?mapelId=` → `{items:[{id,name,gradeWeightId,weightName,weight,mapel,used}],
+  weights:[{id,subjectId,mapel,name,weight}]}`
+  (items = katalog nama penilaian, used = jumlah jurnal yang memakai nama ini; weights = semua bobot nilai
+  untuk pilihan saat membuat/mengubah nama penilaian).
+- `POST /assessment-names` `{name,gradeWeightId}` → 201 `{item:{id,name,gradeWeightId}}`.
+- `PUT /assessment-names/{id}` `{name,gradeWeightId}` → `{item}`; bobot tidak bisa dipindah bila `used > 0`.
+- `DELETE /assessment-names/{id}` → `{ok:true}`; ditolak 409 bila masih dipakai di jurnal.
+  Validasi: nama 2–80 karakter, unik per bobot (case-insensitive).
+
 ### Guru (admin)
 - `GET /teachers?page=1&pageSize=10&q=` → `{items:[{id,name,email,isActive,createdAt}],
   total,page,totalPages,pageSize,stats:{active,inactive,schoolEmail,waliKelas}}` (urut nama A–Z case-insensitive).
@@ -119,8 +129,8 @@ Format tanggal `YYYY-MM-DD`, jam `HH:MM`.
   summary:{attendancePercent,totalAttendance,totalHadir,journalCount,journalsWithAssessment,
   assessmentCount,jenisPenilaian,averageScore,scoreCount,studentCount},
   attendance:[{studentId,name,hadir,sakit,izin,alpa,total,percent}],
-  journals:[{id,date,hari,jamKe,jamMulai,jamSelesai,mapel,teacherName,materi,hasAssessment,weightName,weight,jumlah,rata}],
-  rekap:{columns:[{journalId,label,group,weight,date,mapel,weightName}],
+  journals:[{id,date,hari,jamKe,jamMulai,jamSelesai,mapel,teacherName,materi,hasAssessment,assessmentName,weightName,weight,jumlah,rata}],
+  rekap:{columns:[{journalId,label,group,weight,date,mapel,assessmentName,weightName}],
   rows:[{studentId,name,scores:[number|null,...],average:number|null}]}}`.
   Bila classroomId kosong → kelas pertama natural. `reports` memakai data yang sama seperti halaman `/reports`.
 

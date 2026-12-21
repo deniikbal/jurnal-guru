@@ -64,7 +64,9 @@ public class Common {
     }
 
     public static TextView bigValue(Activity a, String value) {
-        return Ui.text(a, value, 22, Ui.TEXT, true);
+        TextView t = Ui.text(a, value, 24, Ui.TEXT, true);
+        t.setTypeface(Ui.fontBold(a));
+        return t;
     }
 
     public static LinearLayout statCard(Activity a, String label, String value, String hint) {
@@ -73,26 +75,34 @@ public class Common {
 
     public static LinearLayout statCard(Activity a, String label, String value, String hint, int iconRes) {
         LinearLayout card = Ui.card(a);
+        card.setMinimumHeight(Ui.dp(a, 118));
         LinearLayout top = Ui.row(a);
         top.setGravity(Gravity.TOP);
         if (iconRes != 0) {
             card.setBackground(Ui.round(a, iconTileBg(iconRes), 0, 12));
-            LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(Ui.dp(a, 22), Ui.dp(a, 22));
-            ilp.rightMargin = Ui.dp(a, 8);
-            top.addView(Ui.icon(a, iconRes, 22, iconTileTint(iconRes)), ilp);
+            LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(Ui.dp(a, 24), Ui.dp(a, 24));
+            ilp.rightMargin = Ui.dp(a, 10);
+            ilp.topMargin = Ui.dp(a, 2);
+            top.addView(Ui.icon(a, iconRes, 24, iconTileTint(iconRes)), ilp);
         }
-        card.setPadding(Ui.dp(a, 12), Ui.dp(a, 12), Ui.dp(a, 12), Ui.dp(a, 12));
+        card.setPadding(Ui.dp(a, 14), Ui.dp(a, 14), Ui.dp(a, 14), Ui.dp(a, 14));
         LinearLayout col = Ui.column(a, 0);
-        col.addView(Ui.text(a, label, 10, Ui.MUTED, true));
+        TextView labelView = Ui.text(a, label, 11, Ui.TEXT, true);
+        labelView.setMaxLines(2);
+        labelView.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        col.addView(labelView);
         LinearLayout.LayoutParams vp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        vp.topMargin = Ui.dp(a, 3);
+        vp.topMargin = Ui.dp(a, 6);
         col.addView(bigValue(a, value), vp);
         if (hint != null && hint.length() > 0) {
             LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            hp.topMargin = Ui.dp(a, 2);
-            col.addView(Ui.text(a, hint, 10, Ui.MUTED, false), hp);
+            hp.topMargin = Ui.dp(a, 4);
+            TextView hintView = Ui.text(a, hint, 11, Ui.MUTED, false);
+            hintView.setMaxLines(2);
+            hintView.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            col.addView(hintView, hp);
         }
         top.addView(col, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         card.addView(top);
@@ -110,7 +120,7 @@ public class Common {
             row.setGravity(Gravity.TOP);
             LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            rp.topMargin = Ui.dp(a, 8);
+            rp.topMargin = Ui.dp(a, 10);
             parent.addView(row, rp);
             int iconL = icons != null && i < icons.length ? icons[i] : 0;
             LinearLayout left = statCard(a, labels[i], values[i], hints[i], iconL);
@@ -129,13 +139,13 @@ public class Common {
         TextView t = Ui.sectionTitle(a, title);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.topMargin = Ui.dp(a, 18);
+        lp.topMargin = Ui.dp(a, 22);
         parent.addView(t, lp);
         if (subtitle != null && subtitle.length() > 0) {
             LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            sp.topMargin = Ui.dp(a, 2);
-            sp.bottomMargin = Ui.dp(a, 6);
+            sp.topMargin = Ui.dp(a, 4);
+            sp.bottomMargin = Ui.dp(a, 8);
             parent.addView(Ui.muted(a, subtitle), sp);
         }
     }
@@ -168,19 +178,24 @@ public class Common {
         card.setFocusable(true);
         card.setOnClickListener(onClick);
         Ui.ripple(card);
-        card.setPadding(Ui.dp(a, 10), Ui.dp(a, 10), Ui.dp(a, 10), Ui.dp(a, 10));
+        card.setMinimumHeight(Ui.dp(a, 96));
+        card.setPadding(Ui.dp(a, 12), Ui.dp(a, 12), Ui.dp(a, 12), Ui.dp(a, 12));
         LinearLayout top = Ui.row(a);
         top.setGravity(Gravity.TOP);
-        LinearLayout box = Ui.iconBox(a, iconRes, 34, 18, iconTileBg(iconRes), iconTileTint(iconRes));
-        LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(Ui.dp(a, 34), Ui.dp(a, 34));
-        blp.rightMargin = Ui.dp(a, 8);
+        LinearLayout box = Ui.iconBox(a, iconRes, 36, 19, iconTileBg(iconRes), iconTileTint(iconRes));
+        LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(Ui.dp(a, 36), Ui.dp(a, 36));
+        blp.rightMargin = Ui.dp(a, 10);
         top.addView(box, blp);
         LinearLayout col = Ui.column(a, 0);
-        col.addView(Ui.text(a, label, 12.5f, Ui.TEXT, true));
-        TextView d = Ui.text(a, desc, 10f, Ui.MUTED, false);
-        d.setLineSpacing(0, 1.15f);
+        col.addView(Ui.text(a, label, 13, Ui.TEXT, true));
+        TextView d = Ui.text(a, desc, 11, Ui.MUTED, false);
+        d.setLineSpacing(0, 1.14f);
         d.setMaxLines(2);
-        col.addView(d);
+        d.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        LinearLayout.LayoutParams dp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        dp.topMargin = Ui.dp(a, 3);
+        col.addView(d, dp);
         top.addView(col, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         card.addView(top);
         return card;
@@ -225,16 +240,17 @@ public class Common {
         tile.setGravity(Gravity.CENTER_VERTICAL);
         tile.setBackground(Ui.round(a, Ui.CARD, Ui.BORDER_SOFT, 10));
         Ui.ripple(tile);
-        int p = Ui.dp(a, 10);
+        tile.setMinimumHeight(Ui.dp(a, 48));
+        int p = Ui.dp(a, 11);
         tile.setPadding(p, p, p, p);
         tile.setClickable(true);
         tile.setFocusable(true);
         tile.setOnClickListener(onClick);
-        LinearLayout box = Ui.iconBox(a, iconRes, 32, 17, iconTileBg(iconRes), iconTileTint(iconRes));
-        LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(Ui.dp(a, 32), Ui.dp(a, 32));
-        blp.rightMargin = Ui.dp(a, 8);
+        LinearLayout box = Ui.iconBox(a, iconRes, 34, 18, iconTileBg(iconRes), iconTileTint(iconRes));
+        LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(Ui.dp(a, 34), Ui.dp(a, 34));
+        blp.rightMargin = Ui.dp(a, 9);
         tile.addView(box, blp);
-        tile.addView(Ui.text(a, label, 12, Ui.TEXT, true),
+        tile.addView(Ui.text(a, label, 13, Ui.TEXT, true),
                 new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         return tile;
     }
@@ -251,7 +267,7 @@ public class Common {
         prev.setEnabled(page > 1);
         prev.setAlpha(page > 1 ? 1f : 0.45f);
         row.addView(prev);
-        TextView info = Ui.text(a, "Hal. " + page + " / " + totalPages, 12, Ui.MUTED, false);
+        TextView info = Ui.text(a, "Hal. " + page + " / " + totalPages, 13, Ui.MUTED, false);
         LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         ilp.leftMargin = Ui.dp(a, 8);
         ilp.rightMargin = Ui.dp(a, 8);

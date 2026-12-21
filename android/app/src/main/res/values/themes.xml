@@ -7,6 +7,14 @@
         <item name="android:windowLightStatusBar">false</item>
         <item name="android:colorAccent">@color/petrol</item>
         <item name="android:windowActionModeOverlay">true</item>
+        <item name="android:fontFamily">@font/google_sans</item>
+        <item name="android:alertDialogTheme">@style/Theme.JurnalGuru.Dialog</item>
+    </style>
+
+    <style name="Theme.JurnalGuru.Dialog" parent="@android:style/Theme.Material.Light.Dialog.Alert">
+        <item name="android:fontFamily">@font/google_sans</item>
+        <item name="android:textColorPrimary">@color/text_primary</item>
+        <item name="android:colorAccent">@color/petrol</item>
     </style>
 
     <style name="Theme.JurnalGuru.Splash" parent="Theme.JurnalGuru">

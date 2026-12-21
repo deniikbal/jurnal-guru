@@ -37,6 +37,7 @@ public class LoginScreen extends Screen {
         LinearLayout logoBox = Ui.iconBox(host, R.drawable.ic_journal, 52, 28, 0x26FFFFFF, Ui.WHITE);
         hero.addView(logoBox, new LinearLayout.LayoutParams(dp(52), dp(52)));
         TextView brand = Ui.text(host, "Jurnal Guru", 27, Ui.WHITE, true);
+        brand.setTypeface(Ui.fontBold(host));
         LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         blp.topMargin = dp(14);

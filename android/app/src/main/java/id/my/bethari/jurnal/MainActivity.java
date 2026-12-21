@@ -80,9 +80,10 @@ public class MainActivity extends Activity {
         });
         header.addView(backView, new LinearLayout.LayoutParams(dp(48), dp(48)));
 
-        titleView = Ui.text(this, "Jurnal Guru", 18, Ui.WHITE, true);
+        titleView = Ui.text(this, "Jurnal Guru", 19, Ui.WHITE, true);
+        titleView.setTypeface(Ui.fontBold(this));
         titleView.setSingleLine(true);
-        titleView.setPadding(dp(4), 0, 0, 0);
+        titleView.setPadding(dp(6), 0, 0, 0);
         titleView.setEllipsize(android.text.TextUtils.TruncateAt.END);
         header.addView(titleView, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
@@ -109,7 +110,7 @@ public class MainActivity extends Activity {
         menuView.setFocusable(true);
 
         col.addView(header, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(60)));
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(64)));
 
         content = new FrameLayout(this);
         col.addView(content, new LinearLayout.LayoutParams(

@@ -9,7 +9,7 @@ AndroidX/WebView) dan memanggil REST API server di
 ## Spesifikasi
 
 - Package: `id.my.bethari.jurnal`
-- Nama aplikasi: **Jurnal Guru**, versi `2.4.0` (versionCode 6)
+- Nama aplikasi: **Jurnal Guru**, versi `2.5.0` (versionCode 7)
 - minSdk 26 (Android 8.0+), targetSdk 34, compileSdk 35
 - Java murni + `org.json` + `HttpURLConnection`; tanpa dependency eksternal
 - Tampilan mengikuti DESIGN.md: petrol `#0F4F5C`, netral hangat `#F6F4EF`,
@@ -37,8 +37,13 @@ AndroidX/WebView) dan memanggil REST API server di
   tambah/edit jurnal (pilih jadwal & tanggal, materi, switch Ada penilaian,
   jenis penilaian sesuai mapel, nilai 0–100 per siswa, kosong = tidak dinilai).
 - **Penilaian**: tab **Daftar Nilai** (5 kartu statistik, daftar penilaian,
-  tombol Isi Nilai) dan tab **Rekap Nilai** (tabel per kelas: nama siswa ×
-  kolom penilaian + rata-rata, bisa digeser horizontal).
+  tombol Isi Nilai), tab **Rekap Nilai** (tabel per kelas: nama siswa ×
+  kolom penilaian + rata-rata, bisa digeser horizontal), dan tab **Nama
+  Penilaian** (admin: buat/edit/hapus nama penilaian dan hubungkan ke bobot
+  nilai; nama yang sudah dipakai di jurnal tidak bisa dipindah bobot/dihapus).
+- **Jurnal Harian** saat Ada penilaian: pilih **Bobot Nilai** lalu pilih
+  **Nama Penilaian** milik bobot itu; daftar penilaian, laporan, dan rekap
+  menampilkan nama penilaian (contoh Quiz 1), bukan hanya nama bobot.
 - **Master Data (admin)**:
   - **Siswa**: cari nama/NIS, filter kelas, pagination, tambah/edit/hapus.
   - **Kelas**: daftar + jumlah siswa + wali kelas, tambah/edit/hapus.
@@ -85,6 +90,17 @@ Dial: ENERGY 1 / RHYTHM 2 / MOTION 1. Bahasa visual mengikuti DESIGN.md
 - Kehadiran 2.4: status per siswa memakai empat tombol ringkas 44x44dp
   (`H/S/I/A`, teks 12sp) alih-alih dropdown; warna status sama dengan badge
   web (hijau, kuning, biru, merah). Kontras teks terukur 5,93:1 sampai 7,04:1.
+- Tipografi 2.5: seluruh aplikasi memakai **Google Sans** (Regular 400,
+  Medium 500, Bold 700; berkas TTF di `res/font/`, keluarga yang sama dengan
+  font web Google Sans Flex sehingga tampilan Android dan web konsisten).
+  Judul halaman dan angka utama memakai Bold; judul bagian, label, tombol,
+  badge, dan header tabel memakai Medium; isi memakai Regular. Teks memakai
+  `includeFontPadding=false` dan line spacing 1.14 supaya baris lebih rapat dan
+  rapi. Spinner memakai adapter font sendiri dengan ikon chevron kanan.
+- Tata letak 2.5: kartu statistik dan menu diberi padding, tinggi minimum, serta
+  jarak antar-bagian yang lebih lega; tab Penilaian memakai tombol tab ringkas
+  44dp agar tiga tab muat dalam satu baris; input, spinner, dan pemilih
+  tanggal/jam diseragamkan (radius 10dp, tinggi 50dp).
 
 ## Build
 
@@ -101,7 +117,7 @@ Script menjalankan `aapt2 compile` → `aapt2 link` → `javac` → `d8` →
 `zipalign` → `apksigner`. Hasil:
 
 ```
-android/releases/jurnal-guru-2.4.0.apk
+android/releases/jurnal-guru-2.5.0.apk
 ```
 
 Keystore sama dengan v1 (`android/keystore/jurnal-guru.jks`, password default
@@ -113,7 +129,7 @@ Studio.
 
 ## Instalasi
 
-1. Kirim `jurnal-guru-2.4.0.apk` ke HP Android.
+1. Kirim `jurnal-guru-2.5.0.apk` ke HP Android.
 2. Buka file APK, izinkan **Instal aplikasi dari sumber ini**.
 3. Buka aplikasi **Jurnal Guru** lalu login memakai akun yang sama dengan web
    (admin atau guru).
