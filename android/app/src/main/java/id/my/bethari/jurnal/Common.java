@@ -143,10 +143,11 @@ public class Common {
     /** Kartu menu berikon untuk dashboard. */
     public static LinearLayout menuCard(Activity a, String label, String desc, int iconRes, View.OnClickListener onClick) {
         LinearLayout card = Ui.card(a);
-        card.setPadding(Ui.dp(a, 10), Ui.dp(a, 10), Ui.dp(a, 10), Ui.dp(a, 10));
         card.setClickable(true);
         card.setFocusable(true);
         card.setOnClickListener(onClick);
+        Ui.ripple(card);
+        card.setPadding(Ui.dp(a, 10), Ui.dp(a, 10), Ui.dp(a, 10), Ui.dp(a, 10));
         LinearLayout top = Ui.row(a);
         top.setGravity(Gravity.TOP);
         LinearLayout box = Ui.iconBox(a, iconRes, 34, 18, Ui.PETROL_SOFT, Ui.PETROL);
@@ -202,6 +203,7 @@ public class Common {
         tile.setOrientation(LinearLayout.HORIZONTAL);
         tile.setGravity(Gravity.CENTER_VERTICAL);
         tile.setBackground(Ui.round(a, Ui.CARD, Ui.BORDER_SOFT, 10));
+        Ui.ripple(tile);
         int p = Ui.dp(a, 10);
         tile.setPadding(p, p, p, p);
         tile.setClickable(true);

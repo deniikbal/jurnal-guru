@@ -6,8 +6,11 @@ import android.app.DatePickerDialog;
 import android.app.TimePickerDialog;
 import android.content.Context;
 import android.content.DialogInterface;
+import android.content.res.ColorStateList;
 import android.graphics.Typeface;
+import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.RippleDrawable;
 import android.text.InputType;
 import android.view.Gravity;
 import android.view.View;
@@ -84,6 +87,17 @@ public class Ui {
             g.setStroke(dp(c, 1), stroke);
         }
         return g;
+    }
+
+    public static Drawable pressable(Context c, int fill, int stroke, float radiusDp) {
+        return new RippleDrawable(ColorStateList.valueOf(0x1F000000), round(c, fill, stroke, radiusDp), null);
+    }
+
+    public static void ripple(View v) {
+        Drawable bg = v.getBackground();
+        if (bg == null) return;
+        v.setBackground(new RippleDrawable(ColorStateList.valueOf(0x1F000000), bg, null));
+        v.setClipToOutline(true);
     }
 
     public static GradientDrawable bottomRound(Context c, int fill, float radiusDp) {
@@ -208,7 +222,7 @@ public class Ui {
         b.setTextSize(14);
         b.setTextColor(primary ? WHITE : PETROL);
         b.setTypeface(null, Typeface.BOLD);
-        b.setBackground(round(c, primary ? PETROL : CARD, primary ? 0 : BORDER_SOFT, 8));
+        b.setBackground(pressable(c, primary ? PETROL : CARD, primary ? 0 : BORDER_SOFT, 8));
         b.setMinHeight(dp(c, 46));
         b.setMinimumHeight(dp(c, 46));
         b.setPadding(dp(c, 16), dp(c, 9), dp(c, 16), dp(c, 9));
@@ -230,7 +244,7 @@ public class Ui {
         b.setTextSize(12);
         b.setTextColor(PETROL);
         b.setTypeface(null, Typeface.BOLD);
-        b.setBackground(round(c, CARD, BORDER_SOFT, 8));
+        b.setBackground(pressable(c, CARD, BORDER_SOFT, 8));
         b.setMinHeight(dp(c, 40));
         b.setMinimumHeight(dp(c, 40));
         b.setMinimumWidth(dp(c, 44));
