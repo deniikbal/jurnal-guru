@@ -229,42 +229,38 @@ public class MainActivity extends Activity {
         });
     }
 
-    private void openMenu() {
+    public void openMenu() {
         if (stack.isEmpty() || stack.get(stack.size() - 1) instanceof LoginScreen) return;
         final String[] labels = api.isAdmin()
-                ? new String[]{"Beranda", "Jadwal", "Kehadiran", "Jurnal Harian", "Penilaian",
-                "Siswa", "Kelas", "Mapel", "Bobot Nilai", "Guru", "Laporan", "Keluar"}
-                : new String[]{"Beranda", "Jadwal", "Kehadiran", "Jurnal Harian", "Penilaian", "Keluar"};
+                ? new String[]{"Beranda", "Jadwal", "Kehadiran", "Jurnal", "Penilaian", "Siswa",
+                "Kelas", "Mapel", "Bobot Nilai", "Guru", "Laporan", "Keluar"}
+                : new String[]{"Beranda", "Jadwal", "Kehadiran", "Jurnal", "Penilaian", "Keluar"};
         final AlertDialog[] holder = new AlertDialog[1];
         LinearLayout box = Ui.column(this, 0);
-        box.setPadding(dp(12), dp(2), dp(12), dp(2));
-        for (int i = 0; i < labels.length; i += 2) {
+        box.setPadding(dp(8), dp(2), dp(8), dp(2));
+        for (int i = 0; i < labels.length; i += 4) {
             LinearLayout row = Ui.row(this);
             row.setGravity(android.view.Gravity.TOP);
             LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            rlp.topMargin = dp(6);
-            final String first = labels[i];
-            LinearLayout t1 = Common.menuTile(this, first, Common.moduleIcon(first), new View.OnClickListener() {
-                @Override
-                public void onClick(View v) {
-                    if (holder[0] != null) holder[0].dismiss();
-                    openMenuLabel(first);
+            rlp.topMargin = dp(2);
+            for (int c = 0; c < 4; c++) {
+                int idx = i + c;
+                if (idx >= labels.length) {
+                    row.addView(new View(this),
+                            new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+                    continue;
                 }
-            });
-            LinearLayout.LayoutParams p1 = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-            p1.rightMargin = dp(6);
-            row.addView(t1, p1);
-            if (i + 1 < labels.length) {
-                final String second = labels[i + 1];
-                LinearLayout t2 = Common.menuTile(this, second, Common.moduleIcon(second), new View.OnClickListener() {
-                    @Override
-                    public void onClick(View v) {
-                        if (holder[0] != null) holder[0].dismiss();
-                        openMenuLabel(second);
-                    }
-                });
-                row.addView(t2, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+                final String label = labels[idx];
+                LinearLayout tile = Common.menuGridItem(this, label, Common.moduleIcon(label),
+                        new View.OnClickListener() {
+                            @Override
+                            public void onClick(View v) {
+                                if (holder[0] != null) holder[0].dismiss();
+                                openMenuLabel(label);
+                            }
+                        });
+                row.addView(tile, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
             }
             box.addView(row, rlp);
         }
@@ -285,7 +281,7 @@ public class MainActivity extends Activity {
         } else if ("Keluar".equals(label)) {
             confirmLogout();
         } else {
-            openModule(label);
+            openModule("Jurnal".equals(label) ? "Jurnal Harian" : label);
         }
     }
 

@@ -147,40 +147,45 @@ public class DashboardScreen extends Screen {
         content.addView(refreshRow, rrp);
 
         Common.addSectionHeader(host, content, "Menu", "Pilih modul untuk membuka data dan transaksi.");
-        String[] modulesAdmin = {"Jadwal", "Kehadiran", "Jurnal Harian", "Penilaian", "Siswa", "Kelas",
-                "Mapel", "Bobot Nilai", "Guru", "Laporan"};
-        String[] modulesGuru = {"Jadwal", "Kehadiran", "Jurnal Harian", "Penilaian"};
+        String[] modulesAdmin = {"Kehadiran", "Jadwal", "Jurnal", "Penilaian", "Siswa", "Kelas",
+                "Laporan", "Semua Fitur"};
+        String[] modulesGuru = {"Kehadiran", "Jadwal", "Jurnal", "Penilaian"};
         String[] modules = api.isAdmin() ? modulesAdmin : modulesGuru;
-        for (int i = 0; i < modules.length; i += 2) {
+        LinearLayout menuCard = Ui.card(host);
+        for (int r = 0; r < modules.length; r += 4) {
             LinearLayout row = Ui.row(host);
             row.setGravity(Gravity.TOP);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            lp.topMargin = dp(6);
-            final String m1 = modules[i];
-            LinearLayout c1 = Common.menuCard(host, m1, Common.moduleDesc(m1), Common.moduleIcon(m1),
-                    new View.OnClickListener() {
-                        @Override
-                        public void onClick(View v) {
-                            host.openModule(m1);
-                        }
-                    });
-            LinearLayout.LayoutParams p1 = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-            p1.rightMargin = dp(6);
-            row.addView(c1, p1);
-            if (i + 1 < modules.length) {
-                final String m2 = modules[i + 1];
-                LinearLayout c2 = Common.menuCard(host, m2, Common.moduleDesc(m2), Common.moduleIcon(m2),
+            if (r > 0) lp.topMargin = dp(4);
+            for (int c = 0; c < 4; c++) {
+                int idx = r + c;
+                if (idx >= modules.length) {
+                    row.addView(new View(host),
+                            new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+                    continue;
+                }
+                final String label = modules[idx];
+                final String target = "Jurnal".equals(label) ? "Jurnal Harian" : label;
+                LinearLayout item = Common.menuGridItem(host, label, Common.moduleIcon(label),
                         new View.OnClickListener() {
                             @Override
                             public void onClick(View v) {
-                                host.openModule(m2);
+                                if ("Semua Fitur".equals(label)) {
+                                    host.openMenu();
+                                } else {
+                                    host.openModule(target);
+                                }
                             }
                         });
-                row.addView(c2, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+                row.addView(item, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
             }
-            content.addView(row, lp);
+            menuCard.addView(row, lp);
         }
+        LinearLayout.LayoutParams menuLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        menuLp.topMargin = dp(8);
+        content.addView(menuCard, menuLp);
 
         Common.addSectionHeader(host, content, "Jurnal Terbaru", "6 jurnal terakhir · urut tanggal terbaru.");
         JSONArray recent = Common.arr(body, "recent");

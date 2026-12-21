@@ -201,10 +201,41 @@ public class Common {
         return card;
     }
 
+    /** Item menu grid: lingkaran ikon di atas, label di bawah. */
+    public static LinearLayout menuGridItem(Activity a, String label, int iconRes, View.OnClickListener onClick) {
+        LinearLayout item = new LinearLayout(a);
+        item.setOrientation(LinearLayout.VERTICAL);
+        item.setGravity(Gravity.CENTER_HORIZONTAL);
+        item.setBackground(Ui.pressable(a, 0x00000000, 0, 10));
+        item.setMinimumHeight(Ui.dp(a, 78));
+        item.setPadding(Ui.dp(a, 2), Ui.dp(a, 6), Ui.dp(a, 2), Ui.dp(a, 6));
+        item.setClickable(true);
+        item.setFocusable(true);
+        item.setContentDescription(label);
+        item.setOnClickListener(onClick);
+
+        LinearLayout circle = new LinearLayout(a);
+        circle.setGravity(Gravity.CENTER);
+        circle.setBackground(Ui.round(a, Ui.TILE_BLUE, 0, 26));
+        circle.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        circle.addView(Ui.icon(a, iconRes, 24, iconTileTint(iconRes)));
+        item.addView(circle, new LinearLayout.LayoutParams(Ui.dp(a, 52), Ui.dp(a, 52)));
+
+        TextView text = Ui.text(a, label, 11, Ui.TEXT, true);
+        text.setGravity(Gravity.CENTER);
+        text.setSingleLine(true);
+        text.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.topMargin = Ui.dp(a, 6);
+        item.addView(text, lp);
+        return item;
+    }
+
     public static int moduleIcon(String label) {
         if ("Jadwal".equals(label)) return R.drawable.ic_schedule;
         if ("Kehadiran".equals(label)) return R.drawable.ic_attendance;
-        if ("Jurnal Harian".equals(label)) return R.drawable.ic_journal;
+        if ("Jurnal".equals(label) || "Jurnal Harian".equals(label)) return R.drawable.ic_journal;
         if ("Penilaian".equals(label)) return R.drawable.ic_assessment;
         if ("Siswa".equals(label)) return R.drawable.ic_students;
         if ("Kelas".equals(label)) return R.drawable.ic_classes;
@@ -213,6 +244,7 @@ public class Common {
         if ("Guru".equals(label)) return R.drawable.ic_teachers;
         if ("Laporan".equals(label)) return R.drawable.ic_reports;
         if ("Beranda".equals(label)) return R.drawable.ic_dashboard;
+        if ("Semua Fitur".equals(label)) return R.drawable.ic_dashboard;
         if ("Keluar".equals(label)) return R.drawable.ic_logout;
         return R.drawable.ic_dashboard;
     }
