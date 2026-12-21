@@ -31,7 +31,12 @@ CSS v4**, **Drizzle ORM**, dan **Neon PostgreSQL**.
   `users.id` ON DELETE SET NULL untuk wali kelas), Siswa (`id`, `name`,
   `gender`, `nis`, `classroom_id`, `created_at`, `updated_at`), Mapel (`id`,
   `mapel`) — CRUD. Siswa terhubung ke kelas lewat `classroom_id` (FK ke
-  `classes.id`, `ON DELETE SET NULL`). Menu Siswa ada di rute `/students`.
+  `classes.id`, `ON DELETE SET NULL`). Menu Siswa ada di rute `/students`
+  (`StudentsManager`, judul halaman "Siswa") dengan **pagination shadcn**
+  default 10 siswa per halaman lewat query `?page=n` (server `limit`/`offset`
+  + `count`, urut nama lalu NIS, nomor halaman dengan ellipsis, Sebelumnya/
+  Berikutnya, teks "Menampilkan a–b dari n siswa") dan tanpa scroll vertikal
+  di dalam tabel (hanya `overflow-x-auto`).
   Halaman `/classes` memakai `ClassesManager`: tabel kolom Kelas, Wali Kelas,
   Jumlah, Aksi; form tambah/edit berisi Nama Kelas + Select Wali Kelas (guru
   dari `users` role guru, opsi "Belum ditentukan", guru nonaktif ditandai);

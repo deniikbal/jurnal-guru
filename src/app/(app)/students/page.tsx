@@ -1,29 +1,52 @@
-import { asc, eq } from "drizzle-orm";
+import type { Metadata } from "next";
+import { asc, count, eq } from "drizzle-orm";
 import { requireAdmin } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { classes, students } from "@/lib/db/schema";
 import { StudentsManager } from "@/components/students-manager";
 
-export default async function StudentsPage() {
-  await requireAdmin();
+export const metadata: Metadata = {
+  title: "Siswa",
+};
 
-  const [rows, classRows] = await Promise.all([
-    db
-      .select({
-        id: students.id,
-        name: students.name,
-        gender: students.gender,
-        nis: students.nis,
-        classroomId: students.classroomId,
-        classroomName: classes.classroom,
-        createdAt: students.createdAt,
-        updatedAt: students.updatedAt,
-      })
-      .from(students)
-      .leftJoin(classes, eq(students.classroomId, classes.id))
-      .orderBy(asc(students.name)),
+const PAGE_SIZE = 10;
+
+export default async function StudentsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ page?: string }>;
+}) {
+  await requireAdmin();
+  const sp = await searchParams;
+
+  const [totalRows, classRows] = await Promise.all([
+    db.select({ value: count() }).from(students),
     db.select().from(classes).orderBy(asc(classes.classroom)),
   ]);
+  const totalItems = Number(totalRows[0]?.value ?? 0);
+  const totalPages = Math.max(1, Math.ceil(totalItems / PAGE_SIZE));
+  const parsedPage = Number.parseInt(String(sp.page ?? ""), 10);
+  const page =
+    Number.isFinite(parsedPage) && parsedPage >= 1
+      ? Math.min(parsedPage, totalPages)
+      : 1;
+
+  const rows = await db
+    .select({
+      id: students.id,
+      name: students.name,
+      gender: students.gender,
+      nis: students.nis,
+      classroomId: students.classroomId,
+      classroomName: classes.classroom,
+      createdAt: students.createdAt,
+      updatedAt: students.updatedAt,
+    })
+    .from(students)
+    .leftJoin(classes, eq(students.classroomId, classes.id))
+    .orderBy(asc(students.name), asc(students.nis))
+    .limit(PAGE_SIZE)
+    .offset((page - 1) * PAGE_SIZE);
 
   return (
     <div className="space-y-5">
@@ -45,6 +68,10 @@ export default async function StudentsPage() {
           updatedAt: row.updatedAt.toISOString(),
         }))}
         classes={classRows.map((c) => ({ id: c.id, classroom: c.classroom }))}
+        totalItems={totalItems}
+        page={page}
+        totalPages={totalPages}
+        pageSize={PAGE_SIZE}
       />
     </div>
   );

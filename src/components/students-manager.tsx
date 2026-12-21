@@ -16,6 +16,16 @@ import {
   type StudentActionState,
 } from "@/app/(app)/students/actions";
 import { formatDateTimeID } from "@/lib/format";
+import { cn } from "@/lib/utils";
+import {
+  Pagination,
+  PaginationContent,
+  PaginationEllipsis,
+  PaginationItem,
+  PaginationLink,
+  PaginationNext,
+  PaginationPrevious,
+} from "@/components/ui/pagination";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/confirm-dialog";
@@ -195,12 +205,41 @@ function StudentDialog({
   );
 }
 
+function getPageNumbers(
+  currentPage: number,
+  totalPages: number,
+): (number | "ellipsis")[] {
+  if (totalPages <= 7) {
+    return Array.from({ length: totalPages }, (_, index) => index + 1);
+  }
+  const pages: (number | "ellipsis")[] = [1];
+  if (currentPage > 3) pages.push("ellipsis");
+  for (
+    let p = Math.max(2, currentPage - 1);
+    p <= Math.min(totalPages - 1, currentPage + 1);
+    p += 1
+  ) {
+    pages.push(p);
+  }
+  if (currentPage < totalPages - 2) pages.push("ellipsis");
+  pages.push(totalPages);
+  return pages;
+}
+
 export function StudentsManager({
   students,
   classes,
+  totalItems,
+  page,
+  totalPages,
+  pageSize,
 }: {
   students: StudentItem[];
   classes: ClassOption[];
+  totalItems: number;
+  page: number;
+  totalPages: number;
+  pageSize: number;
 }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -233,11 +272,25 @@ export function StudentsManager({
     });
   }
 
+  function goToPage(
+    event: React.MouseEvent<HTMLAnchorElement>,
+    targetPage: number,
+  ) {
+    event.preventDefault();
+    if (targetPage < 1 || targetPage > totalPages || targetPage === page) {
+      return;
+    }
+    router.push(`/students?page=${targetPage}`);
+  }
+
+  const firstItem = totalItems === 0 ? 0 : (page - 1) * pageSize + 1;
+  const lastItem = Math.min(page * pageSize, totalItems);
+
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-xs text-muted-foreground">
-          Total {students.length} student
+          Total {totalItems} siswa
         </p>
         <Button onClick={openAdd}>
           <Plus className="size-4" />
@@ -246,7 +299,7 @@ export function StudentsManager({
       </div>
 
       
-        <div className="overflow-x-auto max-h-[70vh] overflow-y-auto rounded-md border border-foreground/30 bg-card">
+        <div className="overflow-x-auto rounded-md border border-foreground/30 bg-card">
           <Table>
             <TableHeader>
               <TableRow>
@@ -321,7 +374,64 @@ students.map((student) => (
 </TableBody>
           </Table>
         </div>
-      
+
+      {totalItems > 0 && (
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-xs text-muted-foreground">
+            Menampilkan {firstItem}–{lastItem} dari {totalItems} siswa
+          </p>
+          <Pagination className="mx-0 w-auto justify-start sm:justify-end">
+            <PaginationContent>
+              <PaginationItem>
+                <PaginationPrevious
+                  href={page > 1 ? `/students?page=${page - 1}` : "#"}
+                  text="Sebelumnya"
+                  aria-label="Halaman sebelumnya"
+                  aria-disabled={page <= 1}
+                  tabIndex={page <= 1 ? -1 : 0}
+                  className={cn(
+                    "min-w-11",
+                    page <= 1 && "pointer-events-none opacity-50",
+                  )}
+                  onClick={(event) => goToPage(event, page - 1)}
+                />
+              </PaginationItem>
+              {getPageNumbers(page, totalPages).map((item, index) =>
+                item === "ellipsis" ? (
+                  <PaginationItem key={`ellipsis-${index}`}>
+                    <PaginationEllipsis />
+                  </PaginationItem>
+                ) : (
+                  <PaginationItem key={item}>
+                    <PaginationLink
+                      href={`/students?page=${item}`}
+                      isActive={item === page}
+                      aria-label={`Halaman ${item}`}
+                      onClick={(event) => goToPage(event, item)}
+                    >
+                      {item}
+                    </PaginationLink>
+                  </PaginationItem>
+                ),
+              )}
+              <PaginationItem>
+                <PaginationNext
+                  href={page < totalPages ? `/students?page=${page + 1}` : "#"}
+                  text="Berikutnya"
+                  aria-label="Halaman berikutnya"
+                  aria-disabled={page >= totalPages}
+                  tabIndex={page >= totalPages ? -1 : 0}
+                  className={cn(
+                    "min-w-11",
+                    page >= totalPages && "pointer-events-none opacity-50",
+                  )}
+                  onClick={(event) => goToPage(event, page + 1)}
+                />
+              </PaginationItem>
+            </PaginationContent>
+          </Pagination>
+        </div>
+      )}
 
       <ConfirmDialog
         open={deleteTarget !== null}
