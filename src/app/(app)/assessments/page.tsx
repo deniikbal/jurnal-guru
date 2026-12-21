@@ -11,8 +11,18 @@ import {
   lte,
   max,
   min,
+  sql,
 } from "drizzle-orm";
-import { Pencil } from "lucide-react";
+import {
+  Calculator,
+  CalendarDays,
+  ClipboardList,
+  Pencil,
+  School,
+  TrendingDown,
+  TrendingUp,
+  Users,
+} from "lucide-react";
 import { isUuid } from "@/lib/ids";
 import { requireSession } from "@/lib/auth";
 import { db } from "@/lib/db";
@@ -41,15 +51,10 @@ import { cn } from "@/lib/utils";
 import { AssessmentFilters } from "@/components/assessment-filters";
 import { AssessmentScoreDialog } from "@/components/assessment-score-dialog";
 import { AssessmentsTabs } from "@/components/assessments-tabs";
+import { ListPagination } from "@/components/list-pagination";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import {
   Empty,
   EmptyDescription,
@@ -75,7 +80,10 @@ type SearchParams = {
   classroomId?: string;
   mapelId?: string;
   tab?: string;
+  page?: string;
 };
+
+const PAGE_SIZE = 10;
 
 type RecapInstance = {
   journalId: string;
@@ -138,6 +146,37 @@ export default async function AssessmentsPage({
   if (filterClass) conds.push(eq(schedules.classroomId, filterClass));
   if (filterMapel) conds.push(eq(schedules.mapelId, filterMapel));
 
+  const [scoreRow] = await db
+    .select({
+      totalPenilaian: sql<number>`count(distinct ${journals.id})`.mapWith(
+        Number,
+      ),
+      totalNilai: count(assessments.id),
+      rata: avg(assessments.score),
+      tertinggi: max(assessments.score),
+      terendah: min(assessments.score),
+    })
+    .from(assessments)
+    .innerJoin(journals, eq(assessments.journalId, journals.id))
+    .innerJoin(schedules, eq(journals.scheduleId, schedules.id))
+    .where(and(...conds));
+
+  const totalItems = Number(scoreRow?.totalPenilaian ?? 0);
+  const totalNilai = Number(scoreRow?.totalNilai ?? 0);
+  const overallAvg =
+    scoreRow?.rata != null ? Number(scoreRow.rata) : null;
+  const highestScore =
+    scoreRow?.tertinggi != null ? Number(scoreRow.tertinggi) : null;
+  const lowestScore =
+    scoreRow?.terendah != null ? Number(scoreRow.terendah) : null;
+
+  const totalPages = Math.max(1, Math.ceil(totalItems / PAGE_SIZE));
+  const parsedPage = Number.parseInt(String(sp.page ?? ""), 10);
+  const page =
+    Number.isFinite(parsedPage) && parsedPage >= 1
+      ? Math.min(parsedPage, totalPages)
+      : 1;
+
   const rawRows = await db
     .select({
       id: journals.id,
@@ -176,7 +215,9 @@ export default async function AssessmentsPage({
       gradeWeights.name,
       gradeWeights.weight,
     )
-    .orderBy(desc(journals.date), asc(schedules.jamKe), ...classNaturalOrder());
+    .orderBy(desc(journals.date), asc(schedules.jamKe), ...classNaturalOrder())
+    .limit(PAGE_SIZE)
+    .offset((page - 1) * PAGE_SIZE);
 
   const rows = rawRows.map((row) => ({
     id: row.id,
@@ -198,17 +239,36 @@ export default async function AssessmentsPage({
     terendah: row.terendah != null ? Number(row.terendah) : 0,
   }));
 
-  const totalStudents = rows.reduce((acc, r) => acc + r.jumlah, 0);
-  const overallAvg =
-    totalStudents > 0
-      ? rows.reduce((acc, r) => acc + r.rata * r.jumlah, 0) / totalStudents
-      : 0;
-  const summary = [
-    { label: "Total penilaian", value: String(rows.length) },
-    { label: "Siswa dinilai", value: String(totalStudents) },
+  const stats = [
+    {
+      label: "Total penilaian",
+      value: String(totalItems),
+      hint: "Periode terpilih",
+      icon: ClipboardList,
+    },
+    {
+      label: "Siswa dinilai",
+      value: String(totalNilai),
+      hint: `${totalItems} penilaian`,
+      icon: Users,
+    },
     {
       label: "Rata-rata keseluruhan",
-      value: totalStudents > 0 ? overallAvg.toFixed(1) : "-",
+      value: overallAvg !== null ? overallAvg.toFixed(1) : "-",
+      hint: totalNilai > 0 ? `Dari ${totalNilai} nilai` : "Belum ada nilai",
+      icon: Calculator,
+    },
+    {
+      label: "Nilai tertinggi",
+      value: highestScore !== null ? highestScore.toFixed(1) : "-",
+      hint: "Nilai maksimum",
+      icon: TrendingUp,
+    },
+    {
+      label: "Nilai terendah",
+      value: lowestScore !== null ? lowestScore.toFixed(1) : "-",
+      hint: "Nilai minimum",
+      icon: TrendingDown,
     },
   ];
 
@@ -338,82 +398,101 @@ export default async function AssessmentsPage({
 
   const daftarContent = (
     <div className="space-y-5">
-      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
-        {summary.map((stat, index) => (
-          <Card
-            key={stat.label}
-            className={index === 2 ? "col-span-2 sm:col-span-1" : undefined}
-          >
-            <CardHeader className="pb-2">
-              <CardDescription>{stat.label}</CardDescription>
-              <CardTitle className="text-2xl tabular-nums">
-                {stat.value}
-              </CardTitle>
-            </CardHeader>
-            <CardContent />
-          </Card>
-        ))}
+      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
+        {stats.map((stat, index) => {
+          const Icon = stat.icon;
+          return (
+            <Card
+              key={stat.label}
+              className={index === 4 ? "col-span-2 sm:col-span-1" : undefined}
+            >
+              <CardContent className="flex items-start justify-between gap-3">
+                <div className="min-w-0 space-y-1">
+                  <p className="text-xs font-medium text-muted-foreground">
+                    {stat.label}
+                  </p>
+                  <p className="text-2xl leading-none font-semibold tabular-nums">
+                    {stat.value}
+                  </p>
+                  <p className="text-[11px] text-muted-foreground">
+                    {stat.hint}
+                  </p>
+                </div>
+                <span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-table-header text-table-header-foreground">
+                  <Icon className="size-4" aria-hidden="true" />
+                </span>
+              </CardContent>
+            </Card>
+          );
+        })}
       </div>
 
-      <section className="space-y-3">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="text-sm font-semibold">Daftar penilaian</h2>
-          <p className="text-xs text-muted-foreground">
-            Periode: {formatDateID(from)} – {formatDateID(to)}
-          </p>
+      <section className="overflow-hidden rounded-md border border-foreground/30 bg-card">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-foreground/25 bg-muted px-4 py-3">
+          <div className="space-y-0.5">
+            <h2 className="text-sm font-semibold">Daftar Penilaian</h2>
+            <p className="text-xs text-muted-foreground">
+              Total {totalItems} penilaian · Periode: {formatDateID(from)} –{" "}
+              {formatDateID(to)}
+            </p>
+          </div>
         </div>
 
         {rows.length === 0 ? (
-          <div className="rounded-md border border-foreground/30 bg-card">
-            <Empty className="rounded-md border-0 py-8">
-              <EmptyHeader>
-                <EmptyTitle>Belum ada penilaian</EmptyTitle>
-                <EmptyDescription>
-                  Penilaian muncul di sini setelah Anda menyalakan pilihan
-                  &ldquo;Ada penilaian&rdquo; saat mengisi jurnal harian.
-                </EmptyDescription>
-              </EmptyHeader>
-            </Empty>
-          </div>
+          <Empty className="rounded-md border-0 py-10">
+            <EmptyHeader>
+              <EmptyTitle>Belum ada penilaian</EmptyTitle>
+              <EmptyDescription>
+                Penilaian muncul di sini setelah Anda menyalakan pilihan
+                &ldquo;Ada penilaian&rdquo; saat mengisi jurnal harian.
+              </EmptyDescription>
+            </EmptyHeader>
+          </Empty>
         ) : (
-          <ul className="space-y-2">
-            {rows.map((row) => (
-              <li
-                key={row.id}
-                className="rounded-md border border-foreground/30 bg-card p-3"
-              >
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                  <div className="min-w-0 space-y-1">
-                    <p className="text-xs text-muted-foreground">
-                      <span className="font-medium text-foreground">
-                        {formatDateID(row.date)}
-                      </span>{" "}
-                      · {row.hari}
-                    </p>
-                    <p className="text-sm font-semibold">
-                      {row.mapel}{" "}
-                      <span className="font-normal text-muted-foreground">
-                        · {row.classroom}
-                      </span>
-                    </p>
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <Badge variant="secondary">
-                        {row.weightName} ({formatPercent(row.weight)})
-                      </Badge>
-                      <span className="text-xs text-muted-foreground">
-                        Jam ke-{row.jamKe} · {formatTime(row.jamMulai)}–
+          <>
+            <ul className="divide-y divide-foreground/15">
+              {rows.map((row) => (
+                <li
+                  key={row.id}
+                  className="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-start sm:justify-between"
+                >
+                  <div className="flex min-w-0 items-start gap-3">
+                    <span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-table-header text-table-header-foreground">
+                      <CalendarDays className="size-4" aria-hidden="true" />
+                    </span>
+                    <div className="min-w-0 space-y-1">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <p className="text-sm leading-snug font-semibold">
+                          {row.mapel}
+                        </p>
+                        <Badge
+                          variant="outline"
+                          className="border-transparent bg-table-header text-table-header-foreground"
+                        >
+                          {row.classroom}
+                        </Badge>
+                        <Badge variant="secondary">
+                          {row.weightName} ({formatPercent(row.weight)})
+                        </Badge>
+                      </div>
+                      <p className="text-xs text-muted-foreground">
+                        <span className="font-medium text-foreground">
+                          {formatDateID(row.date)}
+                        </span>{" "}
+                        · {row.hari} · Jam ke-{row.jamKe} ·{" "}
+                        {formatTime(row.jamMulai)}–
                         {formatTime(row.jamSelesai)}
                         {isAdmin && row.teacherName
                           ? ` · ${row.teacherName}`
                           : ""}
-                      </span>
+                      </p>
+                      <p className="line-clamp-2 pt-1 text-sm text-foreground/90">
+                        {row.materi}
+                      </p>
                     </div>
-                    <p className="line-clamp-2 pt-1 text-sm text-foreground/90">
-                      {row.materi}
-                    </p>
                   </div>
                   <div className="flex shrink-0 flex-col items-start gap-1.5 sm:items-end">
-                    <p className="text-xs text-muted-foreground">
+                    <p className="text-xs text-muted-foreground sm:text-right">
                       {row.jumlah} siswa dinilai · tertinggi{" "}
                       {row.tertinggi.toFixed(1)} · terendah{" "}
                       {row.terendah.toFixed(1)}
@@ -431,10 +510,21 @@ export default async function AssessmentsPage({
                       }
                     />
                   </div>
-                </div>
-              </li>
-            ))}
-          </ul>
+                </li>
+              ))}
+            </ul>
+            {totalItems > 0 && (
+              <ListPagination
+                basePath="/assessments"
+                itemLabel="penilaian"
+                page={page}
+                totalPages={totalPages}
+                pageSize={PAGE_SIZE}
+                totalItems={totalItems}
+                query={tabQuery}
+              />
+            )}
+          </>
         )}
       </section>
     </div>
@@ -443,15 +533,15 @@ export default async function AssessmentsPage({
   const rekapContent = (
     <section className="space-y-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="text-sm font-semibold">Rekap nilai per kelas</h2>
+        <h2 className="text-sm font-semibold">Rekap Nilai per Kelas</h2>
         <p className="text-xs text-muted-foreground">
           Periode: {formatDateID(from)} – {formatDateID(to)}
         </p>
       </div>
 
       {recapSections.length === 0 ? (
-        <div className="rounded-md border border-foreground/30 bg-card">
-          <Empty className="rounded-md border-0 py-8">
+        <div className="overflow-hidden rounded-md border border-foreground/30 bg-card">
+          <Empty className="rounded-md border-0 py-10">
             <EmptyHeader>
               <EmptyTitle>Belum ada nilai untuk direkap</EmptyTitle>
               <EmptyDescription>
@@ -467,17 +557,27 @@ export default async function AssessmentsPage({
             Geser tabel ke kanan untuk melihat semua penilaian.
           </p>
           {recapSections.map((section) => (
-            <div key={section.classId} className="space-y-2">
-              <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <h3 className="text-sm font-semibold">
-                  Kelas {section.classroom}
-                </h3>
-                <p className="text-xs text-muted-foreground">
-                  {section.students.length} siswa · {section.totalInstances}{" "}
-                  penilaian
-                </p>
+            <div
+              key={section.classId}
+              className="w-full min-w-0 overflow-hidden rounded-md border border-foreground/30 bg-card"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-foreground/25 bg-muted px-4 py-3">
+                <div className="flex items-center gap-2.5">
+                  <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-table-header text-table-header-foreground">
+                    <School className="size-4" aria-hidden="true" />
+                  </span>
+                  <div className="space-y-0.5">
+                    <h3 className="text-sm font-semibold">
+                      Kelas {section.classroom}
+                    </h3>
+                    <p className="text-xs text-muted-foreground">
+                      {section.students.length} siswa · {section.totalInstances}{" "}
+                      penilaian
+                    </p>
+                  </div>
+                </div>
               </div>
-              <div className="overflow-x-auto rounded-md border border-foreground/30 bg-card">
+              <div className="overflow-x-auto">
                 <Table>
                   <TableHeader>
                     <TableRow>

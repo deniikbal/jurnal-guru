@@ -148,18 +148,24 @@ CSS v4**, **Drizzle ORM**, dan **Neon PostgreSQL**.
   semua; guru hanya jadwalnya.
   Halaman `/journals/record` lama sudah dihapus.
 - **Penilaian**: halaman `/assessments` (menu sidebar "Penilaian") merangkum
-  semua penilaian yang dibuat dari jurnal harian. Berisi kartu ringkasan
-  (Total penilaian, Siswa dinilai, Rata-rata keseluruhan), filter otomatis
-  Kelas / Mata Pelajaran / Dari–Sampai tanggal + Reset, dan kartu per
-  penilaian (tanggal · hari, mapel · kelas, badge jenis penilaian + bobot,
-  jam, materi, jumlah siswa dinilai, tertinggi/terendah, rata-rata, guru).
-  Halaman memakai **Tabs shadcn** (`Tabs`, `TabsList`, `TabsTrigger`,
-  `TabsContent`): **Daftar Nilai** (ringkasan + daftar penilaian) dan
-  **Rekap Nilai** (tabel per kelas berisi kolom No, Nama, grup kolom per jenis
-  penilaian/bobot dengan sub-kolom urut tanggal seperti "Quiz 1", "Quiz 2",
-  "Tugas 1", dan kolom Rata-rata; nilai kosong ditandai "-"; tabel dalam
-  `overflow-x-auto` dengan petunjuk geser di mobile). Tab tersimpan di query
-  `?tab=rekap` dan dipertahankan saat filter diubah.
+  semua penilaian yang dibuat dari jurnal harian. Halaman memakai gaya UI
+  seperti halaman Siswa dengan **Tabs shadcn** (`Tabs`, `TabsList`,
+  `TabsTrigger`, `TabsContent`): **Daftar Nilai** dan **Rekap Nilai**. Tab
+  tersimpan di query `?tab=rekap` dan dipertahankan saat filter diubah.
+  Tab **Daftar Nilai** berisi **5 kartu statistik berikon** (Total penilaian,
+  Siswa dinilai + jumlah penilaian, Rata-rata keseluruhan + jumlah nilai,
+  Nilai tertinggi, Nilai terendah — dihitung dari seluruh penilaian sesuai
+  filter), lalu card ber-toolbar **Daftar Penilaian** (baris berisi ikon
+  kalender, mapel + badge kelas light petrol + badge jenis/bobot, tanggal ·
+  hari · jam · guru, materi, ringkasan siswa dinilai/tertinggi/terendah,
+  rata-rata, tombol Isi Nilai) dengan **pagination shadcn** 10 penilaian per
+  halaman lewat `?page=n`. Tab **Rekap Nilai** menampilkan card per kelas
+  dengan toolbar berikon (nama kelas + jumlah siswa & penilaian) dan tabel
+  berisi kolom No, Nama, grup kolom per jenis penilaian/bobot dengan
+  sub-kolom urut tanggal seperti "Quiz 1", "Quiz 2", "Tugas 1", dan kolom
+  Rata-rata; nilai kosong ditandai "-"; tabel dalam `overflow-x-auto` dengan
+  petunjuk geser di mobile. Filter otomatis Kelas / Mata Pelajaran /
+  Dari–Sampai tanggal + Reset.
   Tombol **Isi Nilai** membuka `AssessmentScoreDialog` yang fokus ke pengisian
   nilai saja: judul dialog menyebut nama penilaian + bobot (mis. "Nilai Quiz
   (20%)"), deskripsi mapel · kelas · tanggal · jam, lalu daftar siswa kelas

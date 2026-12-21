@@ -32,13 +32,17 @@ export function AssessmentsTabs({
   }
 
   return (
-    <Tabs value={tab} onValueChange={changeTab}>
+    <Tabs value={tab} onValueChange={changeTab} className="w-full min-w-0">
       <TabsList aria-label="Tampilan penilaian">
         <TabsTrigger value="daftar">Daftar Nilai</TabsTrigger>
         <TabsTrigger value="rekap">Rekap Nilai</TabsTrigger>
       </TabsList>
-      <TabsContent value="daftar">{daftar}</TabsContent>
-      <TabsContent value="rekap">{rekap}</TabsContent>
+      <TabsContent value="daftar" className="w-full min-w-0">
+        {daftar}
+      </TabsContent>
+      <TabsContent value="rekap" className="w-full min-w-0">
+        {rekap}
+      </TabsContent>
     </Tabs>
   );
 }
