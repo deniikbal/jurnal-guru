@@ -19,8 +19,12 @@ CSS v4**, **Drizzle ORM**, dan **Neon PostgreSQL**.
   Terbaru** (6 jurnal terakhir, baris ber-ikon kalender, mapel + badge kelas
   light petrol, tanggal · jam · guru, materi, badge Ada/Tanpa penilaian,
   tombol Lihat semua).
-- **Admin**: dashboard semua guru, kelola akun guru (tambah, reset password,
-  aktif/nonaktif).
+- **Admin**: dashboard semua guru, kelola akun guru di `/teachers` dengan gaya
+  UI seperti halaman Siswa: 5 kartu statistik berikon (Total guru, Guru aktif,
+  Nonaktif, Email sekolah, Wali kelas), card ber-toolbar **Daftar Guru**
+  (avatar inisial, nama, email, status, dibuat, tombol reset password &
+  aktif/nonaktif) dengan **pagination shadcn** 10 guru per halaman lewat
+  `?page=n`, urut nama A–Z, tanpa scroll di dalam tabel.
 - **Laporan (`/reports`, admin)**: filter otomatis Kelas (default kelas
   pertama), Dari/Sampai tanggal, dan Reset. Halaman memakai gaya UI seperti
   halaman Siswa: **5 kartu statistik berikon** (Kehadiran kelas + jumlah
