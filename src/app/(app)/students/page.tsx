@@ -4,6 +4,13 @@ import { requireAdmin } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { classes, students } from "@/lib/db/schema";
 import { StudentsManager } from "@/components/students-manager";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 
 export const metadata: Metadata = {
   title: "Siswa",
@@ -20,10 +27,32 @@ export default async function StudentsPage({
   const sp = await searchParams;
 
   const [totalRows, classRows] = await Promise.all([
-    db.select({ value: count() }).from(students),
+    db
+      .select({
+        total: count(),
+        male: sql<number>`count(*) filter (where ${students.gender} = 'L')`.mapWith(
+          Number,
+        ),
+        female: sql<number>`count(*) filter (where ${students.gender} = 'P')`.mapWith(
+          Number,
+        ),
+      })
+      .from(students),
     db.select().from(classes).orderBy(asc(classes.classroom)),
   ]);
-  const totalItems = Number(totalRows[0]?.value ?? 0);
+  const totalItems = Number(totalRows[0]?.total ?? 0);
+  const maleCount = Number(totalRows[0]?.male ?? 0);
+  const femaleCount = Number(totalRows[0]?.female ?? 0);
+  const classCount = classRows.length;
+  const avgPerClass =
+    classCount > 0 ? (totalItems / classCount).toFixed(1) : "-";
+  const stats = [
+    { label: "Total siswa", value: String(totalItems) },
+    { label: "Laki-laki", value: String(maleCount) },
+    { label: "Perempuan", value: String(femaleCount) },
+    { label: "Kelas", value: String(classCount) },
+    { label: "Rata-rata per kelas", value: avgPerClass },
+  ];
   const totalPages = Math.max(1, Math.ceil(totalItems / PAGE_SIZE));
   const parsedPage = Number.parseInt(String(sp.page ?? ""), 10);
   const page =
@@ -62,6 +91,22 @@ export default async function StudentsPage({
         <p className="text-xs text-muted-foreground">
           Kelola data siswa dan kelasnya.
         </p>
+      </div>
+      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
+        {stats.map((stat, index) => (
+          <Card
+            key={stat.label}
+            className={index === 4 ? "col-span-2 sm:col-span-1" : undefined}
+          >
+            <CardHeader className="pb-2">
+              <CardDescription>{stat.label}</CardDescription>
+              <CardTitle className="text-2xl tabular-nums">
+                {stat.value}
+              </CardTitle>
+            </CardHeader>
+            <CardContent />
+          </Card>
+        ))}
       </div>
       <StudentsManager
         students={rows.map((row) => ({
