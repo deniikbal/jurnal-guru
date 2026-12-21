@@ -4,6 +4,7 @@ import { useActionState, useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2, Pencil, Plus, Trash2, Users } from "lucide-react";
 import { toast } from "sonner";
+import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import {
@@ -33,6 +34,15 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  Pagination,
+  PaginationContent,
+  PaginationEllipsis,
+  PaginationItem,
+  PaginationLink,
+  PaginationNext,
+  PaginationPrevious,
+} from "@/components/ui/pagination";
 import {
   Table,
   TableBody,
@@ -66,15 +76,44 @@ export type ClassTeacherOption = {
   isActive: boolean;
 };
 
+function getPageNumbers(
+  currentPage: number,
+  totalPages: number,
+): (number | "ellipsis")[] {
+  if (totalPages <= 7) {
+    return Array.from({ length: totalPages }, (_, index) => index + 1);
+  }
+  const pages: (number | "ellipsis")[] = [1];
+  if (currentPage > 3) pages.push("ellipsis");
+  for (
+    let p = Math.max(2, currentPage - 1);
+    p <= Math.min(totalPages - 1, currentPage + 1);
+    p += 1
+  ) {
+    pages.push(p);
+  }
+  if (currentPage < totalPages - 2) pages.push("ellipsis");
+  pages.push(totalPages);
+  return pages;
+}
+
 export function ClassesManager({
   items,
   teachers,
+  totalItems,
+  page,
+  totalPages,
+  pageSize,
   saveAction,
   deleteAction,
   extraActions,
 }: {
   items: ClassItem[];
   teachers: ClassTeacherOption[];
+  totalItems: number;
+  page: number;
+  totalPages: number;
+  pageSize: number;
   saveAction: (
     prev: ClassActionState,
     formData: FormData,
@@ -133,11 +172,25 @@ export function ClassesManager({
     });
   }
 
+  function goToPage(
+    event: React.MouseEvent<HTMLAnchorElement>,
+    targetPage: number,
+  ) {
+    event.preventDefault();
+    if (targetPage < 1 || targetPage > totalPages || targetPage === page) {
+      return;
+    }
+    router.push(`/classes?page=${targetPage}`);
+  }
+
+  const firstItem = totalItems === 0 ? 0 : (page - 1) * pageSize + 1;
+  const lastItem = Math.min(page * pageSize, totalItems);
+
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-xs text-muted-foreground">
-          Total {items.length} kelas
+          Total {totalItems} kelas
         </p>
         <div className="flex flex-wrap items-center gap-2">
           {extraActions}
@@ -238,7 +291,7 @@ export function ClassesManager({
         </div>
       </div>
 
-      <div className="overflow-x-auto max-h-[70vh] overflow-y-auto rounded-md border border-foreground/30 bg-card">
+      <div className="overflow-x-auto rounded-md border border-foreground/30 bg-card">
         <Table>
           <TableHeader>
             <TableRow>
@@ -314,6 +367,64 @@ export function ClassesManager({
           </TableBody>
         </Table>
       </div>
+
+      {totalItems > 0 && (
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-xs text-muted-foreground">
+            Menampilkan {firstItem}–{lastItem} dari {totalItems} kelas
+          </p>
+          <Pagination className="mx-0 w-auto justify-start sm:justify-end">
+            <PaginationContent>
+              <PaginationItem>
+                <PaginationPrevious
+                  href={page > 1 ? `/classes?page=${page - 1}` : "#"}
+                  text="Sebelumnya"
+                  aria-label="Halaman sebelumnya"
+                  aria-disabled={page <= 1}
+                  tabIndex={page <= 1 ? -1 : 0}
+                  className={cn(
+                    "min-w-11",
+                    page <= 1 && "pointer-events-none opacity-50",
+                  )}
+                  onClick={(event) => goToPage(event, page - 1)}
+                />
+              </PaginationItem>
+              {getPageNumbers(page, totalPages).map((item, index) =>
+                item === "ellipsis" ? (
+                  <PaginationItem key={`ellipsis-${index}`}>
+                    <PaginationEllipsis />
+                  </PaginationItem>
+                ) : (
+                  <PaginationItem key={item}>
+                    <PaginationLink
+                      href={`/classes?page=${item}`}
+                      isActive={item === page}
+                      aria-label={`Halaman ${item}`}
+                      onClick={(event) => goToPage(event, item)}
+                    >
+                      {item}
+                    </PaginationLink>
+                  </PaginationItem>
+                ),
+              )}
+              <PaginationItem>
+                <PaginationNext
+                  href={page < totalPages ? `/classes?page=${page + 1}` : "#"}
+                  text="Berikutnya"
+                  aria-label="Halaman berikutnya"
+                  aria-disabled={page >= totalPages}
+                  tabIndex={page >= totalPages ? -1 : 0}
+                  className={cn(
+                    "min-w-11",
+                    page >= totalPages && "pointer-events-none opacity-50",
+                  )}
+                  onClick={(event) => goToPage(event, page + 1)}
+                />
+              </PaginationItem>
+            </PaginationContent>
+          </Pagination>
+        </div>
+      )}
 
       <ConfirmDialog
         open={deleteTarget !== null}

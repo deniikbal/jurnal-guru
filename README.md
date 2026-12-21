@@ -37,7 +37,14 @@ CSS v4**, **Drizzle ORM**, dan **Neon PostgreSQL**.
   dari `users` role guru, opsi "Belum ditentukan", guru nonaktif ditandai);
   kolom **Jumlah** berisi tombol "n siswa" yang membuka AlertDialog daftar
   siswa kelas tersebut (nomor, nama, NIS; kosong menampilkan pesan belum ada
-  siswa). Halaman `/classes` punya tombol **Import Excel** (`ClassImportDialog`):
+  siswa). Tabel memakai **pagination shadcn** (`Pagination`, `PaginationContent`,
+  `PaginationItem`, `PaginationLink`, `PaginationPrevious/Next`, `PaginationEllipsis`)
+  dengan default 10 kelas per halaman lewat query `?page=n` (server
+  `limit`/`offset` + total `count`, nomor halaman dengan ellipsis, tombol
+  Sebelumnya/Berikutnya dengan aria-label Indonesia, teks "Menampilkan a–b
+  dari n kelas"); tidak ada scroll vertikal di dalam tabel (hanya
+  `overflow-x-auto` untuk layar sempit). Halaman `/classes` punya tombol
+  **Import Excel** (`ClassImportDialog`):
   unggah file `.xlsx`/`.xls` berisi satu kolom nama kelas (baris judul seperti
   "Nama Kelas" dilewati, kelas yang sudah ada dan duplikat dalam file
   dilewati, baris tidak valid dilaporkan) lewat server action `importClasses`
