@@ -221,7 +221,9 @@ public class AssessmentScreen extends Screen {
                                 ? Ui.num(Ui.doubleVal(stats, "lowestScore", Double.NaN)) : "-"},
                 new String[]{"Periode terpilih", total + " penilaian",
                         scored > 0 ? "Dari " + scored + " nilai" : "Belum ada nilai",
-                        "Nilai maksimum", "Nilai minimum"});
+                        "Nilai maksimum", "Nilai minimum"},
+                new int[]{R.drawable.ic_assessment, R.drawable.ic_assessment, R.drawable.ic_reports,
+                        R.drawable.ic_reports, R.drawable.ic_reports});
 
         Common.addSectionHeader(host, content, "Daftar Penilaian", "Total " + total
                 + " penilaian · periode " + from + " s.d. " + to);

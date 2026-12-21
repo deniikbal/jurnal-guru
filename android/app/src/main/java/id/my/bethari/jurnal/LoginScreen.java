@@ -1,5 +1,6 @@
 package id.my.bethari.jurnal;
 
+import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.EditText;
@@ -26,35 +27,62 @@ public class LoginScreen extends Screen {
 
     @Override
     public View createView() {
-        LinearLayout body = Ui.column(host, 24);
-        body.setPadding(dp(24), dp(48), dp(24), dp(24));
+        LinearLayout body = Ui.column(host, 0);
+        body.setBackgroundColor(Ui.PAGE_BG);
 
-        TextView brand = Ui.text(host, "Jurnal Guru", 28, Ui.PETROL, true);
-        body.addView(brand);
-
-        TextView sub = Ui.text(host, "Jurnal mengajar, kehadiran, dan penilaian siswa dalam satu aplikasi.", 14, Ui.MUTED, false);
-        sub.setLineSpacing(0, 1.2f);
-        LinearLayout.LayoutParams subLp = new LinearLayout.LayoutParams(
+        // Hero petrol: identitas aplikasi
+        LinearLayout hero = Ui.column(host, 0);
+        hero.setBackground(Ui.bottomRound(host, Ui.PETROL, 26));
+        hero.setPadding(dp(24), dp(42), dp(24), dp(30));
+        LinearLayout logoBox = Ui.iconBox(host, R.drawable.ic_journal, 52, 28, 0x26FFFFFF, Ui.WHITE);
+        hero.addView(logoBox, new LinearLayout.LayoutParams(dp(52), dp(52)));
+        TextView brand = Ui.text(host, "Jurnal Guru", 27, Ui.WHITE, true);
+        LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        blp.topMargin = dp(14);
+        hero.addView(brand, blp);
+        TextView sub = Ui.text(host, "Jadwal mengajar, kehadiran, jurnal, dan penilaian siswa dalam satu aplikasi.", 13, 0xD9FFFFFF, false);
+        sub.setLineSpacing(0, 1.25f);
+        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        subLp.topMargin = dp(6);
-        subLp.bottomMargin = dp(24);
-        body.addView(sub, subLp);
+        slp.topMargin = dp(6);
+        hero.addView(sub, slp);
+        body.addView(hero);
+
+        LinearLayout wrap = Ui.column(host, 16);
+        body.addView(wrap, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         LinearLayout card = Ui.card(host);
-        card.setPadding(dp(16), dp(16), dp(16), dp(16));
-
+        card.setPadding(dp(18), dp(18), dp(18), dp(18));
+        card.setElevation(dp(2));
         TextView cardTitle = Ui.sectionTitle(host, "Masuk ke akun Anda");
-        Ui.add(card, cardTitle, 0, 12);
+        card.addView(cardTitle);
+        TextView cardSub = Ui.muted(host, "Gunakan akun yang sama dengan web Jurnal Guru.");
+        LinearLayout.LayoutParams cslp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        cslp.topMargin = dp(3);
+        cslp.bottomMargin = dp(14);
+        card.addView(cardSub, cslp);
 
-        email = Ui.emailInput(host, "Email");
-        Ui.add(card, Ui.fieldGroup(host, "Email", email), 0, 12);
+        email = Ui.emailInput(host, "nama@sekolah.id");
+        card.addView(Ui.fieldGroup(host, "Email", email));
 
-        password = Ui.passwordInput(host, "Password");
-        Ui.add(card, Ui.fieldGroup(host, "Password", password), 0, 12);
+        password = Ui.passwordInput(host, "Masukkan password");
+        LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        plp.topMargin = dp(12);
+        card.addView(Ui.fieldGroup(host, "Password", password), plp);
 
         error = Ui.text(host, "", 13, Ui.DANGER, false);
+        error.setBackground(Ui.round(host, Ui.DANGER_BG, 0, 8));
+        error.setPadding(dp(12), dp(10), dp(12), dp(10));
+        error.setLineSpacing(0, 1.15f);
         error.setVisibility(View.GONE);
-        Ui.add(card, error, 0, 8);
+        LinearLayout.LayoutParams errLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        errLp.topMargin = dp(12);
+        card.addView(error, errLp);
 
         submit = Ui.button(host, "Masuk", true, new View.OnClickListener() {
             @Override
@@ -62,16 +90,18 @@ public class LoginScreen extends Screen {
                 doLogin();
             }
         });
-        card.addView(submit, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-
-        body.addView(card);
-
-        TextView note = Ui.muted(host, "Gunakan email dan password yang sama seperti saat masuk di web. Akun yang dinonaktifkan tidak dapat masuk.");
-        LinearLayout.LayoutParams noteLp = new LinearLayout.LayoutParams(
+        LinearLayout.LayoutParams sbLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        noteLp.topMargin = dp(18);
-        body.addView(note, noteLp);
+        sbLp.topMargin = dp(14);
+        card.addView(submit, sbLp);
+        wrap.addView(card);
+
+        TextView note = Ui.muted(host, "Akun yang dinonaktifkan tidak dapat masuk. Hubungi admin sekolah bila perlu bantuan.");
+        note.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams nlp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        nlp.topMargin = dp(14);
+        wrap.addView(note, nlp);
 
         ScrollView sv = Ui.scroll(host, body);
         return sv;

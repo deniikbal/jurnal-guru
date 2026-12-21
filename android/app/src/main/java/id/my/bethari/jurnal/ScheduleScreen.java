@@ -300,7 +300,7 @@ public class ScheduleScreen extends Screen {
         final Spinner teacherSp = Ui.spinner(host);
         List<String> teacherLabels = new ArrayList<String>();
         List<String> teacherIds = new ArrayList<String>();
-        teacherLabels.add("— Tanpa guru —");
+        teacherLabels.add("(Tanpa guru)");
         teacherIds.add("");
         for (int i = 0; i < teachers.length(); i++) {
             JSONObject t = Common.obj(teachers, i);

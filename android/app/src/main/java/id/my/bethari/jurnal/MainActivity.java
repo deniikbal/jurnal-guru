@@ -4,11 +4,14 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.DialogInterface;
 import android.os.Bundle;
+import android.util.TypedValue;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
+import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -22,8 +25,8 @@ public class MainActivity extends Activity {
     private FrameLayout content;
     private LinearLayout header;
     private TextView titleView;
-    private TextView backView;
-    private TextView menuView;
+    private ImageView backView;
+    private ImageView menuView;
     private View loadingOverlay;
     private TextView loadingText;
     private final ArrayList<Screen> stack = new ArrayList<Screen>();
@@ -60,35 +63,53 @@ public class MainActivity extends Activity {
         header.setOrientation(LinearLayout.HORIZONTAL);
         header.setBackgroundColor(Ui.PETROL);
         header.setGravity(android.view.Gravity.CENTER_VERTICAL);
-        header.setPadding(dp(6), 0, dp(6), 0);
+        header.setPadding(dp(4), 0, dp(4), 0);
+        header.setElevation(dp(2));
 
-        backView = Ui.text(this, "Kembali", 14, Ui.WHITE, true);
-        backView.setPadding(dp(10), dp(12), dp(10), dp(12));
+        backView = new ImageView(this);
+        backView.setImageResource(R.drawable.ic_nav_back);
+        backView.setColorFilter(Ui.WHITE);
+        backView.setScaleType(ImageView.ScaleType.CENTER);
+        backView.setPadding(dp(12), dp(12), dp(12), dp(12));
+        backView.setContentDescription("Kembali");
         backView.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 pop();
             }
         });
-        header.addView(backView);
+        header.addView(backView, new LinearLayout.LayoutParams(dp(48), dp(48)));
 
         titleView = Ui.text(this, "Jurnal Guru", 18, Ui.WHITE, true);
         titleView.setSingleLine(true);
+        titleView.setPadding(dp(4), 0, 0, 0);
         titleView.setEllipsize(android.text.TextUtils.TruncateAt.END);
         header.addView(titleView, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
-        menuView = Ui.text(this, "Menu", 14, Ui.WHITE, true);
+        menuView = new ImageView(this);
+        menuView.setImageResource(R.drawable.ic_nav_menu);
+        menuView.setColorFilter(Ui.WHITE);
+        menuView.setScaleType(ImageView.ScaleType.CENTER);
         menuView.setPadding(dp(12), dp(12), dp(12), dp(12));
+        menuView.setContentDescription("Menu");
         menuView.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 openMenu();
             }
         });
-        header.addView(menuView);
+        header.addView(menuView, new LinearLayout.LayoutParams(dp(48), dp(48)));
+
+        TypedValue tv = new TypedValue();
+        if (getTheme().resolveAttribute(android.R.attr.selectableItemBackgroundBorderless, tv, true)) {
+            backView.setBackgroundResource(tv.resourceId);
+            menuView.setBackgroundResource(tv.resourceId);
+        }
+        backView.setFocusable(true);
+        menuView.setFocusable(true);
 
         col.addView(header, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(56)));
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(60)));
 
         content = new FrameLayout(this);
         col.addView(content, new LinearLayout.LayoutParams(
@@ -213,22 +234,58 @@ public class MainActivity extends Activity {
                 ? new String[]{"Beranda", "Jadwal", "Kehadiran", "Jurnal Harian", "Penilaian",
                 "Siswa", "Kelas", "Mapel", "Bobot Nilai", "Guru", "Laporan", "Keluar"}
                 : new String[]{"Beranda", "Jadwal", "Kehadiran", "Jurnal Harian", "Penilaian", "Keluar"};
-        new AlertDialog.Builder(this)
-                .setTitle("Menu")
-                .setItems(labels, new DialogInterface.OnClickListener() {
+        final AlertDialog[] holder = new AlertDialog[1];
+        LinearLayout box = Ui.column(this, 0);
+        box.setPadding(dp(16), dp(4), dp(16), dp(4));
+        for (int i = 0; i < labels.length; i += 2) {
+            LinearLayout row = Ui.row(this);
+            row.setGravity(android.view.Gravity.TOP);
+            LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            rlp.topMargin = dp(8);
+            final String first = labels[i];
+            LinearLayout t1 = Common.menuTile(this, first, Common.moduleIcon(first), new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    if (holder[0] != null) holder[0].dismiss();
+                    openMenuLabel(first);
+                }
+            });
+            LinearLayout.LayoutParams p1 = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            p1.rightMargin = dp(8);
+            row.addView(t1, p1);
+            if (i + 1 < labels.length) {
+                final String second = labels[i + 1];
+                LinearLayout t2 = Common.menuTile(this, second, Common.moduleIcon(second), new View.OnClickListener() {
                     @Override
-                    public void onClick(DialogInterface dialog, int which) {
-                        String label = labels[which];
-                        if ("Beranda".equals(label)) {
-                            showRoot(new DashboardScreen(MainActivity.this));
-                        } else if ("Keluar".equals(label)) {
-                            confirmLogout();
-                        } else {
-                            openModule(label);
-                        }
+                    public void onClick(View v) {
+                        if (holder[0] != null) holder[0].dismiss();
+                        openMenuLabel(second);
                     }
-                })
-                .show();
+                });
+                row.addView(t2, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            }
+            box.addView(row, rlp);
+        }
+        ScrollView sv = new ScrollView(this);
+        sv.addView(box);
+        AlertDialog d = new AlertDialog.Builder(this)
+                .setTitle("Menu")
+                .setView(sv)
+                .setNegativeButton("Tutup", null)
+                .create();
+        holder[0] = d;
+        d.show();
+    }
+
+    private void openMenuLabel(String label) {
+        if ("Beranda".equals(label)) {
+            showRoot(new DashboardScreen(MainActivity.this));
+        } else if ("Keluar".equals(label)) {
+            confirmLogout();
+        } else {
+            openModule(label);
+        }
     }
 
     public void confirmLogout() {

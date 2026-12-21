@@ -46,8 +46,18 @@ public class Ui {
     public static final int ROW_ALT = 0xFFFAF8F4;
     public static final int MUTED_BG = 0xFFF0EDE6;
     public static final int DANGER = 0xFFB3261E;
+    public static final int DANGER_BG = 0xFFFCE8E6;
     public static final int WHITE = 0xFFFFFFFF;
-    public static final int HINT = 0xFF8A8378;
+    public static final int HINT = 0xFF6F685E;
+    public static final int PETROL_DARK = 0xFF0A3A44;
+    public static final int PETROL_SOFT = 0xFFE4F0F2;
+    public static final int BORDER_SOFT = 0xFFE6DFD2;
+    public static final int SUCCESS = 0xFF1B6E53;
+    public static final int SUCCESS_BG = 0xFFE1F3EB;
+    public static final int WARNING = 0xFF8A5A00;
+    public static final int WARNING_BG = 0xFFFBF0D9;
+    public static final int INFO = 0xFF245C8C;
+    public static final int INFO_BG = 0xFFE4EFF8;
 
     public interface Submit {
         boolean run();
@@ -73,6 +83,15 @@ public class Ui {
         if (stroke != 0) {
             g.setStroke(dp(c, 1), stroke);
         }
+        return g;
+    }
+
+    public static GradientDrawable bottomRound(Context c, int fill, float radiusDp) {
+        GradientDrawable g = new GradientDrawable();
+        g.setShape(GradientDrawable.RECTANGLE);
+        g.setColor(fill);
+        float r = dp(c, radiusDp);
+        g.setCornerRadii(new float[]{0, 0, 0, 0, r, r, r, r});
         return g;
     }
 
@@ -162,10 +181,24 @@ public class Ui {
     public static LinearLayout card(Context c) {
         LinearLayout l = new LinearLayout(c);
         l.setOrientation(LinearLayout.VERTICAL);
-        l.setBackground(round(c, CARD, BORDER, 8));
-        int p = dp(c, 14);
+        l.setBackground(round(c, CARD, BORDER_SOFT, 12));
+        int p = dp(c, 16);
         l.setPadding(p, p, p, p);
+        l.setElevation(dp(c, 1));
         return l;
+    }
+
+    public static void tintCompound(Button b, int color) {
+        android.graphics.drawable.Drawable[] ds = b.getCompoundDrawables();
+        for (android.graphics.drawable.Drawable d : ds) {
+            if (d != null) d.setTint(color);
+        }
+    }
+
+    public static void setIcon(Button b, int resId, int color) {
+        b.setCompoundDrawablesWithIntrinsicBounds(resId, 0, 0, 0);
+        b.setCompoundDrawablePadding(dp(b.getContext(), 6));
+        tintCompound(b, color);
     }
 
     public static Button button(Context c, String label, boolean primary, View.OnClickListener l) {
@@ -175,12 +208,17 @@ public class Ui {
         b.setTextSize(14);
         b.setTextColor(primary ? WHITE : PETROL);
         b.setTypeface(null, Typeface.BOLD);
-        b.setBackground(round(c, primary ? PETROL : CARD, primary ? 0 : BORDER, 6));
-        b.setMinHeight(dp(c, 44));
-        b.setMinimumHeight(dp(c, 44));
-        b.setPadding(dp(c, 14), dp(c, 8), dp(c, 14), dp(c, 8));
+        b.setBackground(round(c, primary ? PETROL : CARD, primary ? 0 : BORDER_SOFT, 8));
+        b.setMinHeight(dp(c, 46));
+        b.setMinimumHeight(dp(c, 46));
+        b.setPadding(dp(c, 16), dp(c, 9), dp(c, 16), dp(c, 9));
         b.setStateListAnimator(null);
-        b.setElevation(0);
+        b.setElevation(dp(c, 1));
+        if (label != null && label.startsWith("Tambah")) {
+            setIcon(b, R.drawable.ic_add, primary ? WHITE : PETROL);
+        } else if (label != null && label.startsWith("Muat ulang")) {
+            setIcon(b, R.drawable.ic_refresh, primary ? WHITE : PETROL);
+        }
         if (l != null) b.setOnClickListener(l);
         return b;
     }
@@ -192,13 +230,24 @@ public class Ui {
         b.setTextSize(12);
         b.setTextColor(PETROL);
         b.setTypeface(null, Typeface.BOLD);
-        b.setBackground(round(c, CARD, BORDER, 6));
+        b.setBackground(round(c, CARD, BORDER_SOFT, 8));
         b.setMinHeight(dp(c, 40));
         b.setMinimumHeight(dp(c, 40));
         b.setMinimumWidth(dp(c, 44));
-        b.setPadding(dp(c, 10), dp(c, 4), dp(c, 10), dp(c, 4));
+        b.setPadding(dp(c, 12), dp(c, 5), dp(c, 12), dp(c, 5));
         b.setStateListAnimator(null);
         b.setElevation(0);
+        if (label != null) {
+            if ("Edit".equals(label) || "Edit Jurnal".equals(label) || "Isi Nilai".equals(label)) {
+                setIcon(b, R.drawable.ic_edit, PETROL);
+            } else if ("Hapus".equals(label)) {
+                setIcon(b, R.drawable.ic_delete, DANGER);
+            } else if ("Muat ulang".equals(label)) {
+                setIcon(b, R.drawable.ic_refresh, PETROL);
+            } else if (label.startsWith("Tambah")) {
+                setIcon(b, R.drawable.ic_add, PETROL);
+            }
+        }
         if (l != null) b.setOnClickListener(l);
         return b;
     }
@@ -206,6 +255,7 @@ public class Ui {
     public static Button dangerButton(Context c, String label, View.OnClickListener l) {
         Button b = smallButton(c, label, l);
         b.setTextColor(DANGER);
+        tintCompound(b, DANGER);
         return b;
     }
 
@@ -216,9 +266,9 @@ public class Ui {
         e.setTextSize(15);
         e.setTextColor(TEXT);
         e.setInputType(inputType);
-        e.setBackground(round(c, CARD, BORDER, 6));
-        e.setPadding(dp(c, 12), dp(c, 10), dp(c, 12), dp(c, 10));
-        e.setMinHeight(dp(c, 48));
+        e.setBackground(round(c, CARD, BORDER_SOFT, 10));
+        e.setPadding(dp(c, 14), dp(c, 12), dp(c, 14), dp(c, 12));
+        e.setMinHeight(dp(c, 50));
         boolean multiline = (inputType & InputType.TYPE_TEXT_FLAG_MULTI_LINE) != 0;
         if (multiline) {
             e.setSingleLine(false);
@@ -252,15 +302,34 @@ public class Ui {
         t.setTextSize(11);
         t.setTextColor(color);
         t.setTypeface(null, Typeface.BOLD);
-        t.setBackground(round(c, fill, 0, 4));
-        t.setPadding(dp(c, 8), dp(c, 3), dp(c, 8), dp(c, 3));
+        t.setBackground(round(c, fill, 0, 6));
+        t.setPadding(dp(c, 9), dp(c, 4), dp(c, 9), dp(c, 4));
         return t;
+    }
+
+    public static android.widget.ImageView icon(Context c, int resId, int sizeDp, int tint) {
+        android.widget.ImageView iv = new android.widget.ImageView(c);
+        iv.setImageResource(resId);
+        iv.setColorFilter(tint);
+        iv.setLayoutParams(new LinearLayout.LayoutParams(dp(c, sizeDp), dp(c, sizeDp)));
+        return iv;
+    }
+
+    public static LinearLayout iconBox(Context c, int resId, int boxDp, int iconDp, int bgColor, int tint) {
+        LinearLayout box = new LinearLayout(c);
+        box.setGravity(Gravity.CENTER);
+        box.setBackground(round(c, bgColor, 0, 10));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(c, boxDp), dp(c, boxDp));
+        box.setLayoutParams(lp);
+        box.addView(icon(c, resId, iconDp, tint));
+        return box;
     }
 
     public static Spinner spinner(Context c) {
         Spinner sp = new Spinner(c);
-        sp.setMinimumHeight(dp(c, 48));
+        sp.setMinimumHeight(dp(c, 50));
         sp.setPadding(dp(c, 2), dp(c, 4), dp(c, 2), dp(c, 4));
+        sp.setBackground(round(c, CARD, BORDER_SOFT, 10));
         return sp;
     }
 

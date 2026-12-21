@@ -181,7 +181,7 @@ public class ClassesScreen extends Screen {
         final Spinner wali = Ui.spinner(host);
         List<String> labels = new ArrayList<String>();
         final List<String> ids = new ArrayList<String>();
-        labels.add("— Belum ditentukan —");
+        labels.add("(Belum ditentukan)");
         ids.add("");
         for (int i = 0; i < teachers.length(); i++) {
             JSONObject t = Common.obj(teachers, i);

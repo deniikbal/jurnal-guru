@@ -190,7 +190,9 @@ public class JournalScreen extends Screen {
                         total > 0 ? Common.pct(withAssessment * 100.0 / total) + " dari total" : "Belum ada jurnal",
                         total > 0 ? Common.pct(without * 100.0 / total) + " dari total" : "Belum ada jurnal",
                         withAssessment + " jurnal berpenilaian",
-                        totalNilai > 0 ? "Dari " + totalNilai + " nilai" : "Belum ada nilai"});
+                        totalNilai > 0 ? "Dari " + totalNilai + " nilai" : "Belum ada nilai"},
+                new int[]{R.drawable.ic_journal, R.drawable.ic_assessment, R.drawable.ic_journal,
+                        R.drawable.ic_assessment, R.drawable.ic_reports});
 
         Common.addSectionHeader(host, content, "Rekap Jurnal", "Total " + total + " jurnal · periode "
                 + from + " s.d. " + to);

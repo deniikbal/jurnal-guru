@@ -165,7 +165,9 @@ public class AttendanceScreen extends Screen {
                         total > 0 ? Common.pct(hadir * 100.0 / total) : "Belum ada presensi",
                         total > 0 ? Common.pct(sakit * 100.0 / total) : "Belum ada presensi",
                         total > 0 ? Common.pct(izin * 100.0 / total) : "Belum ada presensi",
-                        total > 0 ? Common.pct(alpa * 100.0 / total) : "Belum ada presensi"});
+                        total > 0 ? Common.pct(alpa * 100.0 / total) : "Belum ada presensi"},
+                new int[]{R.drawable.ic_attendance, R.drawable.ic_attendance, R.drawable.ic_error,
+                        R.drawable.ic_schedule, R.drawable.ic_error});
 
         Common.addSectionHeader(host, content, "Rekap per Sesi", "Periode " + from + " s.d. " + to);
         JSONArray items = Common.arr(body, "items");

@@ -31,10 +31,22 @@ public abstract class Screen {
 
     protected View errorView(String message, final Runnable retry) {
         LinearLayout box = Ui.card(host);
-        box.setBackground(Ui.round(host, Ui.CARD, Ui.DANGER, 8));
-        TextView t = Ui.text(host, message, 14, Ui.TEXT, false);
+        box.setBackground(Ui.round(host, Ui.CARD, Ui.DANGER, 12));
+        box.setGravity(android.view.Gravity.CENTER);
+        box.setPadding(dp(20), dp(22), dp(20), dp(22));
+        box.addView(Ui.iconBox(host, R.drawable.ic_error, 44, 24, Ui.DANGER_BG, Ui.DANGER));
+        TextView title = Ui.text(host, "Data gagal dimuat", 15, Ui.TEXT, true);
+        LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        tp.topMargin = dp(10);
+        box.addView(title, tp);
+        TextView t = Ui.text(host, message, 13, Ui.MUTED, false);
         t.setLineSpacing(0, 1.2f);
-        box.addView(t);
+        t.setGravity(android.view.Gravity.CENTER);
+        LinearLayout.LayoutParams mp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        mp.topMargin = dp(6);
+        box.addView(t, mp);
         if (retry != null) {
             android.widget.Button b = Ui.button(host, "Coba lagi", true, new View.OnClickListener() {
                 @Override
@@ -42,9 +54,10 @@ public abstract class Screen {
                     retry.run();
                 }
             });
+            Ui.setIcon(b, R.drawable.ic_refresh, Ui.WHITE);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-            lp.topMargin = dp(10);
+            lp.topMargin = dp(14);
             box.addView(b, lp);
         }
         return box;
@@ -52,9 +65,16 @@ public abstract class Screen {
 
     protected View emptyView(String message) {
         LinearLayout box = Ui.card(host);
-        TextView t = Ui.text(host, message, 14, Ui.MUTED, false);
+        box.setGravity(android.view.Gravity.CENTER);
+        box.setPadding(dp(20), dp(24), dp(20), dp(24));
+        box.addView(Ui.iconBox(host, R.drawable.ic_journal, 46, 24, Ui.PETROL_SOFT, Ui.PETROL));
+        TextView t = Ui.text(host, message, 13, Ui.MUTED, false);
         t.setLineSpacing(0, 1.2f);
-        box.addView(t);
+        t.setGravity(android.view.Gravity.CENTER);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        lp.topMargin = dp(10);
+        box.addView(t, lp);
         return box;
     }
 }

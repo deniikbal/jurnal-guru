@@ -145,7 +145,9 @@ public class ReportsScreen extends Screen {
                         journalsAssessed + " dengan penilaian",
                         jenis + " jenis penilaian",
                         scoreCount > 0 ? "Dari " + scoreCount + " nilai" : "Belum ada nilai",
-                        Ui.intVal(summary, "studentCount", 0) + " siswa"});
+                        Ui.intVal(summary, "studentCount", 0) + " siswa"},
+                new int[]{R.drawable.ic_attendance, R.drawable.ic_journal, R.drawable.ic_assessment,
+                        R.drawable.ic_reports, R.drawable.ic_students});
 
         // Rekap Kehadiran
         Common.addSectionHeader(host, content, "Rekap Kehadiran", Ui.intVal(summary, "studentCount", 0)

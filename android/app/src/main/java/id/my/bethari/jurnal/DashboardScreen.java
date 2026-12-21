@@ -1,5 +1,6 @@
 package id.my.bethari.jurnal;
 
+import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.LinearLayout;
@@ -61,13 +62,35 @@ public class DashboardScreen extends Screen {
         JSONObject stats = body.optJSONObject("stats");
         if (stats == null) stats = new JSONObject();
 
-        TextView hello = Ui.text(host, "Selamat datang, " + api.userName(), 16, Ui.TEXT, true);
-        content.addView(hello);
+        // Kartu sapaan
+        LinearLayout hero = new LinearLayout(host);
+        hero.setOrientation(LinearLayout.HORIZONTAL);
+        hero.setGravity(Gravity.CENTER_VERTICAL);
+        hero.setBackground(Ui.round(host, Ui.PETROL, 0, 14));
+        int hp = dp(18);
+        hero.setPadding(hp, hp, hp, hp);
+        hero.setElevation(dp(1));
+
+        LinearLayout heroCol = Ui.column(host, 0);
+        heroCol.addView(Ui.text(host, "Selamat datang,", 12, 0xCCFFFFFF, false));
+        TextView nameView = Ui.text(host, api.userName(), 19, Ui.WHITE, true);
+        nameView.setLineSpacing(0, 1.1f);
+        LinearLayout.LayoutParams nlp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        nlp.topMargin = dp(2);
+        heroCol.addView(nameView, nlp);
+        TextView roleView = Ui.badge(host, api.isAdmin() ? "Administrator" : "Guru", 0x33FFFFFF, Ui.WHITE);
         LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        rlp.topMargin = dp(4);
-        content.addView(Ui.text(host, api.isAdmin() ? "Administrator" : "Guru", 12,
-                Ui.PETROL, true), rlp);
+        rlp.topMargin = dp(8);
+        heroCol.addView(roleView, rlp);
+        hero.addView(heroCol, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        LinearLayout heroIcon = Ui.iconBox(host, R.drawable.ic_dashboard, 48, 26, 0x26FFFFFF, Ui.WHITE);
+        LinearLayout.LayoutParams hilp = new LinearLayout.LayoutParams(dp(48), dp(48));
+        hilp.leftMargin = dp(12);
+        hero.addView(heroIcon, hilp);
+        content.addView(hero);
 
         int total = Ui.intVal(stats, "totalJournals", 0);
         int assessed = Ui.intVal(stats, "assessedJournals", 0);
@@ -80,6 +103,7 @@ public class DashboardScreen extends Screen {
         String[] labels;
         String[] values;
         String[] hints;
+        int[] icons;
         if (api.isAdmin()) {
             labels = new String[]{"Guru aktif", "Jurnal bulan ini", "Total jurnal", "Dengan penilaian", "Tanpa penilaian"};
             values = new String[]{
@@ -92,6 +116,8 @@ public class DashboardScreen extends Screen {
             hints = new String[]{"Akun guru aktif", "Bulan berjalan", "Seluruh jurnal tercatat",
                     total > 0 ? Common.pct(pctAssessed) + " dari total" : "Belum ada jurnal",
                     total > 0 ? Common.pct(pctWithout) + " dari total" : "Belum ada jurnal"};
+            icons = new int[]{R.drawable.ic_teachers, R.drawable.ic_journal, R.drawable.ic_journal,
+                    R.drawable.ic_assessment, R.drawable.ic_assessment};
         } else {
             labels = new String[]{"Jurnal hari ini", "Jurnal bulan ini", "Total jurnal", "Dengan penilaian", "Tanpa penilaian"};
             values = new String[]{String.valueOf(todayCount), String.valueOf(monthCount), String.valueOf(total),
@@ -99,53 +125,58 @@ public class DashboardScreen extends Screen {
             hints = new String[]{"Diisi hari ini", "Bulan berjalan", "Seluruh jurnal tercatat",
                     total > 0 ? Common.pct(pctAssessed) + " dari total" : "Belum ada jurnal",
                     total > 0 ? Common.pct(pctWithout) + " dari total" : "Belum ada jurnal"};
+            icons = new int[]{R.drawable.ic_journal, R.drawable.ic_journal, R.drawable.ic_journal,
+                    R.drawable.ic_assessment, R.drawable.ic_assessment};
         }
-        Common.addStats(host, content, labels, values, hints);
+        Common.addSectionHeader(host, content, "Ringkasan",
+                api.isAdmin() ? "Statistik jurnal dan akun guru." : "Aktivitas jurnal mengajar Anda.");
+        Common.addStats(host, content, labels, values, hints, icons);
 
         LinearLayout refreshRow = Ui.row(host);
+        refreshRow.setGravity(Gravity.END);
         LinearLayout.LayoutParams rrp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        rrp.topMargin = dp(12);
-        LinearLayout.LayoutParams brp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        rrp.topMargin = dp(10);
         refreshRow.addView(Ui.smallButton(host, "Muat ulang", new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 load();
             }
-        }), brp);
+        }));
         content.addView(refreshRow, rrp);
 
-        Common.addSectionHeader(host, content, "Menu", "Pilih menu untuk membuka data dan transaksi.");
+        Common.addSectionHeader(host, content, "Menu", "Pilih modul untuk membuka data dan transaksi.");
         String[] modulesAdmin = {"Jadwal", "Kehadiran", "Jurnal Harian", "Penilaian", "Siswa", "Kelas",
                 "Mapel", "Bobot Nilai", "Guru", "Laporan"};
         String[] modulesGuru = {"Jadwal", "Kehadiran", "Jurnal Harian", "Penilaian"};
         String[] modules = api.isAdmin() ? modulesAdmin : modulesGuru;
         for (int i = 0; i < modules.length; i += 2) {
             LinearLayout row = Ui.row(host);
-            row.setGravity(android.view.Gravity.TOP);
+            row.setGravity(Gravity.TOP);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             lp.topMargin = dp(8);
             final String m1 = modules[i];
-            View b1 = Ui.button(host, m1, false, new View.OnClickListener() {
-                @Override
-                public void onClick(View v) {
-                    host.openModule(m1);
-                }
-            });
+            LinearLayout c1 = Common.menuCard(host, m1, Common.moduleDesc(m1), Common.moduleIcon(m1),
+                    new View.OnClickListener() {
+                        @Override
+                        public void onClick(View v) {
+                            host.openModule(m1);
+                        }
+                    });
             LinearLayout.LayoutParams p1 = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
             p1.rightMargin = dp(8);
-            row.addView(b1, p1);
+            row.addView(c1, p1);
             if (i + 1 < modules.length) {
                 final String m2 = modules[i + 1];
-                View b2 = Ui.button(host, m2, false, new View.OnClickListener() {
-                    @Override
-                    public void onClick(View v) {
-                        host.openModule(m2);
-                    }
-                });
-                row.addView(b2, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+                LinearLayout c2 = Common.menuCard(host, m2, Common.moduleDesc(m2), Common.moduleIcon(m2),
+                        new View.OnClickListener() {
+                            @Override
+                            public void onClick(View v) {
+                                host.openModule(m2);
+                            }
+                        });
+                row.addView(c2, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
             }
             content.addView(row, lp);
         }
@@ -159,9 +190,19 @@ public class DashboardScreen extends Screen {
                 JSONObject row = Common.obj(recent, i);
                 if (row == null) continue;
                 LinearLayout card = Ui.card(host);
+                card.setPadding(dp(12), dp(12), dp(12), dp(12));
                 LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
                 lp.topMargin = dp(8);
+
+                LinearLayout main = Ui.row(host);
+                main.setGravity(Gravity.TOP);
+                LinearLayout icon = Ui.iconBox(host, R.drawable.ic_journal, 36, 18, Ui.PETROL_SOFT, Ui.PETROL);
+                LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(dp(36), dp(36));
+                ilp.rightMargin = dp(10);
+                main.addView(icon, ilp);
+
+                LinearLayout col = Ui.column(host, 0);
                 LinearLayout head = Ui.row(host);
                 head.addView(Ui.text(host, Ui.str(row, "mapel"), 14, Ui.TEXT, true));
                 TextView chip = Common.chip(host, Ui.str(row, "classroom"));
@@ -169,19 +210,28 @@ public class DashboardScreen extends Screen {
                         ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
                 cp.leftMargin = dp(8);
                 head.addView(chip, cp);
-                card.addView(head);
-                card.addView(Ui.text(host, Ui.longDate(Ui.str(row, "date")) + " · Jam ke-"
+                col.addView(head);
+
+                TextView meta = Ui.text(host, Ui.longDate(Ui.str(row, "date")) + " · Jam ke-"
                         + Ui.intVal(row, "jamKe", 0)
                         + (api.isAdmin() && Ui.str(row, "teacherName").length() > 0
-                        ? " · " + Ui.str(row, "teacherName") : ""), 12, Ui.MUTED, false));
+                        ? " · " + Ui.str(row, "teacherName") : ""), 12, Ui.MUTED, false);
+                LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                mlp.topMargin = dp(3);
+                col.addView(meta, mlp);
+
                 TextView materi = Ui.text(host, Ui.str(row, "materi"), 13, Ui.TEXT, false);
                 materi.setMaxLines(3);
-                card.addView(materi);
+                LinearLayout.LayoutParams mplp = new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                mplp.topMargin = dp(6);
+                col.addView(materi, mplp);
+
                 LinearLayout tags = Ui.row(host);
-                TextView status = row.optBoolean("hasAssessment", false)
+                tags.addView(row.optBoolean("hasAssessment", false)
                         ? Ui.badge(host, "Ada penilaian", Ui.TABLE_HEADER, Ui.PETROL)
-                        : Ui.badge(host, "Tanpa penilaian", Ui.MUTED_BG, Ui.MUTED);
-                tags.addView(status);
+                        : Ui.badge(host, "Tanpa penilaian", Ui.MUTED_BG, Ui.MUTED));
                 if (row.optBoolean("hasAssessment", false)) {
                     String an = Ui.str(row, "assessmentName");
                     if (an.length() == 0) an = "Penilaian";
@@ -191,12 +241,15 @@ public class DashboardScreen extends Screen {
                     LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(
                             ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
                     tp.leftMargin = dp(8);
-                    tags.addView(Ui.text(host, an, 12, Ui.MUTED, false), tp);
+                    tags.addView(Ui.text(host, an, 11, Ui.MUTED, false), tp);
                 }
                 LinearLayout.LayoutParams tagLp = new LinearLayout.LayoutParams(
                         ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
                 tagLp.topMargin = dp(8);
-                card.addView(tags, tagLp);
+                col.addView(tags, tagLp);
+                main.addView(col, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+                card.addView(main);
                 content.addView(card, lp);
             }
         }

@@ -68,24 +68,43 @@ public class Common {
     }
 
     public static LinearLayout statCard(Activity a, String label, String value, String hint) {
+        return statCard(a, label, value, hint, 0);
+    }
+
+    public static LinearLayout statCard(Activity a, String label, String value, String hint, int iconRes) {
         LinearLayout card = Ui.card(a);
-        card.setPadding(Ui.dp(a, 12), Ui.dp(a, 10), Ui.dp(a, 12), Ui.dp(a, 10));
-        card.addView(Ui.text(a, label, 11, Ui.MUTED, true));
+        card.setPadding(Ui.dp(a, 12), Ui.dp(a, 12), Ui.dp(a, 12), Ui.dp(a, 12));
+        LinearLayout top = Ui.row(a);
+        top.setGravity(Gravity.TOP);
+        if (iconRes != 0) {
+            LinearLayout box = Ui.iconBox(a, iconRes, 32, 17, Ui.PETROL_SOFT, Ui.PETROL);
+            LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(Ui.dp(a, 32), Ui.dp(a, 32));
+            blp.rightMargin = Ui.dp(a, 8);
+            top.addView(box, blp);
+        }
+        LinearLayout col = Ui.column(a, 0);
+        col.addView(Ui.text(a, label, 10, Ui.MUTED, true));
         LinearLayout.LayoutParams vp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        vp.topMargin = Ui.dp(a, 4);
-        card.addView(bigValue(a, value), vp);
+        vp.topMargin = Ui.dp(a, 3);
+        col.addView(bigValue(a, value), vp);
         if (hint != null && hint.length() > 0) {
             LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            hp.topMargin = Ui.dp(a, 3);
-            card.addView(Ui.text(a, hint, 10, Ui.MUTED, false), hp);
+            hp.topMargin = Ui.dp(a, 2);
+            col.addView(Ui.text(a, hint, 10, Ui.MUTED, false), hp);
         }
+        top.addView(col, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        card.addView(top);
         return card;
     }
 
     /** Grid kartu statistik 2 kolom; item terakhir melebar bila jumlah ganjil. */
     public static void addStats(Activity a, LinearLayout parent, String[] labels, String[] values, String[] hints) {
+        addStats(a, parent, labels, values, hints, null);
+    }
+
+    public static void addStats(Activity a, LinearLayout parent, String[] labels, String[] values, String[] hints, int[] icons) {
         for (int i = 0; i < labels.length; i += 2) {
             LinearLayout row = Ui.row(a);
             row.setGravity(Gravity.TOP);
@@ -93,12 +112,14 @@ public class Common {
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             rp.topMargin = Ui.dp(a, 8);
             parent.addView(row, rp);
-            LinearLayout left = statCard(a, labels[i], values[i], hints[i]);
+            int iconL = icons != null && i < icons.length ? icons[i] : 0;
+            LinearLayout left = statCard(a, labels[i], values[i], hints[i], iconL);
             LinearLayout.LayoutParams lpl = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
             lpl.rightMargin = Ui.dp(a, 8);
             row.addView(left, lpl);
             if (i + 1 < labels.length) {
-                LinearLayout right = statCard(a, labels[i + 1], values[i + 1], hints[i + 1]);
+                int iconR = icons != null && i + 1 < icons.length ? icons[i + 1] : 0;
+                LinearLayout right = statCard(a, labels[i + 1], values[i + 1], hints[i + 1], iconR);
                 row.addView(right, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
             }
         }
@@ -108,7 +129,7 @@ public class Common {
         TextView t = Ui.sectionTitle(a, title);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.topMargin = Ui.dp(a, 16);
+        lp.topMargin = Ui.dp(a, 18);
         parent.addView(t, lp);
         if (subtitle != null && subtitle.length() > 0) {
             LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(
@@ -117,6 +138,82 @@ public class Common {
             sp.bottomMargin = Ui.dp(a, 6);
             parent.addView(Ui.muted(a, subtitle), sp);
         }
+    }
+
+    /** Kartu menu berikon untuk dashboard. */
+    public static LinearLayout menuCard(Activity a, String label, String desc, int iconRes, View.OnClickListener onClick) {
+        LinearLayout card = Ui.card(a);
+        card.setPadding(Ui.dp(a, 10), Ui.dp(a, 10), Ui.dp(a, 10), Ui.dp(a, 10));
+        card.setClickable(true);
+        card.setFocusable(true);
+        card.setOnClickListener(onClick);
+        LinearLayout top = Ui.row(a);
+        top.setGravity(Gravity.TOP);
+        LinearLayout box = Ui.iconBox(a, iconRes, 34, 18, Ui.PETROL_SOFT, Ui.PETROL);
+        LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(Ui.dp(a, 34), Ui.dp(a, 34));
+        blp.rightMargin = Ui.dp(a, 8);
+        top.addView(box, blp);
+        LinearLayout col = Ui.column(a, 0);
+        col.addView(Ui.text(a, label, 12.5f, Ui.TEXT, true));
+        TextView d = Ui.text(a, desc, 10f, Ui.MUTED, false);
+        d.setLineSpacing(0, 1.15f);
+        d.setMaxLines(2);
+        col.addView(d);
+        top.addView(col, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        card.addView(top);
+        return card;
+    }
+
+    public static int moduleIcon(String label) {
+        if ("Jadwal".equals(label)) return R.drawable.ic_schedule;
+        if ("Kehadiran".equals(label)) return R.drawable.ic_attendance;
+        if ("Jurnal Harian".equals(label)) return R.drawable.ic_journal;
+        if ("Penilaian".equals(label)) return R.drawable.ic_assessment;
+        if ("Siswa".equals(label)) return R.drawable.ic_students;
+        if ("Kelas".equals(label)) return R.drawable.ic_classes;
+        if ("Mapel".equals(label)) return R.drawable.ic_subjects;
+        if ("Bobot Nilai".equals(label)) return R.drawable.ic_weights;
+        if ("Guru".equals(label)) return R.drawable.ic_teachers;
+        if ("Laporan".equals(label)) return R.drawable.ic_reports;
+        if ("Beranda".equals(label)) return R.drawable.ic_dashboard;
+        if ("Keluar".equals(label)) return R.drawable.ic_logout;
+        return R.drawable.ic_dashboard;
+    }
+
+    public static String moduleDesc(String label) {
+        if ("Jadwal".equals(label)) return "Agenda mengajar per hari";
+        if ("Kehadiran".equals(label)) return "Isi presensi kelas";
+        if ("Jurnal Harian".equals(label)) return "Catat materi dan nilai";
+        if ("Penilaian".equals(label)) return "Daftar dan rekap nilai";
+        if ("Siswa".equals(label)) return "Data siswa dan kelas";
+        if ("Kelas".equals(label)) return "Rombongan belajar";
+        if ("Mapel".equals(label)) return "Mata pelajaran";
+        if ("Bobot Nilai".equals(label)) return "Persentase penilaian";
+        if ("Guru".equals(label)) return "Akun guru aktif";
+        if ("Laporan".equals(label)) return "Rekap kehadiran dan nilai";
+        if ("Beranda".equals(label)) return "Ringkasan hari ini";
+        if ("Keluar".equals(label)) return "Akhiri sesi aplikasi";
+        return "";
+    }
+
+    /** Tile menu ringkas berikon untuk dialog menu top bar. */
+    public static LinearLayout menuTile(Activity a, String label, int iconRes, View.OnClickListener onClick) {
+        LinearLayout tile = new LinearLayout(a);
+        tile.setOrientation(LinearLayout.HORIZONTAL);
+        tile.setGravity(Gravity.CENTER_VERTICAL);
+        tile.setBackground(Ui.round(a, Ui.CARD, Ui.BORDER_SOFT, 10));
+        int p = Ui.dp(a, 10);
+        tile.setPadding(p, p, p, p);
+        tile.setClickable(true);
+        tile.setFocusable(true);
+        tile.setOnClickListener(onClick);
+        LinearLayout box = Ui.iconBox(a, iconRes, 32, 17, Ui.PETROL_SOFT, Ui.PETROL);
+        LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(Ui.dp(a, 32), Ui.dp(a, 32));
+        blp.rightMargin = Ui.dp(a, 8);
+        tile.addView(box, blp);
+        tile.addView(Ui.text(a, label, 12, Ui.TEXT, true),
+                new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        return tile;
     }
 
     public static void addPager(Activity a, LinearLayout parent, final int page, final int totalPages, final PagerCb cb) {
