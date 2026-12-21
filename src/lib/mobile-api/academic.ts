@@ -1,0 +1,1372 @@
+import {
+  and,
+  asc,
+  avg,
+  count,
+  desc,
+  eq,
+  gte,
+  inArray,
+  lte,
+  max,
+  min,
+  notInArray,
+  sql,
+} from "drizzle-orm";
+import { db } from "@/lib/db";
+import {
+  assessments,
+  attendances,
+  classes,
+  gradeWeights,
+  journals,
+  schedules,
+  students,
+  subjects,
+  users,
+} from "@/lib/db/schema";
+import { classNaturalOrder } from "@/lib/class-order";
+import { formatPercent, monthStartISO, todayISO } from "@/lib/format";
+import { isUuid } from "@/lib/ids";
+import {
+  attendanceSessionSchema,
+  attendanceStatusSchema,
+  journalInputSchema,
+  scheduleSchema,
+} from "@/lib/validations";
+import {
+  ApiError,
+  classSortCompare,
+  firstZodError,
+  isValidDate,
+  json,
+  pagingFrom,
+  pagingMeta,
+  readJson,
+  requireApiSession,
+} from "./core";
+
+const dayOrderSql = sql`case ${schedules.hari} when 'Senin' then 1 when 'Selasa' then 2 when 'Rabu' then 3 when 'Kamis' then 4 when 'Jumat' then 5 when 'Sabtu' then 6 else 7 end`;
+
+async function loadScheduleItem(id: string) {
+  const [row] = await db
+    .select({
+      id: schedules.id,
+      hari: schedules.hari,
+      jamKe: schedules.jamKe,
+      jamMulai: schedules.jamMulai,
+      jamSelesai: schedules.jamSelesai,
+      mapelId: schedules.mapelId,
+      mapel: subjects.mapel,
+      classroomId: schedules.classroomId,
+      classroom: classes.classroom,
+      teacherId: schedules.teacherId,
+      teacherName: users.name,
+    })
+    .from(schedules)
+    .innerJoin(subjects, eq(schedules.mapelId, subjects.id))
+    .innerJoin(classes, eq(schedules.classroomId, classes.id))
+    .leftJoin(users, eq(schedules.teacherId, users.id))
+    .where(eq(schedules.id, id))
+    .limit(1);
+  return row
+    ? {
+        ...row,
+        jamMulai: row.jamMulai.slice(0, 5),
+        jamSelesai: row.jamSelesai.slice(0, 5),
+      }
+    : null;
+}
+
+async function validateScheduleBody(body: Record<string, unknown>) {
+  const parsed = scheduleSchema.safeParse({
+    hari: body.hari,
+    jamKe: body.jamKe,
+    jamMulai: body.jamMulai,
+    jamSelesai: body.jamSelesai,
+    mapelId: body.mapelId,
+    classroomId: body.classroomId,
+    teacherId: body.teacherId ?? "none",
+  });
+  if (!parsed.success) throw new ApiError(400, firstZodError(parsed.error));
+  const { hari, jamKe, jamMulai, jamSelesai, mapelId, classroomId } = parsed.data;
+  const teacherId =
+    parsed.data.teacherId && parsed.data.teacherId !== "none"
+      ? parsed.data.teacherId
+      : null;
+  return { hari, jamKe, jamMulai, jamSelesai, mapelId, classroomId, teacherId };
+}
+
+export async function handleAcademicRoutes(
+  method: string,
+  segments: string[],
+  request: Request,
+  url: URL,
+): Promise<Response | null> {
+  const [head, id] = segments;
+  const path = segments.join("/");
+
+  // ---------------- Schedules ----------------
+  if (path === "schedules" && method === "GET") {
+    const session = await requireApiSession(request);
+    const isAdmin = session.role === "admin";
+    const conds = [];
+    const classroomId = url.searchParams.get("classroomId") ?? "";
+    const teacherIdParam = url.searchParams.get("teacherId") ?? "";
+    if (isAdmin) {
+      if (classroomId && isUuid(classroomId)) {
+        conds.push(eq(schedules.classroomId, classroomId));
+      }
+      if (teacherIdParam && isUuid(teacherIdParam)) {
+        conds.push(eq(schedules.teacherId, teacherIdParam));
+      }
+    } else {
+      conds.push(eq(schedules.teacherId, session.userId));
+    }
+    const rows = await db
+      .select({
+        id: schedules.id,
+        hari: schedules.hari,
+        jamKe: schedules.jamKe,
+        jamMulai: schedules.jamMulai,
+        jamSelesai: schedules.jamSelesai,
+        mapelId: schedules.mapelId,
+        mapel: subjects.mapel,
+        classroomId: schedules.classroomId,
+        classroom: classes.classroom,
+        teacherId: schedules.teacherId,
+        teacherName: users.name,
+      })
+      .from(schedules)
+      .innerJoin(subjects, eq(schedules.mapelId, subjects.id))
+      .innerJoin(classes, eq(schedules.classroomId, classes.id))
+      .leftJoin(users, eq(schedules.teacherId, users.id))
+      .where(conds.length ? and(...conds) : undefined)
+      .orderBy(asc(dayOrderSql), asc(schedules.jamKe), ...classNaturalOrder());
+    return json({
+      items: rows.map((row) => ({
+        ...row,
+        jamMulai: row.jamMulai.slice(0, 5),
+        jamSelesai: row.jamSelesai.slice(0, 5),
+      })),
+    });
+  }
+
+  if (path === "schedules" && method === "POST") {
+    await requireApiSession(request, true);
+    const body = await readJson(request);
+    const data = await validateScheduleBody(body);
+    const [mapel] = await db
+      .select({ id: subjects.id })
+      .from(subjects)
+      .where(eq(subjects.id, data.mapelId))
+      .limit(1);
+    if (!mapel) throw new ApiError(400, "Mata pelajaran tidak ditemukan.");
+    const [kelas] = await db
+      .select({ id: classes.id, classroom: classes.classroom })
+      .from(classes)
+      .where(eq(classes.id, data.classroomId))
+      .limit(1);
+    if (!kelas) throw new ApiError(400, "Kelas tidak ditemukan.");
+    if (data.teacherId) {
+      const [guru] = await db
+        .select({ id: users.id, role: users.role })
+        .from(users)
+        .where(eq(users.id, data.teacherId))
+        .limit(1);
+      if (!guru || guru.role !== "guru") {
+        throw new ApiError(400, "Akun guru tidak ditemukan.");
+      }
+    }
+    const [bentrokKelas] = await db
+      .select({ id: schedules.id })
+      .from(schedules)
+      .where(
+        and(
+          eq(schedules.hari, data.hari),
+          eq(schedules.jamKe, data.jamKe),
+          eq(schedules.classroomId, data.classroomId),
+        ),
+      )
+      .limit(1);
+    if (bentrokKelas) {
+      throw new ApiError(
+        409,
+        `${kelas.classroom} sudah punya jadwal di ${data.hari} jam ke-${data.jamKe}.`,
+      );
+    }
+    if (data.teacherId) {
+      const [bentrokGuru] = await db
+        .select({ id: schedules.id })
+        .from(schedules)
+        .where(
+          and(
+            eq(schedules.hari, data.hari),
+            eq(schedules.jamKe, data.jamKe),
+            eq(schedules.teacherId, data.teacherId),
+          ),
+        )
+        .limit(1);
+      if (bentrokGuru) {
+        throw new ApiError(409, "Guru sudah mengajar di waktu tersebut.");
+      }
+    }
+    const [created] = await db
+      .insert(schedules)
+      .values(data)
+      .returning({ id: schedules.id });
+    return json({ item: await loadScheduleItem(created.id) }, 201);
+  }
+
+  if (head === "schedules" && segments.length === 2 && method === "PUT") {
+    await requireApiSession(request, true);
+    if (!isUuid(id)) throw new ApiError(400, "Data tidak valid.");
+    const body = await readJson(request);
+    const data = await validateScheduleBody(body);
+    const [mapel] = await db
+      .select({ id: subjects.id })
+      .from(subjects)
+      .where(eq(subjects.id, data.mapelId))
+      .limit(1);
+    if (!mapel) throw new ApiError(400, "Mata pelajaran tidak ditemukan.");
+    const [kelas] = await db
+      .select({ id: classes.id, classroom: classes.classroom })
+      .from(classes)
+      .where(eq(classes.id, data.classroomId))
+      .limit(1);
+    if (!kelas) throw new ApiError(400, "Kelas tidak ditemukan.");
+    if (data.teacherId) {
+      const [guru] = await db
+        .select({ id: users.id, role: users.role })
+        .from(users)
+        .where(eq(users.id, data.teacherId))
+        .limit(1);
+      if (!guru || guru.role !== "guru") {
+        throw new ApiError(400, "Akun guru tidak ditemukan.");
+      }
+    }
+    const [bentrokKelas] = await db
+      .select({ id: schedules.id })
+      .from(schedules)
+      .where(
+        and(
+          eq(schedules.hari, data.hari),
+          eq(schedules.jamKe, data.jamKe),
+          eq(schedules.classroomId, data.classroomId),
+        ),
+      )
+      .limit(1);
+    if (bentrokKelas && bentrokKelas.id !== id) {
+      throw new ApiError(
+        409,
+        `${kelas.classroom} sudah punya jadwal di ${data.hari} jam ke-${data.jamKe}.`,
+      );
+    }
+    if (data.teacherId) {
+      const [bentrokGuru] = await db
+        .select({ id: schedules.id })
+        .from(schedules)
+        .where(
+          and(
+            eq(schedules.hari, data.hari),
+            eq(schedules.jamKe, data.jamKe),
+            eq(schedules.teacherId, data.teacherId),
+          ),
+        )
+        .limit(1);
+      if (bentrokGuru && bentrokGuru.id !== id) {
+        throw new ApiError(409, "Guru sudah mengajar di waktu tersebut.");
+      }
+    }
+    const updated = await db
+      .update(schedules)
+      .set({ ...data, updatedAt: new Date() })
+      .where(eq(schedules.id, id))
+      .returning({ id: schedules.id });
+    if (updated.length === 0) throw new ApiError(404, "Jadwal tidak ditemukan.");
+    return json({ item: await loadScheduleItem(id) });
+  }
+
+  if (head === "schedules" && segments.length === 2 && method === "DELETE") {
+    await requireApiSession(request, true);
+    if (!isUuid(id)) throw new ApiError(400, "Data tidak valid.");
+    const removed = await db
+      .delete(schedules)
+      .where(eq(schedules.id, id))
+      .returning({ id: schedules.id });
+    if (removed.length === 0) throw new ApiError(404, "Jadwal tidak ditemukan.");
+    return json({ ok: true });
+  }
+
+  // ---------------- Attendance ----------------
+  if (path === "attendance" && method === "GET") {
+    const session = await requireApiSession(request);
+    const isAdmin = session.role === "admin";
+    const { page, pageSize, offset } = pagingFrom(url);
+    const today = todayISO();
+    const fromRaw = url.searchParams.get("from");
+    const toRaw = url.searchParams.get("to");
+    const from = isValidDate(fromRaw) ? fromRaw : monthStartISO(today);
+    const to = isValidDate(toRaw) ? toRaw : today;
+    const classroomId = isAdmin && isUuid(url.searchParams.get("classroomId"))
+      ? (url.searchParams.get("classroomId") as string)
+      : undefined;
+    const conds = [gte(attendances.date, from), lte(attendances.date, to)];
+    if (!isAdmin) conds.push(eq(schedules.teacherId, session.userId));
+    if (classroomId) conds.push(eq(schedules.classroomId, classroomId));
+    const where = and(...conds);
+
+    const [summaryRow] = await db
+      .select({
+        total: count(),
+        sessions: sql<number>`count(distinct (${attendances.scheduleId}, ${attendances.date}))`.mapWith(
+          Number,
+        ),
+        hadir: sql<number>`count(*) filter (where ${attendances.status} = 'Hadir')`.mapWith(
+          Number,
+        ),
+        sakit: sql<number>`count(*) filter (where ${attendances.status} = 'Sakit')`.mapWith(
+          Number,
+        ),
+        izin: sql<number>`count(*) filter (where ${attendances.status} = 'Izin')`.mapWith(
+          Number,
+        ),
+        alpa: sql<number>`count(*) filter (where ${attendances.status} = 'Alpa')`.mapWith(
+          Number,
+        ),
+      })
+      .from(attendances)
+      .innerJoin(schedules, eq(attendances.scheduleId, schedules.id))
+      .where(where);
+    const totalSessions = Number(summaryRow?.sessions ?? 0);
+
+    const rows = await db
+      .select({
+        scheduleId: attendances.scheduleId,
+        date: attendances.date,
+        hari: schedules.hari,
+        jamKe: schedules.jamKe,
+        jamMulai: schedules.jamMulai,
+        jamSelesai: schedules.jamSelesai,
+        mapel: subjects.mapel,
+        classroom: classes.classroom,
+        teacherName: users.name,
+        total: count(),
+        hadir: sql<string>`count(*) filter (where ${attendances.status} = 'Hadir')`,
+        sakit: sql<string>`count(*) filter (where ${attendances.status} = 'Sakit')`,
+        izin: sql<string>`count(*) filter (where ${attendances.status} = 'Izin')`,
+        alpa: sql<string>`count(*) filter (where ${attendances.status} = 'Alpa')`,
+      })
+      .from(attendances)
+      .innerJoin(schedules, eq(attendances.scheduleId, schedules.id))
+      .innerJoin(subjects, eq(schedules.mapelId, subjects.id))
+      .innerJoin(classes, eq(schedules.classroomId, classes.id))
+      .leftJoin(users, eq(schedules.teacherId, users.id))
+      .where(where)
+      .groupBy(
+        attendances.scheduleId,
+        attendances.date,
+        schedules.hari,
+        schedules.jamKe,
+        schedules.jamMulai,
+        schedules.jamSelesai,
+        subjects.mapel,
+        classes.classroom,
+        users.name,
+      )
+      .orderBy(desc(attendances.date), asc(schedules.jamKe), ...classNaturalOrder())
+      .limit(pageSize)
+      .offset(offset);
+
+    return json({
+      stats: {
+        total: Number(summaryRow?.total ?? 0),
+        sessions: totalSessions,
+        hadir: Number(summaryRow?.hadir ?? 0),
+        sakit: Number(summaryRow?.sakit ?? 0),
+        izin: Number(summaryRow?.izin ?? 0),
+        alpa: Number(summaryRow?.alpa ?? 0),
+      },
+      items: rows.map((row) => ({
+        scheduleId: row.scheduleId,
+        date: row.date,
+        hari: row.hari,
+        jamKe: row.jamKe,
+        jamMulai: row.jamMulai.slice(0, 5),
+        jamSelesai: row.jamSelesai.slice(0, 5),
+        mapel: row.mapel,
+        classroom: row.classroom,
+        teacherName: row.teacherName,
+        total: Number(row.total),
+        hadir: Number(row.hadir),
+        sakit: Number(row.sakit),
+        izin: Number(row.izin),
+        alpa: Number(row.alpa),
+      })),
+      ...pagingMeta(totalSessions, page, pageSize),
+    });
+  }
+
+  if (path === "attendance/session" && method === "GET") {
+    const session = await requireApiSession(request);
+    const parsed = attendanceSessionSchema.safeParse({
+      scheduleId: url.searchParams.get("scheduleId"),
+      date: url.searchParams.get("date"),
+    });
+    if (!parsed.success) throw new ApiError(400, "Jadwal atau tanggal tidak valid.");
+    const [schedule] = await db
+      .select({
+        id: schedules.id,
+        hari: schedules.hari,
+        jamKe: schedules.jamKe,
+        jamMulai: schedules.jamMulai,
+        jamSelesai: schedules.jamSelesai,
+        classroomId: schedules.classroomId,
+        teacherId: schedules.teacherId,
+        mapel: subjects.mapel,
+        classroom: classes.classroom,
+        teacherName: users.name,
+      })
+      .from(schedules)
+      .innerJoin(subjects, eq(schedules.mapelId, subjects.id))
+      .innerJoin(classes, eq(schedules.classroomId, classes.id))
+      .leftJoin(users, eq(schedules.teacherId, users.id))
+      .where(eq(schedules.id, parsed.data.scheduleId))
+      .limit(1);
+    if (!schedule) throw new ApiError(404, "Jadwal tidak ditemukan.");
+    if (session.role !== "admin" && schedule.teacherId !== session.userId) {
+      throw new ApiError(403, "Anda tidak memiliki akses ke jadwal ini.");
+    }
+    const [studentRows, existingRows] = await Promise.all([
+      db
+        .select({ id: students.id, name: students.name, nis: students.nis })
+        .from(students)
+        .where(eq(students.classroomId, schedule.classroomId))
+        .orderBy(asc(students.name)),
+      db
+        .select()
+        .from(attendances)
+        .where(
+          and(
+            eq(attendances.scheduleId, schedule.id),
+            eq(attendances.date, parsed.data.date),
+          ),
+        ),
+    ]);
+    const existingMap = new Map(
+      existingRows.map((row) => [
+        row.studentId,
+        { status: row.status, notes: row.notes ?? "" },
+      ]),
+    );
+    return json({
+      schedule: {
+        id: schedule.id,
+        hari: schedule.hari,
+        jamKe: schedule.jamKe,
+        jamMulai: schedule.jamMulai.slice(0, 5),
+        jamSelesai: schedule.jamSelesai.slice(0, 5),
+        mapel: schedule.mapel,
+        classroom: schedule.classroom,
+        teacherName: schedule.teacherName,
+      },
+      date: parsed.data.date,
+      existing: existingRows.length > 0,
+      students: studentRows.map((student) => {
+        const found = existingMap.get(student.id);
+        return {
+          ...student,
+          status: found?.status ?? "Hadir",
+          notes: found?.notes ?? "",
+        };
+      }),
+    });
+  }
+
+  if (path === "attendance/session" && method === "POST") {
+    const session = await requireApiSession(request);
+    const body = await readJson(request);
+    const parsed = attendanceSessionSchema.safeParse({
+      scheduleId: body.scheduleId,
+      date: body.date,
+    });
+    if (!parsed.success) throw new ApiError(400, "Jadwal atau tanggal tidak valid.");
+    const { scheduleId, date } = parsed.data;
+    const [schedule] = await db
+      .select()
+      .from(schedules)
+      .where(eq(schedules.id, scheduleId))
+      .limit(1);
+    if (!schedule) throw new ApiError(404, "Jadwal tidak ditemukan.");
+    if (session.role !== "admin" && schedule.teacherId !== session.userId) {
+      throw new ApiError(403, "Anda tidak memiliki akses ke jadwal ini.");
+    }
+    const classStudents = await db
+      .select({ id: students.id })
+      .from(students)
+      .where(eq(students.classroomId, schedule.classroomId));
+    if (classStudents.length === 0) {
+      throw new ApiError(400, "Belum ada siswa di kelas ini.");
+    }
+    const allowed = new Set(classStudents.map((s) => s.id));
+    const rawRecords = Array.isArray(body.records) ? body.records : [];
+    const rows = [];
+    for (const raw of rawRecords) {
+      if (!raw || typeof raw !== "object") continue;
+      const rec = raw as Record<string, unknown>;
+      const studentId = String(rec.studentId ?? "");
+      if (!isUuid(studentId) || !allowed.has(studentId)) continue;
+      const statusParsed = attendanceStatusSchema.safeParse(
+        String(rec.status ?? "Hadir"),
+      );
+      if (!statusParsed.success) continue;
+      const notesRaw = String(rec.notes ?? "").trim().slice(0, 300);
+      rows.push({
+        scheduleId,
+        studentId,
+        date,
+        status: statusParsed.data,
+        notes: notesRaw ? notesRaw : null,
+        recordedBy: session.userId,
+      });
+    }
+    if (rows.length === 0) throw new ApiError(400, "Data siswa tidak lengkap.");
+    await db
+      .insert(attendances)
+      .values(rows)
+      .onConflictDoUpdate({
+        target: [
+          attendances.scheduleId,
+          attendances.studentId,
+          attendances.date,
+        ],
+        set: {
+          status: sql`excluded.status`,
+          notes: sql`excluded.notes`,
+          recordedBy: sql`excluded.recorded_by`,
+          updatedAt: new Date(),
+        },
+      });
+    return json({ ok: true });
+  }
+
+  // ---------------- Journals ----------------
+  if (path === "journals" && method === "GET") {
+    const session = await requireApiSession(request);
+    const isAdmin = session.role === "admin";
+    const { page, pageSize, offset } = pagingFrom(url);
+    const today = todayISO();
+    const fromRaw = url.searchParams.get("from");
+    const toRaw = url.searchParams.get("to");
+    const from = isValidDate(fromRaw) ? fromRaw : monthStartISO(today);
+    const to = isValidDate(toRaw) ? toRaw : today;
+    const classroomId = isAdmin && isUuid(url.searchParams.get("classroomId"))
+      ? (url.searchParams.get("classroomId") as string)
+      : undefined;
+    const conds = [gte(journals.date, from), lte(journals.date, to)];
+    if (!isAdmin) conds.push(eq(schedules.teacherId, session.userId));
+    if (classroomId) conds.push(eq(schedules.classroomId, classroomId));
+    const where = and(...conds);
+
+    const [[summaryRow], [scoreRow]] = await Promise.all([
+      db
+        .select({
+          total: count(journals.id),
+          withAssessment:
+            sql<number>`count(*) filter (where ${journals.hasAssessment})`.mapWith(
+              Number,
+            ),
+        })
+        .from(journals)
+        .innerJoin(schedules, eq(journals.scheduleId, schedules.id))
+        .where(where),
+      db
+        .select({
+          totalNilai: count(assessments.id),
+          rata: avg(assessments.score),
+        })
+        .from(journals)
+        .innerJoin(schedules, eq(journals.scheduleId, schedules.id))
+        .innerJoin(assessments, eq(assessments.journalId, journals.id))
+        .where(and(...conds, eq(journals.hasAssessment, true))),
+    ]);
+    const total = Number(summaryRow?.total ?? 0);
+    const withAssessment = Number(summaryRow?.withAssessment ?? 0);
+    const totalNilai = Number(scoreRow?.totalNilai ?? 0);
+    const averageScore =
+      scoreRow?.rata != null && Number.isFinite(Number(scoreRow.rata))
+        ? Number(scoreRow.rata)
+        : null;
+
+    const rows = await db
+      .select({
+        id: journals.id,
+        scheduleId: journals.scheduleId,
+        date: journals.date,
+        materi: journals.materi,
+        hasAssessment: journals.hasAssessment,
+        assessmentType: gradeWeights.name,
+        assessmentWeight: gradeWeights.weight,
+        hari: schedules.hari,
+        jamKe: schedules.jamKe,
+        jamMulai: schedules.jamMulai,
+        jamSelesai: schedules.jamSelesai,
+        mapel: subjects.mapel,
+        classroom: classes.classroom,
+        teacherName: users.name,
+        jumlah: count(assessments.id),
+        rata: avg(assessments.score),
+      })
+      .from(journals)
+      .innerJoin(schedules, eq(journals.scheduleId, schedules.id))
+      .innerJoin(subjects, eq(schedules.mapelId, subjects.id))
+      .innerJoin(classes, eq(schedules.classroomId, classes.id))
+      .leftJoin(users, eq(journals.teacherId, users.id))
+      .leftJoin(gradeWeights, eq(journals.gradeWeightId, gradeWeights.id))
+      .leftJoin(assessments, eq(assessments.journalId, journals.id))
+      .where(where)
+      .groupBy(
+        journals.id,
+        schedules.id,
+        subjects.id,
+        classes.id,
+        users.name,
+        gradeWeights.id,
+        gradeWeights.name,
+        gradeWeights.weight,
+      )
+      .orderBy(desc(journals.date), asc(schedules.jamKe))
+      .limit(pageSize)
+      .offset(offset);
+
+    return json({
+      stats: {
+        total,
+        withAssessment,
+        withoutAssessment: Math.max(0, total - withAssessment),
+        totalNilai,
+        averageScore,
+      },
+      items: rows.map((row) => ({
+        id: row.id,
+        scheduleId: row.scheduleId,
+        date: row.date,
+        hari: row.hari,
+        jamKe: row.jamKe,
+        jamMulai: row.jamMulai.slice(0, 5),
+        jamSelesai: row.jamSelesai.slice(0, 5),
+        mapel: row.mapel,
+        classroom: row.classroom,
+        teacherName: row.teacherName,
+        materi: row.materi,
+        hasAssessment: row.hasAssessment,
+        assessmentType: row.assessmentType ?? null,
+        assessmentWeight: row.assessmentWeight ?? null,
+        jumlahSiswa: Number(row.jumlah),
+        rataRata: row.rata != null ? Number(row.rata) : null,
+      })),
+      ...pagingMeta(total, page, pageSize),
+    });
+  }
+
+  if (path === "journals/session" && method === "GET") {
+    const session = await requireApiSession(request);
+    const parsed = attendanceSessionSchema.safeParse({
+      scheduleId: url.searchParams.get("scheduleId"),
+      date: url.searchParams.get("date"),
+    });
+    if (!parsed.success) throw new ApiError(400, "Jadwal atau tanggal tidak valid.");
+    const [schedule] = await db
+      .select({
+        id: schedules.id,
+        hari: schedules.hari,
+        jamKe: schedules.jamKe,
+        jamMulai: schedules.jamMulai,
+        jamSelesai: schedules.jamSelesai,
+        classroomId: schedules.classroomId,
+        mapelId: schedules.mapelId,
+        teacherId: schedules.teacherId,
+        mapel: subjects.mapel,
+        classroom: classes.classroom,
+        teacherName: users.name,
+      })
+      .from(schedules)
+      .innerJoin(subjects, eq(schedules.mapelId, subjects.id))
+      .innerJoin(classes, eq(schedules.classroomId, classes.id))
+      .leftJoin(users, eq(schedules.teacherId, users.id))
+      .where(eq(schedules.id, parsed.data.scheduleId))
+      .limit(1);
+    if (!schedule) throw new ApiError(404, "Jadwal tidak ditemukan.");
+    if (session.role !== "admin" && schedule.teacherId !== session.userId) {
+      throw new ApiError(403, "Anda tidak memiliki akses ke jadwal ini.");
+    }
+    const [studentRows, weightRows, existingRows] = await Promise.all([
+      db
+        .select({ id: students.id, name: students.name, nis: students.nis })
+        .from(students)
+        .where(eq(students.classroomId, schedule.classroomId))
+        .orderBy(asc(students.name)),
+      db
+        .select({
+          id: gradeWeights.id,
+          name: gradeWeights.name,
+          weight: gradeWeights.weight,
+        })
+        .from(gradeWeights)
+        .where(eq(gradeWeights.subjectId, schedule.mapelId))
+        .orderBy(asc(gradeWeights.createdAt), asc(gradeWeights.name)),
+      db
+        .select()
+        .from(journals)
+        .where(
+          and(
+            eq(journals.scheduleId, schedule.id),
+            eq(journals.date, parsed.data.date),
+          ),
+        )
+        .limit(1),
+    ]);
+    const existingJournal = existingRows[0] ?? null;
+    const scoreMap = new Map<string, number | null>();
+    if (existingJournal) {
+      const assessmentRows = await db
+        .select()
+        .from(assessments)
+        .where(eq(assessments.journalId, existingJournal.id));
+      for (const row of assessmentRows) {
+        scoreMap.set(row.studentId, row.score === null ? null : Number(row.score));
+      }
+    }
+    return json({
+      schedule: {
+        id: schedule.id,
+        hari: schedule.hari,
+        jamKe: schedule.jamKe,
+        jamMulai: schedule.jamMulai.slice(0, 5),
+        jamSelesai: schedule.jamSelesai.slice(0, 5),
+        mapel: schedule.mapel,
+        classroom: schedule.classroom,
+        teacherName: schedule.teacherName,
+      },
+      date: parsed.data.date,
+      journal: existingJournal
+        ? {
+            id: existingJournal.id,
+            materi: existingJournal.materi,
+            hasAssessment: existingJournal.hasAssessment,
+            gradeWeightId: existingJournal.gradeWeightId,
+          }
+        : null,
+      students: studentRows.map((student) => ({
+        ...student,
+        score: existingJournal ? scoreMap.get(student.id) ?? null : null,
+      })),
+      gradeWeights: weightRows,
+    });
+  }
+
+  if (path === "journals/session" && method === "POST") {
+    const session = await requireApiSession(request);
+    const body = await readJson(request);
+    const sessionParsed = attendanceSessionSchema.safeParse({
+      scheduleId: body.scheduleId,
+      date: body.date,
+    });
+    if (!sessionParsed.success) {
+      throw new ApiError(400, "Jadwal atau tanggal tidak valid.");
+    }
+    const { scheduleId, date } = sessionParsed.data;
+    const [schedule] = await db
+      .select()
+      .from(schedules)
+      .where(eq(schedules.id, scheduleId))
+      .limit(1);
+    if (!schedule) throw new ApiError(404, "Jadwal tidak ditemukan.");
+    if (session.role !== "admin" && schedule.teacherId !== session.userId) {
+      throw new ApiError(403, "Anda tidak memiliki akses ke jadwal ini.");
+    }
+    const materiParsed = journalInputSchema.safeParse({ materi: body.materi });
+    if (!materiParsed.success) {
+      throw new ApiError(400, firstZodError(materiParsed.error));
+    }
+    const materi = materiParsed.data.materi;
+    const hasAssessment = body.hasAssessment === true;
+    let gradeWeightId: string | null = null;
+    if (hasAssessment) {
+      const weightId = String(body.gradeWeightId ?? "");
+      if (!isUuid(weightId)) {
+        throw new ApiError(
+          400,
+          "Pilih jenis penilaian. Bila daftar kosong, tambahkan dulu di menu Bobot Nilai.",
+        );
+      }
+      const [weight] = await db
+        .select({ id: gradeWeights.id, subjectId: gradeWeights.subjectId })
+        .from(gradeWeights)
+        .where(eq(gradeWeights.id, weightId))
+        .limit(1);
+      if (!weight) {
+        throw new ApiError(
+          400,
+          "Jenis penilaian tidak ditemukan. Muat ulang lalu pilih ulang.",
+        );
+      }
+      if (weight.subjectId !== schedule.mapelId) {
+        throw new ApiError(
+          400,
+          "Jenis penilaian tidak sesuai dengan mapel jadwal ini. Pilih ulang jenis penilaian.",
+        );
+      }
+      gradeWeightId = weight.id;
+    }
+    const classStudents = await db
+      .select({ id: students.id, name: students.name })
+      .from(students)
+      .where(eq(students.classroomId, schedule.classroomId));
+    const allowed = new Map(classStudents.map((s) => [s.id, s.name]));
+    const rawScores = Array.isArray(body.scores) ? body.scores : [];
+    const scoreRows: { studentId: string; score: number }[] = [];
+    for (const raw of rawScores) {
+      if (!raw || typeof raw !== "object") continue;
+      const rec = raw as Record<string, unknown>;
+      const studentId = String(rec.studentId ?? "");
+      if (!allowed.has(studentId)) continue;
+      if (rec.score === null || rec.score === undefined || rec.score === "") {
+        continue;
+      }
+      const value = Number(rec.score);
+      if (!Number.isFinite(value) || value < 0 || value > 100) {
+        throw new ApiError(
+          400,
+          `Nilai ${allowed.get(studentId)} harus berupa angka 0–100.`,
+        );
+      }
+      scoreRows.push({
+        studentId,
+        score: Math.round(value * 100) / 100,
+      });
+    }
+    if (hasAssessment && scoreRows.length === 0) {
+      throw new ApiError(
+        400,
+        "Isi minimal satu nilai, atau matikan pilihan Ada penilaian.",
+      );
+    }
+    const [existing] = await db
+      .select()
+      .from(journals)
+      .where(and(eq(journals.scheduleId, scheduleId), eq(journals.date, date)))
+      .limit(1);
+    let journalId: string;
+    try {
+      if (existing) {
+        journalId = existing.id;
+        const updateJournal = db
+          .update(journals)
+          .set({
+            materi,
+            hasAssessment,
+            gradeWeightId,
+            teacherId: session.userId,
+            updatedAt: new Date(),
+          })
+          .where(eq(journals.id, journalId));
+        if (hasAssessment && scoreRows.length > 0) {
+          await db.batch([
+            updateJournal,
+            db
+              .insert(assessments)
+              .values(
+                scoreRows.map((row) => ({
+                  journalId,
+                  studentId: row.studentId,
+                  score: row.score,
+                })),
+              )
+              .onConflictDoUpdate({
+                target: [assessments.journalId, assessments.studentId],
+                set: { score: sql`excluded.score`, updatedAt: new Date() },
+              }),
+            db
+              .delete(assessments)
+              .where(
+                and(
+                  eq(assessments.journalId, journalId),
+                  notInArray(
+                    assessments.studentId,
+                    scoreRows.map((row) => row.studentId),
+                  ),
+                ),
+              ),
+          ]);
+        } else {
+          await db.batch([
+            updateJournal,
+            db.delete(assessments).where(eq(assessments.journalId, journalId)),
+          ]);
+        }
+      } else {
+        journalId = crypto.randomUUID();
+        const insertJournal = db.insert(journals).values({
+          id: journalId,
+          scheduleId,
+          date,
+          materi,
+          hasAssessment,
+          gradeWeightId,
+          teacherId: session.userId,
+        });
+        if (hasAssessment && scoreRows.length > 0) {
+          await db.batch([
+            insertJournal,
+            db.insert(assessments).values(
+              scoreRows.map((row) => ({
+                journalId,
+                studentId: row.studentId,
+                score: row.score,
+              })),
+            ),
+          ]);
+        } else {
+          await insertJournal;
+        }
+      }
+    } catch {
+      throw new ApiError(
+        500,
+        "Gagal menyimpan jurnal. Tidak ada perubahan yang tersimpan.",
+      );
+    }
+    return json({ ok: true, journalId });
+  }
+
+  // ---------------- Assessments ----------------
+  if (path === "assessments" && method === "GET") {
+    const session = await requireApiSession(request);
+    const isAdmin = session.role === "admin";
+    const { page, pageSize, offset } = pagingFrom(url);
+    const today = todayISO();
+    const fromRaw = url.searchParams.get("from");
+    const toRaw = url.searchParams.get("to");
+    const from = isValidDate(fromRaw) ? fromRaw : monthStartISO(today);
+    const to = isValidDate(toRaw) ? toRaw : today;
+    const classroomId = isAdmin && isUuid(url.searchParams.get("classroomId"))
+      ? (url.searchParams.get("classroomId") as string)
+      : undefined;
+    const mapelId = isAdmin && isUuid(url.searchParams.get("mapelId"))
+      ? (url.searchParams.get("mapelId") as string)
+      : undefined;
+    const conds = [
+      eq(journals.hasAssessment, true),
+      gte(journals.date, from),
+      lte(journals.date, to),
+    ];
+    if (!isAdmin) conds.push(eq(schedules.teacherId, session.userId));
+    if (classroomId) conds.push(eq(schedules.classroomId, classroomId));
+    if (mapelId) conds.push(eq(schedules.mapelId, mapelId));
+    const where = and(...conds);
+
+    const [scoreRow] = await db
+      .select({
+        totalPenilaian: sql<number>`count(distinct ${journals.id})`.mapWith(Number),
+        totalNilai: count(assessments.id),
+        rata: avg(assessments.score),
+        tertinggi: max(assessments.score),
+        terendah: min(assessments.score),
+      })
+      .from(assessments)
+      .innerJoin(journals, eq(assessments.journalId, journals.id))
+      .innerJoin(schedules, eq(journals.scheduleId, schedules.id))
+      .where(where);
+    const total = Number(scoreRow?.totalPenilaian ?? 0);
+
+    const rawRows = await db
+      .select({
+        id: journals.id,
+        scheduleId: journals.scheduleId,
+        date: journals.date,
+        materi: journals.materi,
+        hari: schedules.hari,
+        jamKe: schedules.jamKe,
+        jamMulai: schedules.jamMulai,
+        jamSelesai: schedules.jamSelesai,
+        mapel: subjects.mapel,
+        classroom: classes.classroom,
+        teacherName: users.name,
+        weightName: gradeWeights.name,
+        weight: gradeWeights.weight,
+        jumlah: count(assessments.id),
+        rata: avg(assessments.score),
+        tertinggi: max(assessments.score),
+        terendah: min(assessments.score),
+      })
+      .from(journals)
+      .innerJoin(schedules, eq(journals.scheduleId, schedules.id))
+      .innerJoin(subjects, eq(schedules.mapelId, subjects.id))
+      .innerJoin(classes, eq(schedules.classroomId, classes.id))
+      .leftJoin(users, eq(journals.teacherId, users.id))
+      .innerJoin(gradeWeights, eq(journals.gradeWeightId, gradeWeights.id))
+      .innerJoin(assessments, eq(assessments.journalId, journals.id))
+      .where(where)
+      .groupBy(
+        journals.id,
+        schedules.id,
+        subjects.id,
+        classes.id,
+        users.name,
+        gradeWeights.id,
+        gradeWeights.name,
+        gradeWeights.weight,
+      )
+      .orderBy(desc(journals.date), asc(schedules.jamKe), ...classNaturalOrder())
+      .limit(pageSize)
+      .offset(offset);
+
+    return json({
+      stats: {
+        total,
+        studentsScored: Number(scoreRow?.totalNilai ?? 0),
+        averageScore:
+          scoreRow?.rata != null ? Number(scoreRow.rata) : null,
+        highestScore:
+          scoreRow?.tertinggi != null ? Number(scoreRow.tertinggi) : null,
+        lowestScore:
+          scoreRow?.terendah != null ? Number(scoreRow.terendah) : null,
+      },
+      items: rawRows.map((row) => ({
+        id: row.id,
+        scheduleId: row.scheduleId,
+        date: row.date,
+        hari: row.hari,
+        jamKe: row.jamKe,
+        jamMulai: row.jamMulai.slice(0, 5),
+        jamSelesai: row.jamSelesai.slice(0, 5),
+        mapel: row.mapel,
+        classroom: row.classroom,
+        teacherName: row.teacherName,
+        materi: row.materi,
+        weightName: row.weightName,
+        weight: row.weight,
+        jumlah: Number(row.jumlah),
+        tertinggi: row.tertinggi != null ? Number(row.tertinggi) : null,
+        terendah: row.terendah != null ? Number(row.terendah) : null,
+        rata: row.rata != null ? Number(row.rata) : null,
+      })),
+      ...pagingMeta(total, page, pageSize),
+    });
+  }
+
+  if (path === "assessments/entry" && method === "GET") {
+    const session = await requireApiSession(request);
+    const journalId = url.searchParams.get("journalId") ?? "";
+    if (!isUuid(journalId)) throw new ApiError(404, "Penilaian tidak ditemukan.");
+    const [row] = await db
+      .select({
+        id: journals.id,
+        date: journals.date,
+        materi: journals.materi,
+        classroomId: schedules.classroomId,
+        scheduleTeacherId: schedules.teacherId,
+        hari: schedules.hari,
+        jamKe: schedules.jamKe,
+        jamMulai: schedules.jamMulai,
+        jamSelesai: schedules.jamSelesai,
+        mapel: subjects.mapel,
+        classroom: classes.classroom,
+        weightName: gradeWeights.name,
+        weight: gradeWeights.weight,
+      })
+      .from(journals)
+      .innerJoin(schedules, eq(journals.scheduleId, schedules.id))
+      .innerJoin(subjects, eq(schedules.mapelId, subjects.id))
+      .innerJoin(classes, eq(schedules.classroomId, classes.id))
+      .innerJoin(gradeWeights, eq(journals.gradeWeightId, gradeWeights.id))
+      .where(and(eq(journals.id, journalId), eq(journals.hasAssessment, true)))
+      .limit(1);
+    if (!row) throw new ApiError(404, "Penilaian tidak ditemukan.");
+    if (session.role !== "admin" && row.scheduleTeacherId !== session.userId) {
+      throw new ApiError(403, "Anda tidak memiliki akses ke penilaian ini.");
+    }
+    const [studentRows, scoreRows] = await Promise.all([
+      db
+        .select({ id: students.id, name: students.name, nis: students.nis })
+        .from(students)
+        .where(eq(students.classroomId, row.classroomId))
+        .orderBy(asc(students.name)),
+      db
+        .select({ studentId: assessments.studentId, score: assessments.score })
+        .from(assessments)
+        .where(eq(assessments.journalId, row.id)),
+    ]);
+    const scoreMap = new Map(
+      scoreRows.map((s) => [s.studentId, s.score === null ? null : Number(s.score)]),
+    );
+    return json({
+      journal: {
+        id: row.id,
+        title: `Nilai ${row.weightName} (${formatPercent(row.weight)})`,
+        mapel: row.mapel,
+        classroom: row.classroom,
+        date: row.date,
+        hari: row.hari,
+        jamKe: row.jamKe,
+        jamMulai: row.jamMulai.slice(0, 5),
+        jamSelesai: row.jamSelesai.slice(0, 5),
+        weightName: row.weightName,
+        weight: row.weight,
+      },
+      students: studentRows.map((student) => ({
+        ...student,
+        score: scoreMap.get(student.id) ?? null,
+      })),
+    });
+  }
+
+  if (path === "assessments/entry" && method === "POST") {
+    const session = await requireApiSession(request);
+    const body = await readJson(request);
+    const journalId = String(body.journalId ?? "");
+    if (!isUuid(journalId)) throw new ApiError(404, "Penilaian tidak ditemukan.");
+    const [row] = await db
+      .select({
+        id: journals.id,
+        classroomId: schedules.classroomId,
+        scheduleTeacherId: schedules.teacherId,
+      })
+      .from(journals)
+      .innerJoin(schedules, eq(journals.scheduleId, schedules.id))
+      .where(and(eq(journals.id, journalId), eq(journals.hasAssessment, true)))
+      .limit(1);
+    if (!row) throw new ApiError(404, "Penilaian tidak ditemukan.");
+    if (session.role !== "admin" && row.scheduleTeacherId !== session.userId) {
+      throw new ApiError(403, "Anda tidak memiliki akses ke penilaian ini.");
+    }
+    const classStudents = await db
+      .select({ id: students.id, name: students.name })
+      .from(students)
+      .where(eq(students.classroomId, row.classroomId));
+    const allowed = new Map(classStudents.map((s) => [s.id, s.name]));
+    const rawScores = Array.isArray(body.scores) ? body.scores : [];
+    const scoreRows: { studentId: string; score: number }[] = [];
+    for (const raw of rawScores) {
+      if (!raw || typeof raw !== "object") continue;
+      const rec = raw as Record<string, unknown>;
+      const studentId = String(rec.studentId ?? "");
+      if (!allowed.has(studentId)) continue;
+      if (rec.score === null || rec.score === undefined || rec.score === "") {
+        continue;
+      }
+      const value = Number(rec.score);
+      if (!Number.isFinite(value) || value < 0 || value > 100) {
+        throw new ApiError(
+          400,
+          `Nilai ${allowed.get(studentId)} harus berupa angka 0–100.`,
+        );
+      }
+      scoreRows.push({
+        studentId,
+        score: Math.round(value * 100) / 100,
+      });
+    }
+    if (scoreRows.length === 0) throw new ApiError(400, "Isi minimal satu nilai.");
+    try {
+      await db.batch([
+        db
+          .insert(assessments)
+          .values(
+            scoreRows.map((s) => ({
+              journalId,
+              studentId: s.studentId,
+              score: s.score,
+            })),
+          )
+          .onConflictDoUpdate({
+            target: [assessments.journalId, assessments.studentId],
+            set: { score: sql`excluded.score`, updatedAt: new Date() },
+          }),
+        db
+          .delete(assessments)
+          .where(
+            and(
+              eq(assessments.journalId, journalId),
+              notInArray(
+                assessments.studentId,
+                scoreRows.map((s) => s.studentId),
+              ),
+            ),
+          ),
+        db
+          .update(journals)
+          .set({ updatedAt: new Date() })
+          .where(eq(journals.id, journalId)),
+      ]);
+    } catch {
+      throw new ApiError(
+        500,
+        "Gagal menyimpan nilai. Tidak ada perubahan yang tersimpan.",
+      );
+    }
+    return json({ ok: true });
+  }
+
+  if (path === "assessments/rekap" && method === "GET") {
+    const session = await requireApiSession(request);
+    const isAdmin = session.role === "admin";
+    const today = todayISO();
+    const fromRaw = url.searchParams.get("from");
+    const toRaw = url.searchParams.get("to");
+    const from = isValidDate(fromRaw) ? fromRaw : monthStartISO(today);
+    const to = isValidDate(toRaw) ? toRaw : today;
+    const classroomId = isAdmin && isUuid(url.searchParams.get("classroomId"))
+      ? (url.searchParams.get("classroomId") as string)
+      : undefined;
+    const mapelId = isAdmin && isUuid(url.searchParams.get("mapelId"))
+      ? (url.searchParams.get("mapelId") as string)
+      : undefined;
+    const conds = [
+      eq(journals.hasAssessment, true),
+      gte(journals.date, from),
+      lte(journals.date, to),
+    ];
+    if (!isAdmin) conds.push(eq(schedules.teacherId, session.userId));
+    if (classroomId) conds.push(eq(schedules.classroomId, classroomId));
+    if (mapelId) conds.push(eq(schedules.mapelId, mapelId));
+
+    const scoreRows = await db
+      .select({
+        classId: classes.id,
+        classroom: classes.classroom,
+        studentId: students.id,
+        studentName: students.name,
+        journalId: journals.id,
+        date: journals.date,
+        hari: schedules.hari,
+        jamKe: schedules.jamKe,
+        mapel: subjects.mapel,
+        weightName: gradeWeights.name,
+        weight: gradeWeights.weight,
+        score: assessments.score,
+      })
+      .from(assessments)
+      .innerJoin(journals, eq(assessments.journalId, journals.id))
+      .innerJoin(schedules, eq(journals.scheduleId, schedules.id))
+      .innerJoin(subjects, eq(schedules.mapelId, subjects.id))
+      .innerJoin(classes, eq(schedules.classroomId, classes.id))
+      .innerJoin(gradeWeights, eq(journals.gradeWeightId, gradeWeights.id))
+      .innerJoin(students, eq(assessments.studentId, students.id))
+      .where(and(...conds))
+      .orderBy(asc(journals.date), asc(schedules.jamKe), asc(students.name));
+
+    const classIds = [...new Set(scoreRows.map((r) => r.classId))];
+    const classStudents = classIds.length
+      ? await db
+          .select({
+            id: students.id,
+            name: students.name,
+            classroomId: students.classroomId,
+          })
+          .from(students)
+          .where(inArray(students.classroomId, classIds))
+          .orderBy(asc(students.name))
+      : [];
+    const studentsByClass = new Map<string, { id: string; name: string }[]>();
+    for (const s of classStudents) {
+      if (!s.classroomId) continue;
+      const list = studentsByClass.get(s.classroomId) ?? [];
+      list.push({ id: s.id, name: s.name });
+      studentsByClass.set(s.classroomId, list);
+    }
+
+    const rowsByClass = new Map<string, typeof scoreRows>();
+    for (const row of scoreRows) {
+      const list = rowsByClass.get(row.classId) ?? [];
+      list.push(row);
+      rowsByClass.set(row.classId, list);
+    }
+
+    const sections = classIds
+      .map((classId) => {
+        const rows = rowsByClass.get(classId) ?? [];
+        const classroom = rows[0]?.classroom ?? "";
+        const instanceMap = new Map<
+          string,
+          {
+            journalId: string;
+            date: string;
+            hari: string;
+            jamKe: number;
+            mapel: string;
+            weightName: string;
+            weight: number;
+          }
+        >();
+        for (const row of rows) {
+          if (!instanceMap.has(row.journalId)) {
+            instanceMap.set(row.journalId, {
+              journalId: row.journalId,
+              date: row.date,
+              hari: row.hari,
+              jamKe: row.jamKe,
+              mapel: row.mapel,
+              weightName: row.weightName,
+              weight: row.weight,
+            });
+          }
+        }
+        const sortedInstances = [...instanceMap.values()].sort(
+          (a, b) =>
+            b.weight - a.weight ||
+            a.weightName.localeCompare(b.weightName) ||
+            a.date.localeCompare(b.date) ||
+            a.jamKe - b.jamKe ||
+            a.mapel.localeCompare(b.mapel),
+        );
+        const perGroupCount = new Map<string, number>();
+        const columns = sortedInstances.map((inst) => {
+          const seq = (perGroupCount.get(inst.weightName) ?? 0) + 1;
+          perGroupCount.set(inst.weightName, seq);
+          return {
+            journalId: inst.journalId,
+            label: `${inst.weightName} ${seq}`,
+            group: inst.weightName,
+            weight: inst.weight,
+            date: inst.date,
+            mapel: inst.mapel,
+            weightName: inst.weightName,
+          };
+        });
+        const scoreMap = new Map<string, number>();
+        for (const row of rows) {
+          if (row.score != null) {
+            scoreMap.set(`${row.journalId}|${row.studentId}`, Number(row.score));
+          }
+        }
+        const studentRows = studentsByClass.get(classId) ?? [];
+        return {
+          classId,
+          classroom,
+          columns,
+          rows: studentRows.map((student) => {
+            const scores = columns.map(
+              (col) => scoreMap.get(`${col.journalId}|${student.id}`) ?? null,
+            );
+            const filled = scores.filter((v): v is number => v != null);
+            return {
+              studentId: student.id,
+              name: student.name,
+              scores,
+              average:
+                filled.length > 0
+                  ? filled.reduce((a, b) => a + b, 0) / filled.length
+                  : null,
+            };
+          }),
+        };
+      })
+      .sort((a, b) => classSortCompare(a.classroom, b.classroom));
+
+    return json({ sections });
+  }
+
+  return null;
+}
