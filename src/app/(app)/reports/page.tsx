@@ -13,6 +13,7 @@ import { requireAdmin } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { classNaturalOrder } from "@/lib/class-order";
 import {
+  assessmentNames,
   assessments,
   attendances,
   classes,
@@ -74,6 +75,7 @@ type RecapInstance = {
   hari: string;
   jamKe: number;
   mapel: string;
+  assessmentName: string | null;
   weightName: string;
   weight: number;
 };
@@ -177,6 +179,7 @@ export default async function ReportsPage({
           teacherName: users.name,
           materi: journals.materi,
           hasAssessment: journals.hasAssessment,
+          assessmentName: assessmentNames.name,
           weightName: gradeWeights.name,
           weight: gradeWeights.weight,
           jumlah: count(assessments.id),
@@ -187,6 +190,7 @@ export default async function ReportsPage({
         .innerJoin(subjects, eq(schedules.mapelId, subjects.id))
         .leftJoin(users, eq(journals.teacherId, users.id))
         .leftJoin(gradeWeights, eq(journals.gradeWeightId, gradeWeights.id))
+        .leftJoin(assessmentNames, eq(journals.assessmentNameId, assessmentNames.id))
         .leftJoin(assessments, eq(assessments.journalId, journals.id))
         .where(and(...journalConds))
         .groupBy(
@@ -194,6 +198,8 @@ export default async function ReportsPage({
           schedules.id,
           subjects.id,
           users.name,
+          assessmentNames.id,
+          assessmentNames.name,
           gradeWeights.id,
           gradeWeights.name,
           gradeWeights.weight,
@@ -206,6 +212,7 @@ export default async function ReportsPage({
           hari: schedules.hari,
           jamKe: schedules.jamKe,
           mapel: subjects.mapel,
+          assessmentName: assessmentNames.name,
           weightName: gradeWeights.name,
           weight: gradeWeights.weight,
           studentId: students.id,
@@ -216,6 +223,7 @@ export default async function ReportsPage({
         .innerJoin(schedules, eq(journals.scheduleId, schedules.id))
         .innerJoin(subjects, eq(schedules.mapelId, subjects.id))
         .innerJoin(gradeWeights, eq(journals.gradeWeightId, gradeWeights.id))
+        .leftJoin(assessmentNames, eq(journals.assessmentNameId, assessmentNames.id))
         .innerJoin(students, eq(assessments.studentId, students.id))
         .where(and(...scoreConds))
         .orderBy(asc(journals.date), asc(schedules.jamKe), asc(students.name)),
@@ -256,6 +264,7 @@ export default async function ReportsPage({
     teacherName: row.teacherName,
     materi: row.materi,
     hasAssessment: row.hasAssessment,
+    assessmentName: row.assessmentName,
     weightName: row.weightName,
     weight: row.weight,
     jumlah: Number(row.jumlah),
@@ -271,6 +280,7 @@ export default async function ReportsPage({
         hari: row.hari,
         jamKe: row.jamKe,
         mapel: row.mapel,
+        assessmentName: row.assessmentName,
         weightName: row.weightName,
         weight: row.weight,
       });
@@ -290,9 +300,13 @@ export default async function ReportsPage({
       group = { name: inst.weightName, weight: inst.weight, instances: [] };
       groupMap.set(inst.weightName, group);
     }
+    const fallbackNumber = group.instances.filter(
+      (item) => !item.assessmentName,
+    ).length;
     group.instances.push({
       ...inst,
-      label: `${inst.weightName} ${group.instances.length + 1}`,
+      label:
+        inst.assessmentName ?? `${inst.weightName} ${fallbackNumber + 1}`,
     });
   }
   const recapGroups = [...groupMap.values()].sort(
@@ -567,7 +581,7 @@ export default async function ReportsPage({
                 <div className="flex shrink-0 flex-col items-start gap-1.5 sm:items-end">
                   {row.hasAssessment ? (
                     <Badge variant="secondary">
-                      {row.weightName ?? "Penilaian"}
+                      {row.assessmentName ?? row.weightName ?? "Penilaian"}
                       {row.weight != null
                         ? ` (${formatPercent(row.weight)})`
                         : ""}

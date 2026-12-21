@@ -12,6 +12,7 @@ import { requireSession } from "@/lib/auth";
 import { countTeachers } from "@/lib/queries";
 import { db } from "@/lib/db";
 import {
+  assessmentNames,
   classes,
   gradeWeights,
   journals,
@@ -83,7 +84,8 @@ export default async function DashboardPage() {
           mapel: subjects.mapel,
           classroom: classes.classroom,
           teacherName: users.name,
-          assessmentName: gradeWeights.name,
+          assessmentName: assessmentNames.name,
+          assessmentType: gradeWeights.name,
           assessmentWeight: gradeWeights.weight,
         })
         .from(journals)
@@ -92,6 +94,7 @@ export default async function DashboardPage() {
         .innerJoin(classes, eq(schedules.classroomId, classes.id))
         .leftJoin(users, eq(journals.teacherId, users.id))
         .leftJoin(gradeWeights, eq(journals.gradeWeightId, gradeWeights.id))
+        .leftJoin(assessmentNames, eq(journals.assessmentNameId, assessmentNames.id))
         .where(ownerFilter)
         .orderBy(desc(journals.date), desc(journals.createdAt))
         .limit(6),
@@ -289,7 +292,7 @@ export default async function DashboardPage() {
                   )}
                   {row.hasAssessment && (
                     <p className="text-xs text-muted-foreground sm:text-right">
-                      {row.assessmentName ?? "Penilaian"}
+                      {row.assessmentName ?? row.assessmentType ?? "Penilaian"}
                       {row.assessmentWeight != null
                         ? ` (${formatPercent(row.assessmentWeight)})`
                         : ""}

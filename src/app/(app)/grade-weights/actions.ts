@@ -14,6 +14,9 @@ export type GradeWeightActionState = { ok?: boolean; error?: string } | null;
 function revalidateWeightPaths() {
   revalidatePath("/grade-weights");
   revalidatePath("/journals");
+  revalidatePath("/assessments");
+  revalidatePath("/reports");
+  revalidatePath("/dashboard");
 }
 
 export async function saveGradeWeight(
@@ -57,7 +60,7 @@ export async function saveGradeWeight(
     )
     .limit(1);
   if (duplicate && duplicate.id !== id) {
-    return { error: "Jenis penilaian sudah ada untuk mapel ini." };
+    return { error: "Nama bobot sudah ada untuk mapel ini." };
   }
 
   const [sums] = await db

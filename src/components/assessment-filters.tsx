@@ -58,21 +58,24 @@ export function AssessmentFilters({
     if (nextClass) qs.set("classroomId", nextClass);
     if (nextMapel) qs.set("mapelId", nextMapel);
     if (tab === "rekap") qs.set("tab", "rekap");
+    if (tab === "penilaian") qs.set("tab", "penilaian");
     const query = qs.toString();
     startTransition(() => {
       router.push(query ? `/assessments?${query}` : "/assessments");
     });
   }
 
-  const canReset =
-    Boolean(selectedClassroomId) ||
-    Boolean(selectedMapelId) ||
-    from !== defaultFrom ||
-    to !== defaultTo;
+  const catalogTab = tab === "penilaian";
+  const canReset = catalogTab
+    ? Boolean(selectedMapelId)
+    : Boolean(selectedClassroomId) ||
+      Boolean(selectedMapelId) ||
+      from !== defaultFrom ||
+      to !== defaultTo;
 
   return (
     <div className="flex flex-wrap items-end gap-3 rounded-md border border-foreground/30 bg-card p-3">
-      {classes.length > 0 && (
+      {!catalogTab && classes.length > 0 && (
         <div className="space-y-1">
           <Label htmlFor="assessment-filter-class" className="text-xs">
             Kelas
@@ -130,43 +133,55 @@ export function AssessmentFilters({
           </Select>
         </div>
       )}
-      <div className="space-y-1">
-        <Label htmlFor="assessment-filter-from" className="text-xs">
-          Dari tanggal
-        </Label>
-        <Input
-          id="assessment-filter-from"
-          type="date"
-          defaultValue={from}
-          className="w-[150px]"
-          onChange={(event) => {
-            const value = event.target.value;
-            if (value && /^\d{4}-\d{2}-\d{2}$/.test(value)) {
-              navigate({ from: value });
-            }
-          }}
-        />
-      </div>
-      <div className="space-y-1">
-        <Label htmlFor="assessment-filter-to" className="text-xs">
-          Sampai tanggal
-        </Label>
-        <Input
-          id="assessment-filter-to"
-          type="date"
-          defaultValue={to}
-          className="w-[150px]"
-          onChange={(event) => {
-            const value = event.target.value;
-            if (value && /^\d{4}-\d{2}-\d{2}$/.test(value)) {
-              navigate({ to: value });
-            }
-          }}
-        />
-      </div>
+      {!catalogTab && (
+        <>
+          <div className="space-y-1">
+            <Label htmlFor="assessment-filter-from" className="text-xs">
+              Dari tanggal
+            </Label>
+            <Input
+              id="assessment-filter-from"
+              type="date"
+              defaultValue={from}
+              className="w-[150px]"
+              onChange={(event) => {
+                const value = event.target.value;
+                if (value && /^\d{4}-\d{2}-\d{2}$/.test(value)) {
+                  navigate({ from: value });
+                }
+              }}
+            />
+          </div>
+          <div className="space-y-1">
+            <Label htmlFor="assessment-filter-to" className="text-xs">
+              Sampai tanggal
+            </Label>
+            <Input
+              id="assessment-filter-to"
+              type="date"
+              defaultValue={to}
+              className="w-[150px]"
+              onChange={(event) => {
+                const value = event.target.value;
+                if (value && /^\d{4}-\d{2}-\d{2}$/.test(value)) {
+                  navigate({ to: value });
+                }
+              }}
+            />
+          </div>
+        </>
+      )}
       {canReset && (
         <Button asChild variant="ghost">
-          <Link href={tab === "rekap" ? "/assessments?tab=rekap" : "/assessments"}>
+          <Link
+            href={
+              tab === "rekap"
+                ? "/assessments?tab=rekap"
+                : tab === "penilaian"
+                  ? "/assessments?tab=penilaian"
+                  : "/assessments"
+            }
+          >
             Reset
           </Link>
         </Button>

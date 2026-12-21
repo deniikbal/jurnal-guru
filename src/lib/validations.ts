@@ -128,8 +128,18 @@ export const gradeWeightSchema = z.object({
     .max(100, "Bobot maksimal 100%"),
 });
 
+export const assessmentNameSchema = z.object({
+  name: z
+    .string()
+    .trim()
+    .min(2, "Nama penilaian minimal 2 karakter")
+    .max(80, "Nama penilaian terlalu panjang"),
+  gradeWeightId: z.string().uuid("Bobot nilai wajib dipilih"),
+});
+
 export const journalAssessmentSchema = z.object({
-  gradeWeightId: z.string().uuid("Jenis penilaian tidak valid"),
+  gradeWeightId: z.string().uuid("Bobot nilai tidak valid"),
+  assessmentNameId: z.string().uuid("Nama penilaian tidak valid"),
 });
 
 export const journalInputSchema = z.object({

@@ -1,10 +1,11 @@
 "use server";
 
-import { and, asc, eq, notInArray, sql } from "drizzle-orm";
+import { and, asc, count, eq, notInArray, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
-import { requireSession } from "@/lib/auth";
+import { requireAdmin, requireSession } from "@/lib/auth";
 import { db } from "@/lib/db";
 import {
+  assessmentNames,
   assessments,
   classes,
   gradeWeights,
@@ -15,10 +16,125 @@ import {
 } from "@/lib/db/schema";
 import { formatTime } from "@/lib/format";
 import { isUuid } from "@/lib/ids";
+import { assessmentNameSchema } from "@/lib/validations";
+
+export type AssessmentNameActionState = { ok?: boolean; error?: string } | null;
+
+function revalidateAssessmentPaths() {
+  revalidatePath("/assessments");
+  revalidatePath("/journals");
+  revalidatePath("/reports");
+  revalidatePath("/dashboard");
+}
+
+export async function saveAssessmentName(
+  _prev: AssessmentNameActionState,
+  formData: FormData,
+): Promise<AssessmentNameActionState> {
+  await requireAdmin();
+  const parsed = assessmentNameSchema.safeParse({
+    name: formData.get("name"),
+    gradeWeightId: formData.get("gradeWeightId"),
+  });
+  if (!parsed.success) {
+    return { error: parsed.error.issues[0]?.message ?? "Input tidak valid." };
+  }
+  const { name, gradeWeightId } = parsed.data;
+  const idRaw = formData.get("id");
+  const id = idRaw && isUuid(String(idRaw)) ? String(idRaw) : null;
+
+  const [weight] = await db
+    .select({ id: gradeWeights.id })
+    .from(gradeWeights)
+    .where(eq(gradeWeights.id, gradeWeightId))
+    .limit(1);
+  if (!weight) {
+    return { error: "Bobot nilai tidak ditemukan." };
+  }
+
+  const [duplicate] = await db
+    .select({ id: assessmentNames.id })
+    .from(assessmentNames)
+    .where(
+      and(
+        eq(assessmentNames.gradeWeightId, gradeWeightId),
+        sql`lower(${assessmentNames.name}) = lower(${name})`,
+      ),
+    )
+    .limit(1);
+  if (duplicate && duplicate.id !== id) {
+    return { error: "Nama penilaian sudah ada pada bobot nilai ini." };
+  }
+
+  if (id) {
+    const [existing] = await db
+      .select()
+      .from(assessmentNames)
+      .where(eq(assessmentNames.id, id))
+      .limit(1);
+    if (!existing) {
+      return { error: "Nama penilaian tidak ditemukan." };
+    }
+    if (existing.gradeWeightId !== gradeWeightId) {
+      const [used] = await db
+        .select({ total: count() })
+        .from(journals)
+        .where(eq(journals.assessmentNameId, id));
+      if (Number(used?.total ?? 0) > 0) {
+        return {
+          error:
+            "Penilaian ini sudah dipakai di jurnal. Bobot nilainya tidak bisa dipindah; ubah nama saja atau ganti dulu penilaian di jurnal terkait.",
+        };
+      }
+    }
+    try {
+      await db
+        .update(assessmentNames)
+        .set({ gradeWeightId, name, updatedAt: new Date() })
+        .where(eq(assessmentNames.id, id));
+    } catch {
+      return { error: "Gagal menyimpan nama penilaian." };
+    }
+  } else {
+    try {
+      await db.insert(assessmentNames).values({ gradeWeightId, name });
+    } catch {
+      return { error: "Gagal menyimpan nama penilaian." };
+    }
+  }
+
+  revalidateAssessmentPaths();
+  return { ok: true };
+}
+
+export async function deleteAssessmentName(
+  id: string,
+): Promise<{ ok?: boolean; error?: string }> {
+  await requireAdmin();
+  if (!isUuid(id)) return { error: "Data tidak valid." };
+  const [used] = await db
+    .select({ total: count() })
+    .from(journals)
+    .where(eq(journals.assessmentNameId, id));
+  const usedCount = Number(used?.total ?? 0);
+  if (usedCount > 0) {
+    return {
+      error: `Nama penilaian masih dipakai di ${usedCount} jurnal. Ganti penilaian di jurnal tersebut dulu sebelum menghapus.`,
+    };
+  }
+  try {
+    await db.delete(assessmentNames).where(eq(assessmentNames.id, id));
+  } catch {
+    return { error: "Gagal menghapus nama penilaian." };
+  }
+  revalidateAssessmentPaths();
+  return { ok: true };
+}
 
 export type AssessmentEntryPayload =
   | {
       meta: {
+        assessmentName: string | null;
         weightName: string;
         weight: number;
         mapel: string;
@@ -60,6 +176,7 @@ export async function getAssessmentEntry(
       jamSelesai: schedules.jamSelesai,
       mapel: subjects.mapel,
       classroom: classes.classroom,
+      assessmentName: assessmentNames.name,
       weightName: gradeWeights.name,
       weight: gradeWeights.weight,
     })
@@ -68,6 +185,7 @@ export async function getAssessmentEntry(
     .innerJoin(subjects, eq(schedules.mapelId, subjects.id))
     .innerJoin(classes, eq(schedules.classroomId, classes.id))
     .innerJoin(gradeWeights, eq(journals.gradeWeightId, gradeWeights.id))
+    .leftJoin(assessmentNames, eq(journals.assessmentNameId, assessmentNames.id))
     .where(and(eq(journals.id, journalId), eq(journals.hasAssessment, true)))
     .limit(1);
 
@@ -97,6 +215,7 @@ export async function getAssessmentEntry(
 
   return {
     meta: {
+      assessmentName: row.assessmentName,
       weightName: row.weightName,
       weight: row.weight,
       mapel: row.mapel,

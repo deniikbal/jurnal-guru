@@ -79,8 +79,8 @@ export function GradeWeightsManager({
     if (state?.ok) {
       toast.success(
         editing
-          ? "Jenis penilaian berhasil diperbarui."
-          : "Jenis penilaian berhasil ditambahkan.",
+          ? "Bobot nilai berhasil diperbarui."
+          : "Bobot nilai berhasil ditambahkan.",
       );
       setOpen(false);
       setEditing(null);
@@ -114,7 +114,7 @@ export function GradeWeightsManager({
       if (res?.error) {
         toast.error(res.error);
       } else {
-        toast.success("Jenis penilaian dihapus.");
+        toast.success("Bobot nilai dihapus.");
         router.refresh();
       }
     });
@@ -125,7 +125,7 @@ export function GradeWeightsManager({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
           <span>
-            {subjectName}: {items.length} jenis penilaian, total bobot{" "}
+            {subjectName}: {items.length} kelompok bobot, total bobot{" "}
             <span className="font-medium text-foreground tabular-nums">
               {formatPercent(roundedTotal)}
             </span>
@@ -151,20 +151,20 @@ export function GradeWeightsManager({
           <DialogTrigger asChild>
             <Button onClick={openAdd}>
               <Plus className="size-4" aria-hidden="true" />
-              Tambah Jenis Penilaian
+              Tambah Bobot Nilai
             </Button>
           </DialogTrigger>
           <DialogContent className="sm:max-w-md">
             <DialogHeader>
               <DialogTitle>
                 {editing
-                  ? "Edit Jenis Penilaian"
-                  : "Tambah Jenis Penilaian"}
+                  ? "Edit Bobot Nilai"
+                  : "Tambah Bobot Nilai"}
               </DialogTitle>
               <DialogDescription>
                 {editing
-                  ? "Ubah nama atau bobot jenis penilaian."
-                  : "Tambahkan jenis penilaian beserta bobot persentasenya."}
+                  ? "Ubah nama kelompok bobot atau persentasenya."
+                  : "Tambahkan kelompok bobot dan persentasenya. Contoh: Quiz 20%."}
               </DialogDescription>
             </DialogHeader>
             <form
@@ -194,12 +194,12 @@ export function GradeWeightsManager({
                 </Select>
               </div>
               <div className="space-y-2">
-                <Label htmlFor="name">Jenis Penilaian</Label>
+                <Label htmlFor="name">Nama Bobot</Label>
                 <Input
                   id="name"
                   name="name"
                   defaultValue={editing?.name ?? ""}
-                  placeholder="Contoh: Ulangan Harian"
+                  placeholder="Contoh: Quiz"
                   maxLength={60}
                   required
                 />
@@ -219,7 +219,7 @@ export function GradeWeightsManager({
                   required
                 />
                 <p className="text-xs text-muted-foreground">
-                  Bobot dalam persen. Total semua jenis penilaian maksimal
+                  Bobot dalam persen. Total semua kelompok bobot maksimal
                   100%.
                 </p>
               </div>
@@ -247,7 +247,7 @@ export function GradeWeightsManager({
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Jenis Penilaian</TableHead>
+              <TableHead>Nama Bobot</TableHead>
               <TableHead className="text-right">Bobot</TableHead>
               <TableHead className="text-right">Aksi</TableHead>
             </TableRow>
@@ -261,10 +261,9 @@ export function GradeWeightsManager({
                       <EmptyMedia variant="icon">
                         <Percent aria-hidden="true" />
                       </EmptyMedia>
-                      <EmptyTitle>Belum ada jenis penilaian</EmptyTitle>
+                      <EmptyTitle>Belum ada bobot nilai</EmptyTitle>
                       <EmptyDescription>
-                        Tambahkan jenis penilaian dan bobotnya, misalnya Quiz
-                        20% atau ASAS 30%.
+                        Tambahkan kelompok bobot, misalnya Quiz 20% atau ASAS 30%.
                       </EmptyDescription>
                     </EmptyHeader>
                   </Empty>
@@ -309,13 +308,13 @@ export function GradeWeightsManager({
         onOpenChange={(value) => {
           if (!value) setDeleteTarget(null);
         }}
-        title="Hapus Jenis Penilaian?"
+        title="Hapus Bobot Nilai?"
         description={
           deleteTarget
-            ? `Jenis penilaian "${deleteTarget.name}" (${formatPercent(deleteTarget.weight)}) mapel ${
+            ? `Bobot nilai "${deleteTarget.name}" (${formatPercent(deleteTarget.weight)}) mapel ${
                 subjects.find((s) => s.id === deleteTarget.subjectId)?.mapel ??
                 subjectName
-              } akan dihapus permanen. Jurnal yang sudah tercatat dengan jenis ini akan kehilangan label jenis penilaiannya.`
+              } akan dihapus permanen. Nama penilaian di bawah bobot ini ikut terhapus; jurnal yang sudah tercatat akan kehilangan label penilaiannya.`
             : ""
         }
         pending={isDeleting}

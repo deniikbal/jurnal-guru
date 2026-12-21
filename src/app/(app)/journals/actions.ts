@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { requireSession } from "@/lib/auth";
 import { db } from "@/lib/db";
 import {
+  assessmentNames,
   assessments,
   classes,
   gradeWeights,
@@ -25,6 +26,7 @@ export type JournalExisting = {
   materi: string;
   hasAssessment: boolean;
   gradeWeightId: string | null;
+  assessmentNameId: string | null;
   scores: Record<string, number | null>;
 };
 
@@ -41,6 +43,7 @@ export type JournalSessionPayload =
       };
       students: { id: string; name: string; nis: string }[];
       weights: { id: string; name: string; weight: number }[];
+      assessmentNames: { id: string; gradeWeightId: string; name: string }[];
       existing: JournalExisting | null;
     }
   | { error: string };
@@ -82,32 +85,51 @@ export async function getJournalSession(
     return { error: "Anda tidak memiliki akses ke jadwal ini." };
   }
 
-  const [studentRows, weightRows, existingRows] = await Promise.all([
-    db
-      .select({ id: students.id, name: students.name, nis: students.nis })
-      .from(students)
-      .where(eq(students.classroomId, schedule.classroomId))
-      .orderBy(asc(students.name)),
-    db
-      .select({
-        id: gradeWeights.id,
-        name: gradeWeights.name,
-        weight: gradeWeights.weight,
-      })
-      .from(gradeWeights)
-      .where(eq(gradeWeights.subjectId, schedule.mapelId))
-      .orderBy(asc(gradeWeights.createdAt), asc(gradeWeights.name)),
-    db
-      .select()
-      .from(journals)
-      .where(
-        and(
-          eq(journals.scheduleId, schedule.id),
-          eq(journals.date, parsed.data.date),
+  const [studentRows, weightRows, assessmentNameRows, existingRows] =
+    await Promise.all([
+      db
+        .select({ id: students.id, name: students.name, nis: students.nis })
+        .from(students)
+        .where(eq(students.classroomId, schedule.classroomId))
+        .orderBy(asc(students.name)),
+      db
+        .select({
+          id: gradeWeights.id,
+          name: gradeWeights.name,
+          weight: gradeWeights.weight,
+        })
+        .from(gradeWeights)
+        .where(eq(gradeWeights.subjectId, schedule.mapelId))
+        .orderBy(asc(gradeWeights.createdAt), asc(gradeWeights.name)),
+      db
+        .select({
+          id: assessmentNames.id,
+          gradeWeightId: assessmentNames.gradeWeightId,
+          name: assessmentNames.name,
+        })
+        .from(assessmentNames)
+        .innerJoin(
+          gradeWeights,
+          eq(assessmentNames.gradeWeightId, gradeWeights.id),
+        )
+        .where(eq(gradeWeights.subjectId, schedule.mapelId))
+        .orderBy(
+          asc(gradeWeights.createdAt),
+          asc(gradeWeights.name),
+          asc(assessmentNames.createdAt),
+          asc(assessmentNames.name),
         ),
-      )
-      .limit(1),
-  ]);
+      db
+        .select()
+        .from(journals)
+        .where(
+          and(
+            eq(journals.scheduleId, schedule.id),
+            eq(journals.date, parsed.data.date),
+          ),
+        )
+        .limit(1),
+    ]);
 
   const existingJournal = existingRows[0] ?? null;
   let existing: JournalExisting | null = null;
@@ -125,6 +147,7 @@ export async function getJournalSession(
       materi: existingJournal.materi,
       hasAssessment: existingJournal.hasAssessment,
       gradeWeightId: existingJournal.gradeWeightId,
+      assessmentNameId: existingJournal.assessmentNameId,
       scores,
     };
   }
@@ -141,6 +164,7 @@ export async function getJournalSession(
     },
     students: studentRows,
     weights: weightRows,
+    assessmentNames: assessmentNameRows,
     existing,
   };
 }
@@ -184,33 +208,57 @@ export async function saveJournal(
     formData.get("hasAssessment") === "true";
 
   let gradeWeightId: string | null = null;
+  let assessmentNameId: string | null = null;
   if (hasAssessment) {
-    const weightParsed = journalAssessmentSchema.safeParse({
+    const assessmentParsed = journalAssessmentSchema.safeParse({
       gradeWeightId: formData.get("gradeWeightId"),
+      assessmentNameId: formData.get("assessmentNameId"),
     });
-    if (!weightParsed.success) {
+    if (!assessmentParsed.success) {
       return {
         error:
-          "Pilih jenis penilaian. Bila daftar kosong, tambahkan dulu di menu Bobot Nilai.",
+          "Pilih bobot nilai dan nama penilaian. Bila daftar kosong, tambahkan dulu di menu Penilaian atau Bobot Nilai.",
       };
     }
     const [weight] = await db
       .select({ id: gradeWeights.id, subjectId: gradeWeights.subjectId })
       .from(gradeWeights)
-      .where(eq(gradeWeights.id, weightParsed.data.gradeWeightId))
+      .where(eq(gradeWeights.id, assessmentParsed.data.gradeWeightId))
       .limit(1);
     if (!weight) {
       return {
-        error: "Jenis penilaian tidak ditemukan. Muat ulang halaman lalu pilih ulang.",
+        error:
+          "Bobot nilai tidak ditemukan. Muat ulang halaman lalu pilih ulang.",
       };
     }
     if (weight.subjectId !== schedule.mapelId) {
       return {
         error:
-          "Jenis penilaian tidak sesuai dengan mapel jadwal ini. Pilih ulang jenis penilaian.",
+          "Bobot nilai tidak sesuai dengan mapel jadwal ini. Pilih ulang bobot nilai.",
+      };
+    }
+    const [assessmentName] = await db
+      .select({
+        id: assessmentNames.id,
+        gradeWeightId: assessmentNames.gradeWeightId,
+      })
+      .from(assessmentNames)
+      .where(eq(assessmentNames.id, assessmentParsed.data.assessmentNameId))
+      .limit(1);
+    if (!assessmentName) {
+      return {
+        error:
+          "Nama penilaian tidak ditemukan. Muat ulang halaman lalu pilih ulang.",
+      };
+    }
+    if (assessmentName.gradeWeightId !== weight.id) {
+      return {
+        error:
+          "Nama penilaian tidak termasuk bobot nilai yang dipilih. Pilih ulang nama penilaian.",
       };
     }
     gradeWeightId = weight.id;
+    assessmentNameId = assessmentName.id;
   }
 
   const classStudents = await db
@@ -255,6 +303,7 @@ export async function saveJournal(
           materi,
           hasAssessment,
           gradeWeightId,
+          assessmentNameId,
           teacherId: session.userId,
           updatedAt: new Date(),
         })
@@ -306,6 +355,7 @@ export async function saveJournal(
         materi,
         hasAssessment,
         gradeWeightId,
+        assessmentNameId,
         teacherId: session.userId,
       });
       if (hasAssessment && scoreRows.length > 0) {

@@ -46,6 +46,7 @@ type Meta = {
 
 type Student = { id: string; name: string; nis: string };
 type Weight = { id: string; name: string; weight: number };
+type AssessmentName = { id: string; gradeWeightId: string; name: string };
 
 export function JournalDialog({
   trigger,
@@ -68,6 +69,9 @@ export function JournalDialog({
   const [meta, setMeta] = useState<Meta | null>(null);
   const [students, setStudents] = useState<Student[]>([]);
   const [weights, setWeights] = useState<Weight[]>([]);
+  const [assessmentNames, setAssessmentNames] = useState<AssessmentName[]>([]);
+  const [selWeightId, setSelWeightId] = useState("");
+  const [selAssessmentId, setSelAssessmentId] = useState("");
   const [existing, setExisting] = useState<JournalExisting | null>(null);
   const [hasAssessment, setHasAssessment] = useState(false);
   const [selScheduleId, setSelScheduleId] = useState(
@@ -94,6 +98,9 @@ export function JournalDialog({
     setMeta(null);
     setStudents([]);
     setWeights([]);
+    setAssessmentNames([]);
+    setSelWeightId("");
+    setSelAssessmentId("");
     setExisting(null);
 
     getJournalSession(activeScheduleId, activeDate)
@@ -106,6 +113,25 @@ export function JournalDialog({
         setMeta(res.meta);
         setStudents(res.students);
         setWeights(res.weights);
+        const names = res.assessmentNames ?? [];
+        setAssessmentNames(names);
+        const weightId =
+          res.existing?.gradeWeightId &&
+          res.weights.some((w) => w.id === res.existing?.gradeWeightId)
+            ? res.existing.gradeWeightId
+            : res.weights[0]?.id ?? "";
+        const namesForWeight = names.filter(
+          (item) => item.gradeWeightId === weightId,
+        );
+        const assessmentId =
+          res.existing?.assessmentNameId &&
+          namesForWeight.some(
+            (item) => item.id === res.existing?.assessmentNameId,
+          )
+            ? res.existing.assessmentNameId
+            : namesForWeight[0]?.id ?? "";
+        setSelWeightId(weightId);
+        setSelAssessmentId(assessmentId);
         setExisting(res.existing);
         setHasAssessment(res.existing?.hasAssessment ?? false);
       })
@@ -138,11 +164,17 @@ export function JournalDialog({
     });
   }
 
-  const validWeight =
-    existing?.gradeWeightId &&
-    weights.some((w) => w.id === existing.gradeWeightId)
-      ? existing.gradeWeightId
-      : weights[0]?.id;
+  const assessmentOptions = assessmentNames.filter(
+    (item) => item.gradeWeightId === selWeightId,
+  );
+
+  function changeWeight(value: string) {
+    setSelWeightId(value);
+    const first = assessmentNames.find(
+      (item) => item.gradeWeightId === value,
+    );
+    setSelAssessmentId(first?.id ?? "");
+  }
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -250,33 +282,76 @@ export function JournalDialog({
                 <div className="space-y-3 rounded-md border border-foreground/30 bg-card p-3">
                   {weights.length === 0 ? (
                     <p className="text-xs text-muted-foreground">
-                      Belum ada jenis penilaian untuk mapel {meta.mapel}.
+                      Belum ada bobot nilai untuk mapel {meta.mapel}.
                       Tambahkan dulu di menu Bobot Nilai, atau matikan pilihan
                       Ada penilaian.
                     </p>
                   ) : (
                     <>
-                      <div className="space-y-1.5">
-                        <Label htmlFor="journal-weight">Jenis penilaian</Label>
-                        <Select
-                          name="gradeWeightId"
-                          defaultValue={validWeight}
-                        >
-                          <SelectTrigger
-                            id="journal-weight"
-                            className="w-full sm:w-[260px]"
+                      <div className="grid gap-3 sm:grid-cols-2">
+                        <div className="space-y-1.5">
+                          <Label htmlFor="journal-weight">Bobot Nilai</Label>
+                          <Select
+                            value={selWeightId}
+                            onValueChange={changeWeight}
                           >
-                            <SelectValue placeholder="Pilih jenis" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {weights.map((weight) => (
-                              <SelectItem key={weight.id} value={weight.id}>
-                                {weight.name} ({formatPercent(weight.weight)})
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
+                            <SelectTrigger
+                              id="journal-weight"
+                              className="w-full"
+                            >
+                              <SelectValue placeholder="Pilih bobot nilai" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {weights.map((weight) => (
+                                <SelectItem key={weight.id} value={weight.id}>
+                                  {weight.name} ({formatPercent(weight.weight)})
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        </div>
+                        <div className="space-y-1.5">
+                          <Label htmlFor="journal-assessment-name">
+                            Nama Penilaian
+                          </Label>
+                          {assessmentOptions.length === 0 ? (
+                            <p className="text-xs text-muted-foreground">
+                              Belum ada nama penilaian untuk bobot ini.
+                              Tambahkan dulu di menu Penilaian, tab Nama
+                              Penilaian.
+                            </p>
+                          ) : (
+                            <Select
+                              value={selAssessmentId}
+                              onValueChange={setSelAssessmentId}
+                            >
+                              <SelectTrigger
+                                id="journal-assessment-name"
+                                className="w-full"
+                              >
+                                <SelectValue placeholder="Pilih nama penilaian" />
+                              </SelectTrigger>
+                              <SelectContent>
+                                {assessmentOptions.map((item) => (
+                                  <SelectItem key={item.id} value={item.id}>
+                                    {item.name}
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                          )}
+                        </div>
                       </div>
+                      <input
+                        type="hidden"
+                        name="gradeWeightId"
+                        value={selWeightId}
+                      />
+                      <input
+                        type="hidden"
+                        name="assessmentNameId"
+                        value={selAssessmentId}
+                      />
 
                       {students.length === 0 ? (
                         <p className="text-xs text-muted-foreground">
@@ -336,7 +411,12 @@ export function JournalDialog({
               >
                 Batal
               </Button>
-              <Button type="submit" disabled={pending}>
+              <Button
+                type="submit"
+                disabled={
+                  pending || (hasAssessment && (!selWeightId || !selAssessmentId))
+                }
+              >
                 {pending && (
                   <Loader2 className="size-4 animate-spin" aria-hidden="true" />
                 )}

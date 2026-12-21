@@ -2,6 +2,7 @@ import bcrypt from "bcryptjs";
 import { and, asc, count, desc, eq, gte, lte, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import {
+  assessmentNames,
   classes,
   gradeWeights,
   journals,
@@ -176,7 +177,8 @@ export async function handleMetaRoutes(
             mapel: subjects.mapel,
             classroom: classes.classroom,
             teacherName: users.name,
-            assessmentName: gradeWeights.name,
+            assessmentName: assessmentNames.name,
+            assessmentType: gradeWeights.name,
             assessmentWeight: gradeWeights.weight,
           })
           .from(journals)
@@ -185,6 +187,7 @@ export async function handleMetaRoutes(
           .innerJoin(classes, eq(schedules.classroomId, classes.id))
           .leftJoin(users, eq(journals.teacherId, users.id))
           .leftJoin(gradeWeights, eq(journals.gradeWeightId, gradeWeights.id))
+          .leftJoin(assessmentNames, eq(journals.assessmentNameId, assessmentNames.id))
           .where(ownerFilter)
           .orderBy(desc(journals.date), desc(journals.createdAt))
           .limit(6),

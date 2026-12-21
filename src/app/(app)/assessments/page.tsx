@@ -31,6 +31,7 @@ import {
   sortClassesNatural,
 } from "@/lib/class-order";
 import {
+  assessmentNames,
   assessments,
   classes,
   gradeWeights,
@@ -48,6 +49,7 @@ import {
   todayISO,
 } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { AssessmentCatalogManager } from "@/components/assessment-catalog-manager";
 import { AssessmentFilters } from "@/components/assessment-filters";
 import { AssessmentScoreDialog } from "@/components/assessment-score-dialog";
 import { AssessmentsTabs } from "@/components/assessments-tabs";
@@ -91,6 +93,7 @@ type RecapInstance = {
   hari: string;
   jamKe: number;
   mapel: string;
+  assessmentName: string | null;
   weightName: string;
   weight: number;
   materi: string;
@@ -117,7 +120,12 @@ export default async function AssessmentsPage({
   const to = sp.to || defaultTo;
   const filterClass = isUuid(sp.classroomId) ? sp.classroomId : undefined;
   const filterMapel = isUuid(sp.mapelId) ? sp.mapelId : undefined;
-  const activeTab = sp.tab === "rekap" ? "rekap" : "daftar";
+  const activeTab =
+    sp.tab === "rekap"
+      ? "rekap"
+      : sp.tab === "penilaian"
+        ? "penilaian"
+        : "daftar";
 
   const teacherScope = isAdmin
     ? undefined
@@ -190,6 +198,7 @@ export default async function AssessmentsPage({
       mapel: subjects.mapel,
       classroom: classes.classroom,
       teacherName: users.name,
+      assessmentName: assessmentNames.name,
       weightName: gradeWeights.name,
       weight: gradeWeights.weight,
       jumlah: count(assessments.id),
@@ -203,6 +212,7 @@ export default async function AssessmentsPage({
     .innerJoin(classes, eq(schedules.classroomId, classes.id))
     .leftJoin(users, eq(journals.teacherId, users.id))
     .innerJoin(gradeWeights, eq(journals.gradeWeightId, gradeWeights.id))
+    .leftJoin(assessmentNames, eq(journals.assessmentNameId, assessmentNames.id))
     .innerJoin(assessments, eq(assessments.journalId, journals.id))
     .where(and(...conds))
     .groupBy(
@@ -211,6 +221,8 @@ export default async function AssessmentsPage({
       subjects.id,
       classes.id,
       users.name,
+      assessmentNames.id,
+      assessmentNames.name,
       gradeWeights.id,
       gradeWeights.name,
       gradeWeights.weight,
@@ -231,6 +243,7 @@ export default async function AssessmentsPage({
     mapel: row.mapel,
     classroom: row.classroom,
     teacherName: row.teacherName,
+    assessmentName: row.assessmentName,
     weightName: row.weightName,
     weight: row.weight,
     jumlah: Number(row.jumlah),
@@ -282,6 +295,7 @@ export default async function AssessmentsPage({
       mapel: subjects.mapel,
       classroomId: classes.id,
       classroom: classes.classroom,
+      assessmentName: assessmentNames.name,
       weightName: gradeWeights.name,
       weight: gradeWeights.weight,
       studentId: students.id,
@@ -293,6 +307,7 @@ export default async function AssessmentsPage({
     .innerJoin(subjects, eq(schedules.mapelId, subjects.id))
     .innerJoin(classes, eq(schedules.classroomId, classes.id))
     .innerJoin(gradeWeights, eq(journals.gradeWeightId, gradeWeights.id))
+    .leftJoin(assessmentNames, eq(journals.assessmentNameId, assessmentNames.id))
     .innerJoin(students, eq(assessments.studentId, students.id))
     .where(and(...conds))
     .orderBy(asc(journals.date), asc(schedules.jamKe), asc(students.name));
@@ -329,6 +344,7 @@ export default async function AssessmentsPage({
             hari: r.hari,
             jamKe: r.jamKe,
             mapel: r.mapel,
+            assessmentName: r.assessmentName,
             weightName: r.weightName,
             weight: r.weight,
             materi: r.materi,
@@ -354,9 +370,14 @@ export default async function AssessmentsPage({
           };
           groupMap.set(inst.weightName, group);
         }
+        const fallbackNumber = group.instances.filter(
+          (item) => !item.assessmentName,
+        ).length;
         group.instances.push({
           ...inst,
-          label: `${inst.weightName} ${group.instances.length + 1}`,
+          label:
+            inst.assessmentName ??
+            `${inst.weightName} ${fallbackNumber + 1}`,
         });
       }
       const groups = [...groupMap.values()].sort(
@@ -395,6 +416,94 @@ export default async function AssessmentsPage({
   if (filterClass) tabQ.set("classroomId", filterClass);
   if (filterMapel) tabQ.set("mapelId", filterMapel);
   const tabQuery = tabQ.toString();
+
+  const weightOptions = await db
+    .select({
+      id: gradeWeights.id,
+      name: gradeWeights.name,
+      weight: gradeWeights.weight,
+      mapel: subjects.mapel,
+    })
+    .from(gradeWeights)
+    .innerJoin(subjects, eq(gradeWeights.subjectId, subjects.id))
+    .orderBy(
+      asc(subjects.mapel),
+      desc(gradeWeights.weight),
+      asc(gradeWeights.name),
+    );
+
+  const catalogWhere = filterMapel
+    ? eq(gradeWeights.subjectId, filterMapel)
+    : undefined;
+  const [catalogCountRow] = await db
+    .select({ total: count() })
+    .from(assessmentNames)
+    .innerJoin(
+      gradeWeights,
+      eq(assessmentNames.gradeWeightId, gradeWeights.id),
+    )
+    .where(catalogWhere);
+  const catalogTotal = Number(catalogCountRow?.total ?? 0);
+  const catalogTotalPages = Math.max(1, Math.ceil(catalogTotal / PAGE_SIZE));
+  const catalogPage =
+    Number.isFinite(parsedPage) && parsedPage >= 1
+      ? Math.min(parsedPage, catalogTotalPages)
+      : 1;
+  const catalogRows = await db
+    .select({
+      id: assessmentNames.id,
+      name: assessmentNames.name,
+      gradeWeightId: assessmentNames.gradeWeightId,
+      weightName: gradeWeights.name,
+      weight: gradeWeights.weight,
+      mapel: subjects.mapel,
+      used: count(journals.id),
+    })
+    .from(assessmentNames)
+    .innerJoin(
+      gradeWeights,
+      eq(assessmentNames.gradeWeightId, gradeWeights.id),
+    )
+    .innerJoin(subjects, eq(gradeWeights.subjectId, subjects.id))
+    .leftJoin(journals, eq(journals.assessmentNameId, assessmentNames.id))
+    .where(catalogWhere)
+    .groupBy(
+      assessmentNames.id,
+      assessmentNames.name,
+      assessmentNames.gradeWeightId,
+      gradeWeights.name,
+      gradeWeights.weight,
+      subjects.mapel,
+    )
+    .orderBy(
+      asc(subjects.mapel),
+      desc(gradeWeights.weight),
+      asc(gradeWeights.name),
+      asc(assessmentNames.name),
+    )
+    .limit(PAGE_SIZE)
+    .offset((catalogPage - 1) * PAGE_SIZE);
+
+  const catalogQ = new URLSearchParams(tabQ);
+  catalogQ.set("tab", "penilaian");
+  const catalogContent = (
+    <AssessmentCatalogManager
+      items={catalogRows.map((row) => ({
+        ...row,
+        used: Number(row.used),
+      }))}
+      weights={weightOptions.map((row) => ({
+        id: row.id,
+        label: `${row.mapel} · ${row.name} (${formatPercent(row.weight)})`,
+      }))}
+      canManage={isAdmin}
+      page={catalogPage}
+      totalPages={catalogTotalPages}
+      pageSize={PAGE_SIZE}
+      totalItems={catalogTotal}
+      query={catalogQ.toString()}
+    />
+  );
 
   const daftarContent = (
     <div className="space-y-5">
@@ -472,7 +581,7 @@ export default async function AssessmentsPage({
                           {row.classroom}
                         </Badge>
                         <Badge variant="secondary">
-                          {row.weightName} ({formatPercent(row.weight)})
+                          {row.assessmentName ?? row.weightName} ({formatPercent(row.weight)})
                         </Badge>
                       </div>
                       <p className="text-xs text-muted-foreground">
@@ -702,8 +811,8 @@ export default async function AssessmentsPage({
         <h1 className="text-xl font-semibold">Penilaian</h1>
         <p className="text-xs text-muted-foreground">
           {isAdmin
-            ? "Pantau penilaian siswa yang dibuat dari jurnal harian."
-            : "Penilaian siswa yang Anda buat saat mengisi jurnal harian."}
+            ? "Buat nama penilaian, hubungkan ke bobot nilai, lalu pantau nilai siswa dari jurnal harian."
+            : "Penilaian siswa yang diisi dari jurnal harian. Nama penilaian dikelola admin."}
         </p>
       </div>
 
@@ -724,6 +833,7 @@ export default async function AssessmentsPage({
         query={tabQuery}
         daftar={daftarContent}
         rekap={rekapContent}
+        catalog={catalogContent}
       />
     </div>
   );

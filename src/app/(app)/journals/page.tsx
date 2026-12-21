@@ -27,6 +27,7 @@ import { requireSession } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { classNaturalOrder } from "@/lib/class-order";
 import {
+  assessmentNames,
   assessments,
   classes,
   gradeWeights,
@@ -200,6 +201,7 @@ export default async function JournalsPage({
       date: journals.date,
       materi: journals.materi,
       hasAssessment: journals.hasAssessment,
+      assessmentName: assessmentNames.name,
       assessmentType: gradeWeights.name,
       assessmentWeight: gradeWeights.weight,
       hari: schedules.hari,
@@ -216,6 +218,7 @@ export default async function JournalsPage({
     .innerJoin(classes, eq(schedules.classroomId, classes.id))
     .leftJoin(users, eq(journals.teacherId, users.id))
     .leftJoin(gradeWeights, eq(journals.gradeWeightId, gradeWeights.id))
+    .leftJoin(assessmentNames, eq(journals.assessmentNameId, assessmentNames.id))
     .where(whereClause)
     .orderBy(desc(journals.date), asc(schedules.jamKe))
     .limit(PAGE_SIZE)
@@ -513,7 +516,7 @@ export default async function JournalsPage({
                       )}
                       {row.hasAssessment && (
                         <p className="text-xs text-muted-foreground sm:text-right">
-                          {row.assessmentType ?? "Penilaian"}
+                          {row.assessmentName ?? row.assessmentType ?? "Penilaian"}
                           {row.assessmentWeight != null
                             ? ` (${formatPercent(row.assessmentWeight)})`
                             : ""}

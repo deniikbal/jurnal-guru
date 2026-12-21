@@ -15,6 +15,7 @@ import {
 } from "drizzle-orm";
 import { db } from "@/lib/db";
 import {
+  assessmentNames,
   assessments,
   attendances,
   classes,
@@ -655,6 +656,7 @@ export async function handleAcademicRoutes(
         date: journals.date,
         materi: journals.materi,
         hasAssessment: journals.hasAssessment,
+        assessmentName: assessmentNames.name,
         assessmentType: gradeWeights.name,
         assessmentWeight: gradeWeights.weight,
         hari: schedules.hari,
@@ -673,6 +675,7 @@ export async function handleAcademicRoutes(
       .innerJoin(classes, eq(schedules.classroomId, classes.id))
       .leftJoin(users, eq(journals.teacherId, users.id))
       .leftJoin(gradeWeights, eq(journals.gradeWeightId, gradeWeights.id))
+      .leftJoin(assessmentNames, eq(journals.assessmentNameId, assessmentNames.id))
       .leftJoin(assessments, eq(assessments.journalId, journals.id))
       .where(where)
       .groupBy(
@@ -681,6 +684,8 @@ export async function handleAcademicRoutes(
         subjects.id,
         classes.id,
         users.name,
+        assessmentNames.id,
+        assessmentNames.name,
         gradeWeights.id,
         gradeWeights.name,
         gradeWeights.weight,
@@ -710,6 +715,7 @@ export async function handleAcademicRoutes(
         teacherName: row.teacherName,
         materi: row.materi,
         hasAssessment: row.hasAssessment,
+        assessmentName: row.assessmentName ?? null,
         assessmentType: row.assessmentType ?? null,
         assessmentWeight: row.assessmentWeight ?? null,
         jumlahSiswa: Number(row.jumlah),
@@ -750,32 +756,51 @@ export async function handleAcademicRoutes(
     if (session.role !== "admin" && schedule.teacherId !== session.userId) {
       throw new ApiError(403, "Anda tidak memiliki akses ke jadwal ini.");
     }
-    const [studentRows, weightRows, existingRows] = await Promise.all([
-      db
-        .select({ id: students.id, name: students.name, nis: students.nis })
-        .from(students)
-        .where(eq(students.classroomId, schedule.classroomId))
-        .orderBy(asc(students.name)),
-      db
-        .select({
-          id: gradeWeights.id,
-          name: gradeWeights.name,
-          weight: gradeWeights.weight,
-        })
-        .from(gradeWeights)
-        .where(eq(gradeWeights.subjectId, schedule.mapelId))
-        .orderBy(asc(gradeWeights.createdAt), asc(gradeWeights.name)),
-      db
-        .select()
-        .from(journals)
-        .where(
-          and(
-            eq(journals.scheduleId, schedule.id),
-            eq(journals.date, parsed.data.date),
+    const [studentRows, weightRows, assessmentNameRows, existingRows] =
+      await Promise.all([
+        db
+          .select({ id: students.id, name: students.name, nis: students.nis })
+          .from(students)
+          .where(eq(students.classroomId, schedule.classroomId))
+          .orderBy(asc(students.name)),
+        db
+          .select({
+            id: gradeWeights.id,
+            name: gradeWeights.name,
+            weight: gradeWeights.weight,
+          })
+          .from(gradeWeights)
+          .where(eq(gradeWeights.subjectId, schedule.mapelId))
+          .orderBy(asc(gradeWeights.createdAt), asc(gradeWeights.name)),
+        db
+          .select({
+            id: assessmentNames.id,
+            gradeWeightId: assessmentNames.gradeWeightId,
+            name: assessmentNames.name,
+          })
+          .from(assessmentNames)
+          .innerJoin(
+            gradeWeights,
+            eq(assessmentNames.gradeWeightId, gradeWeights.id),
+          )
+          .where(eq(gradeWeights.subjectId, schedule.mapelId))
+          .orderBy(
+            asc(gradeWeights.createdAt),
+            asc(gradeWeights.name),
+            asc(assessmentNames.createdAt),
+            asc(assessmentNames.name),
           ),
-        )
-        .limit(1),
-    ]);
+        db
+          .select()
+          .from(journals)
+          .where(
+            and(
+              eq(journals.scheduleId, schedule.id),
+              eq(journals.date, parsed.data.date),
+            ),
+          )
+          .limit(1),
+      ]);
     const existingJournal = existingRows[0] ?? null;
     const scoreMap = new Map<string, number | null>();
     if (existingJournal) {
@@ -805,6 +830,7 @@ export async function handleAcademicRoutes(
             materi: existingJournal.materi,
             hasAssessment: existingJournal.hasAssessment,
             gradeWeightId: existingJournal.gradeWeightId,
+            assessmentNameId: existingJournal.assessmentNameId,
           }
         : null,
       students: studentRows.map((student) => ({
@@ -812,6 +838,7 @@ export async function handleAcademicRoutes(
         score: existingJournal ? scoreMap.get(student.id) ?? null : null,
       })),
       gradeWeights: weightRows,
+      assessmentNames: assessmentNameRows,
     });
   }
 
@@ -835,6 +862,11 @@ export async function handleAcademicRoutes(
     if (session.role !== "admin" && schedule.teacherId !== session.userId) {
       throw new ApiError(403, "Anda tidak memiliki akses ke jadwal ini.");
     }
+    const [existing] = await db
+      .select()
+      .from(journals)
+      .where(and(eq(journals.scheduleId, scheduleId), eq(journals.date, date)))
+      .limit(1);
     const materiParsed = journalInputSchema.safeParse({ materi: body.materi });
     if (!materiParsed.success) {
       throw new ApiError(400, firstZodError(materiParsed.error));
@@ -842,12 +874,13 @@ export async function handleAcademicRoutes(
     const materi = materiParsed.data.materi;
     const hasAssessment = body.hasAssessment === true;
     let gradeWeightId: string | null = null;
+    let assessmentNameId: string | null = null;
     if (hasAssessment) {
       const weightId = String(body.gradeWeightId ?? "");
       if (!isUuid(weightId)) {
         throw new ApiError(
           400,
-          "Pilih jenis penilaian. Bila daftar kosong, tambahkan dulu di menu Bobot Nilai.",
+          "Pilih bobot nilai. Bila daftar kosong, tambahkan dulu di menu Bobot Nilai.",
         );
       }
       const [weight] = await db
@@ -858,16 +891,55 @@ export async function handleAcademicRoutes(
       if (!weight) {
         throw new ApiError(
           400,
-          "Jenis penilaian tidak ditemukan. Muat ulang lalu pilih ulang.",
+          "Bobot nilai tidak ditemukan. Muat ulang lalu pilih ulang.",
         );
       }
       if (weight.subjectId !== schedule.mapelId) {
         throw new ApiError(
           400,
-          "Jenis penilaian tidak sesuai dengan mapel jadwal ini. Pilih ulang jenis penilaian.",
+          "Bobot nilai tidak sesuai dengan mapel jadwal ini. Pilih ulang bobot nilai.",
         );
       }
       gradeWeightId = weight.id;
+      const rawNameId = body.assessmentNameId;
+      const nameId =
+        rawNameId === null || rawNameId === undefined
+          ? ""
+          : String(rawNameId);
+      if (nameId.length > 0) {
+        if (!isUuid(nameId)) {
+          throw new ApiError(400, "Nama penilaian tidak valid.");
+        }
+        const [nameRow] = await db
+          .select({
+            id: assessmentNames.id,
+            gradeWeightId: assessmentNames.gradeWeightId,
+          })
+          .from(assessmentNames)
+          .where(eq(assessmentNames.id, nameId))
+          .limit(1);
+        if (!nameRow) {
+          throw new ApiError(
+            400,
+            "Nama penilaian tidak ditemukan. Muat ulang lalu pilih ulang.",
+          );
+        }
+        if (nameRow.gradeWeightId !== weight.id) {
+          throw new ApiError(
+            400,
+            "Nama penilaian tidak termasuk bobot nilai yang dipilih.",
+          );
+        }
+        assessmentNameId = nameRow.id;
+      } else if (
+        existing &&
+        existing.gradeWeightId === weight.id &&
+        existing.assessmentNameId
+      ) {
+        assessmentNameId = existing.assessmentNameId;
+      } else {
+        assessmentNameId = null;
+      }
     }
     const classStudents = await db
       .select({ id: students.id, name: students.name })
@@ -902,11 +974,6 @@ export async function handleAcademicRoutes(
         "Isi minimal satu nilai, atau matikan pilihan Ada penilaian.",
       );
     }
-    const [existing] = await db
-      .select()
-      .from(journals)
-      .where(and(eq(journals.scheduleId, scheduleId), eq(journals.date, date)))
-      .limit(1);
     let journalId: string;
     try {
       if (existing) {
@@ -917,6 +984,7 @@ export async function handleAcademicRoutes(
             materi,
             hasAssessment,
             gradeWeightId,
+            assessmentNameId,
             teacherId: session.userId,
             updatedAt: new Date(),
           })
@@ -964,6 +1032,7 @@ export async function handleAcademicRoutes(
           materi,
           hasAssessment,
           gradeWeightId,
+          assessmentNameId,
           teacherId: session.userId,
         });
         if (hasAssessment && scoreRows.length > 0) {
@@ -1043,6 +1112,7 @@ export async function handleAcademicRoutes(
         mapel: subjects.mapel,
         classroom: classes.classroom,
         teacherName: users.name,
+        assessmentName: assessmentNames.name,
         weightName: gradeWeights.name,
         weight: gradeWeights.weight,
         jumlah: count(assessments.id),
@@ -1056,6 +1126,7 @@ export async function handleAcademicRoutes(
       .innerJoin(classes, eq(schedules.classroomId, classes.id))
       .leftJoin(users, eq(journals.teacherId, users.id))
       .innerJoin(gradeWeights, eq(journals.gradeWeightId, gradeWeights.id))
+      .leftJoin(assessmentNames, eq(journals.assessmentNameId, assessmentNames.id))
       .innerJoin(assessments, eq(assessments.journalId, journals.id))
       .where(where)
       .groupBy(
@@ -1064,6 +1135,8 @@ export async function handleAcademicRoutes(
         subjects.id,
         classes.id,
         users.name,
+        assessmentNames.id,
+        assessmentNames.name,
         gradeWeights.id,
         gradeWeights.name,
         gradeWeights.weight,
@@ -1095,6 +1168,7 @@ export async function handleAcademicRoutes(
         classroom: row.classroom,
         teacherName: row.teacherName,
         materi: row.materi,
+        assessmentName: row.assessmentName ?? null,
         weightName: row.weightName,
         weight: row.weight,
         jumlah: Number(row.jumlah),
@@ -1123,6 +1197,7 @@ export async function handleAcademicRoutes(
         jamSelesai: schedules.jamSelesai,
         mapel: subjects.mapel,
         classroom: classes.classroom,
+        assessmentName: assessmentNames.name,
         weightName: gradeWeights.name,
         weight: gradeWeights.weight,
       })
@@ -1131,6 +1206,7 @@ export async function handleAcademicRoutes(
       .innerJoin(subjects, eq(schedules.mapelId, subjects.id))
       .innerJoin(classes, eq(schedules.classroomId, classes.id))
       .innerJoin(gradeWeights, eq(journals.gradeWeightId, gradeWeights.id))
+      .leftJoin(assessmentNames, eq(journals.assessmentNameId, assessmentNames.id))
       .where(and(eq(journals.id, journalId), eq(journals.hasAssessment, true)))
       .limit(1);
     if (!row) throw new ApiError(404, "Penilaian tidak ditemukan.");
@@ -1154,7 +1230,7 @@ export async function handleAcademicRoutes(
     return json({
       journal: {
         id: row.id,
-        title: `Nilai ${row.weightName} (${formatPercent(row.weight)})`,
+        title: `Nilai ${row.assessmentName ?? row.weightName} (${formatPercent(row.weight)})`,
         mapel: row.mapel,
         classroom: row.classroom,
         date: row.date,
@@ -1162,6 +1238,7 @@ export async function handleAcademicRoutes(
         jamKe: row.jamKe,
         jamMulai: row.jamMulai.slice(0, 5),
         jamSelesai: row.jamSelesai.slice(0, 5),
+        assessmentName: row.assessmentName ?? null,
         weightName: row.weightName,
         weight: row.weight,
       },
@@ -1293,6 +1370,7 @@ export async function handleAcademicRoutes(
         hari: schedules.hari,
         jamKe: schedules.jamKe,
         mapel: subjects.mapel,
+        assessmentName: assessmentNames.name,
         weightName: gradeWeights.name,
         weight: gradeWeights.weight,
         score: assessments.score,
@@ -1303,6 +1381,7 @@ export async function handleAcademicRoutes(
       .innerJoin(subjects, eq(schedules.mapelId, subjects.id))
       .innerJoin(classes, eq(schedules.classroomId, classes.id))
       .innerJoin(gradeWeights, eq(journals.gradeWeightId, gradeWeights.id))
+      .leftJoin(assessmentNames, eq(journals.assessmentNameId, assessmentNames.id))
       .innerJoin(students, eq(assessments.studentId, students.id))
       .where(and(...conds))
       .orderBy(asc(journals.date), asc(schedules.jamKe), asc(students.name));
@@ -1346,6 +1425,7 @@ export async function handleAcademicRoutes(
             hari: string;
             jamKe: number;
             mapel: string;
+            assessmentName: string | null;
             weightName: string;
             weight: number;
           }
@@ -1358,6 +1438,7 @@ export async function handleAcademicRoutes(
               hari: row.hari,
               jamKe: row.jamKe,
               mapel: row.mapel,
+              assessmentName: row.assessmentName,
               weightName: row.weightName,
               weight: row.weight,
             });
@@ -1374,14 +1455,15 @@ export async function handleAcademicRoutes(
         const perGroupCount = new Map<string, number>();
         const columns = sortedInstances.map((inst) => {
           const seq = (perGroupCount.get(inst.weightName) ?? 0) + 1;
-          perGroupCount.set(inst.weightName, seq);
+          if (!inst.assessmentName) perGroupCount.set(inst.weightName, seq);
           return {
             journalId: inst.journalId,
-            label: `${inst.weightName} ${seq}`,
+            label: inst.assessmentName ?? `${inst.weightName} ${seq}`,
             group: inst.weightName,
             weight: inst.weight,
             date: inst.date,
             mapel: inst.mapel,
+            assessmentName: inst.assessmentName,
             weightName: inst.weightName,
           };
         });

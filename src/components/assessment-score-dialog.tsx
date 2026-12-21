@@ -23,6 +23,7 @@ import { Input } from "@/components/ui/input";
 
 type Entry = {
   meta: {
+    assessmentName: string | null;
     weightName: string;
     weight: number;
     mapel: string;
@@ -103,7 +104,7 @@ export function AssessmentScoreDialog({
         <DialogHeader>
           <DialogTitle>
             {data
-              ? `Nilai ${data.meta.weightName} (${formatPercent(data.meta.weight)})`
+              ? `Nilai ${data.meta.assessmentName ?? data.meta.weightName} (${formatPercent(data.meta.weight)})`
               : "Isi Nilai"}
           </DialogTitle>
           <DialogDescription>

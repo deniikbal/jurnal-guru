@@ -1,6 +1,7 @@
 import { and, asc, avg, count, desc, eq, gte, lte } from "drizzle-orm";
 import { db } from "@/lib/db";
 import {
+  assessmentNames,
   assessments,
   attendances,
   classes,
@@ -109,6 +110,7 @@ export async function handleReportRoutes(
           teacherName: users.name,
           materi: journals.materi,
           hasAssessment: journals.hasAssessment,
+          assessmentName: assessmentNames.name,
           weightName: gradeWeights.name,
           weight: gradeWeights.weight,
           jumlah: count(assessments.id),
@@ -119,6 +121,7 @@ export async function handleReportRoutes(
         .innerJoin(subjects, eq(schedules.mapelId, subjects.id))
         .leftJoin(users, eq(journals.teacherId, users.id))
         .leftJoin(gradeWeights, eq(journals.gradeWeightId, gradeWeights.id))
+        .leftJoin(assessmentNames, eq(journals.assessmentNameId, assessmentNames.id))
         .leftJoin(assessments, eq(assessments.journalId, journals.id))
         .where(and(...journalConds))
         .groupBy(
@@ -126,6 +129,8 @@ export async function handleReportRoutes(
           schedules.id,
           subjects.id,
           users.name,
+          assessmentNames.id,
+          assessmentNames.name,
           gradeWeights.id,
           gradeWeights.name,
           gradeWeights.weight,
@@ -138,6 +143,7 @@ export async function handleReportRoutes(
           hari: schedules.hari,
           jamKe: schedules.jamKe,
           mapel: subjects.mapel,
+          assessmentName: assessmentNames.name,
           weightName: gradeWeights.name,
           weight: gradeWeights.weight,
           studentId: students.id,
@@ -148,6 +154,7 @@ export async function handleReportRoutes(
         .innerJoin(schedules, eq(journals.scheduleId, schedules.id))
         .innerJoin(subjects, eq(schedules.mapelId, subjects.id))
         .innerJoin(gradeWeights, eq(journals.gradeWeightId, gradeWeights.id))
+        .leftJoin(assessmentNames, eq(journals.assessmentNameId, assessmentNames.id))
         .innerJoin(students, eq(assessments.studentId, students.id))
         .where(and(...scoreConds))
         .orderBy(asc(journals.date), asc(schedules.jamKe), asc(students.name)),
@@ -188,6 +195,7 @@ export async function handleReportRoutes(
     teacherName: row.teacherName,
     materi: row.materi,
     hasAssessment: row.hasAssessment,
+    assessmentName: row.assessmentName ?? null,
     weightName: row.weightName,
     weight: row.weight,
     jumlah: Number(row.jumlah),
@@ -202,6 +210,7 @@ export async function handleReportRoutes(
       hari: string;
       jamKe: number;
       mapel: string;
+      assessmentName: string | null;
       weightName: string;
       weight: number;
     }
@@ -214,6 +223,7 @@ export async function handleReportRoutes(
         hari: row.hari,
         jamKe: row.jamKe,
         mapel: row.mapel,
+        assessmentName: row.assessmentName,
         weightName: row.weightName,
         weight: row.weight,
       });
@@ -230,6 +240,7 @@ export async function handleReportRoutes(
         hari: string;
         jamKe: number;
         mapel: string;
+        assessmentName: string | null;
         weightName: string;
         weight: number;
         label: string;
@@ -249,9 +260,13 @@ export async function handleReportRoutes(
       group = { name: inst.weightName, weight: inst.weight, instances: [] };
       groupMap.set(inst.weightName, group);
     }
+    const fallbackNumber = group.instances.filter(
+      (item) => !item.assessmentName,
+    ).length;
     group.instances.push({
       ...inst,
-      label: `${inst.weightName} ${group.instances.length + 1}`,
+      label:
+        inst.assessmentName ?? `${inst.weightName} ${fallbackNumber + 1}`,
     });
   }
   const recapGroups = [...groupMap.values()].sort(
@@ -284,6 +299,7 @@ export async function handleReportRoutes(
       weight: inst.weight,
       date: inst.date,
       mapel: inst.mapel,
+      assessmentName: inst.assessmentName,
       weightName: inst.weightName,
     })),
   );

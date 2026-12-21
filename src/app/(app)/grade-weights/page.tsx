@@ -47,7 +47,8 @@ export default async function GradeWeightsPage({
       <div>
         <h1 className="text-xl font-semibold">Bobot Nilai</h1>
         <p className="text-xs text-muted-foreground">
-          Kelola jenis penilaian dan bobotnya per mata pelajaran. Total bobot
+          Kelola kelompok bobot nilai per mata pelajaran. Contoh: Quiz 20%.
+          Total bobot
           tiap mapel maksimal 100%.
         </p>
       </div>

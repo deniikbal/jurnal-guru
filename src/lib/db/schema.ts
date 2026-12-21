@@ -188,6 +188,29 @@ export const gradeWeights = pgTable(
   ],
 );
 
+export const assessmentNames = pgTable(
+  "assessment_names",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    gradeWeightId: uuid("grade_weight_id")
+      .notNull()
+      .references(() => gradeWeights.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("assessment_names_weight_name_unique").on(
+      t.gradeWeightId,
+      t.name,
+    ),
+  ],
+);
+
 export const journals = pgTable(
   "journals",
   {
@@ -204,6 +227,10 @@ export const journals = pgTable(
     gradeWeightId: uuid("grade_weight_id").references(() => gradeWeights.id, {
       onDelete: "set null",
     }),
+    assessmentNameId: uuid("assessment_name_id").references(
+      () => assessmentNames.id,
+      { onDelete: "set null" },
+    ),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
@@ -252,4 +279,5 @@ export type Schedule = typeof schedules.$inferSelect;
 export type Attendance = typeof attendances.$inferSelect;
 export type Journal = typeof journals.$inferSelect;
 export type GradeWeight = typeof gradeWeights.$inferSelect;
+export type AssessmentName = typeof assessmentNames.$inferSelect;
 export type Assessment = typeof assessments.$inferSelect;

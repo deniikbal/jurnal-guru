@@ -93,26 +93,28 @@ Format tanggal `YYYY-MM-DD`, jam `HH:MM`.
 ## Jurnal Harian & Penilaian
 - `GET /journals?from=&to=&classroomId=&page=1&pageSize=10` → `{stats:{total,withAssessment,withoutAssessment,totalNilai,averageScore},
   items:[{id,scheduleId,date,hari,jamKe,jamMulai,jamSelesai,mapel,classroom,teacherName,materi,hasAssessment,
-  assessmentType,assessmentWeight,jumlahSiswa,rataRata}], total,page,totalPages,pageSize}`.
+  assessmentName,assessmentType,assessmentWeight,jumlahSiswa,rataRata}], total,page,totalPages,pageSize}`.
 - `GET /journals/session?scheduleId=&date=` → `{schedule:{id,hari,jamKe,jamMulai,jamSelesai,mapel,classroom,teacherName},
-  date, journal:{id,materi,hasAssessment,gradeWeightId}|null,
+  date, journal:{id,materi,hasAssessment,gradeWeightId,assessmentNameId}|null,
   students:[{id,name,nis,score:number|null}],
-  gradeWeights:[{id,name,weight}]}` (gradeWeights = bobot mapel jadwal).
-- `POST /journals/session` body `{scheduleId,date,materi,hasAssessment,gradeWeightId?,scores:[{studentId,score}]}` → `{ok:true, journalId}`
+  gradeWeights:[{id,name,weight}], assessmentNames:[{id,gradeWeightId,name}]}`
+  (gradeWeights = bobot mapel jadwal; assessmentNames = nama penilaian di bawah bobot mapel itu).
+- `POST /journals/session` body `{scheduleId,date,materi,hasAssessment,gradeWeightId?,assessmentNameId?,scores:[{studentId,score}]}` → `{ok:true, journalId}`
   (logika sama dengan saveJournal web: validasi materi min 3 char, bila hasAssessment wajib gradeWeightId & minimal 1 nilai 0–100;
+  bila assessmentNameId dikirim wajib milik gradeWeightId; bila tidak dikirim, nama penilaian lama dipertahankan saat bobot sama;
   simpan jurnal + nilai dengan db.batch upsert per siswa; nilai kosong/tidak dikirim = tidak dinilai).
 - `GET /assessments?from=&to=&classroomId=&mapelId=&page=1&pageSize=10` → `{stats:{total,studentsScored,averageScore,highestScore,lowestScore},
   items:[{id:journalId,scheduleId,date,hari,jamKe,jamMulai,jamSelesai,mapel,classroom,teacherName,materi,
-  weightName,weight,jumlah,tertinggi,terendah,rata}], total,page,totalPages,pageSize}`
+  assessmentName,weightName,weight,jumlah,tertinggi,terendah,rata}], total,page,totalPages,pageSize}`
   (penilaian = jurnal hasAssessment dengan minimal 1 nilai; guru hanya jadwalnya).
-- `GET /assessments/entry?journalId=` → `{journal:{id,title,mapel,classroom,date,hari,jamKe,jamMulai,jamSelesai,weightName,weight},
+- `GET /assessments/entry?journalId=` → `{journal:{id,title,mapel,classroom,date,hari,jamKe,jamMulai,jamSelesai,assessmentName,weightName,weight},
   students:[{id,name,nis,score:number|null}]}` (hanya siswa kelas jadwal; urut nama).
 - `POST /assessments/entry` `{journalId,scores:[{studentId,score}]}` → `{ok:true}` (validasi 0–100, minimal 1 nilai;
   db.batch upsert + hapus nilai siswa yang dikosongkan).
 - `GET /assessments/rekap?from=&to=&classroomId=&mapelId=` → `{sections:[{classId,classroom,
-  columns:[{journalId,label,group,weight,date,mapel,weightName}],
+  columns:[{journalId,label,group,weight,date,mapel,assessmentName,weightName}],
   rows:[{studentId,name,scores:[number|null,...],average:number|null}]}]}`
-  (columns urut jenis penilaian bobot desc/nama, lalu tanggal/jam; rows semua siswa kelas urut nama).
+  (columns urut jenis penilaian bobot desc/nama, lalu tanggal/jam; label = nama penilaian, fallback nomor urut; rows semua siswa kelas urut nama).
 - `GET /reports?from=&to=&classroomId=` (admin) → `{classes:[...], selectedClassId, from, to,
   summary:{attendancePercent,totalAttendance,totalHadir,journalCount,journalsWithAssessment,
   assessmentCount,jenisPenilaian,averageScore,scoreCount,studentCount},
