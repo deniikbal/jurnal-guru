@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Jurnal Guru</string>
+    <string name="error_title">Tidak dapat terhubung</string>
+    <string name="error_message">Periksa koneksi internet lalu coba lagi.</string>
+    <string name="retry">Coba Lagi</string>
+</resources>

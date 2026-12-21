@@ -7,6 +7,12 @@ master data, dashboard, dan laporan.
 Dibangun dengan **Next.js 15 (App Router, TypeScript)**, **shadcn/ui + Tailwind
 CSS v4**, **Drizzle ORM**, dan **Neon PostgreSQL**.
 
+- **Aplikasi Android**: folder `android/` berisi aplikasi WebView native
+  (`id.my.bethari.jurnal`, Java murni tanpa AndroidX) yang membungkus web
+  Jurnal Guru dengan session cookie persisten, upload/download file, halaman
+  error offline, dan tombol back. Build APK: `cd android && ./build_apk.sh`
+  (lihat `android/README.md`).
+
 ## Fitur
 
 - Login berbasis email + password (session HttpOnly cookie, JWT HS256, bcrypt)

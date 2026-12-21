@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.JurnalGuru" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/page_bg</item>
+        <item name="android:statusBarColor">@color/petrol</item>
+        <item name="android:navigationBarColor">@color/petrol</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:colorAccent">@color/petrol</item>
+        <item name="android:windowActionModeOverlay">true</item>
+    </style>
+
+    <style name="Theme.JurnalGuru.Splash" parent="Theme.JurnalGuru">
+        <item name="android:windowBackground">@drawable/splash_background</item>
+    </style>
+</resources>
