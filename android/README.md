@@ -9,7 +9,7 @@ AndroidX/WebView) dan memanggil REST API server di
 ## Spesifikasi
 
 - Package: `id.my.bethari.jurnal`
-- Nama aplikasi: **Jurnal Guru**, versi `2.8.0` (versionCode 10)</arg_value><arg_key>replace_all</arg_key>false
+- Nama aplikasi: **Jurnal Guru**, versi `2.8.1` (versionCode 11)
 - minSdk 26 (Android 8.0+), targetSdk 34, compileSdk 35
 - Java murni + `org.json` + `HttpURLConnection`; tanpa dependency eksternal
 - Tampilan mengikuti DESIGN.md: petrol `#0F4F5C`, netral hangat `#F6F4EF`,
@@ -115,7 +115,9 @@ Dial: ENERGY 1 / RHYTHM 2 / MOTION 1. Bahasa visual mengikuti DESIGN.md
 - Tata letak 2.8: statistik ditata dalam satu kartu dengan pemisah tipis,
   daftar data memakai baris konsisten (lingkaran ikon, judul, subjudul,
   chevron), dan hero beranda menampilkan jadwal berikutnya plus tombol cepat
-  "Isi jurnal" dan "Isi kehadiran".</arg_value><arg_key>replace_all</arg_key>false
+  "Isi jurnal" dan "Isi kehadiran".
+- Filter 2.8.1: halaman Jurnal default menampilkan jurnal hari ini; filter
+  tanggal disembunyikan di belakang tombol `Filter`.
 
 ## Build
 

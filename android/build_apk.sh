@@ -10,8 +10,8 @@ ROOT="$(cd "$(dirname "$0")" && pwd)"
 cd "$ROOT"
 
 APP_ID="id.my.bethari.jurnal"
-VERSION_CODE=10
-VERSION_NAME="2.8.0"
+VERSION_CODE=11
+VERSION_NAME="2.8.1"
 BUILD="$ROOT/build/manual"
 OUT_DIR="$ROOT/releases"
 OUT="$OUT_DIR/jurnal-guru-$VERSION_NAME.apk"

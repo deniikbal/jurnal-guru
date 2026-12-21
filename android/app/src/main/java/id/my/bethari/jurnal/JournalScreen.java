@@ -22,8 +22,9 @@ public class JournalScreen extends Screen {
     private Ui.DateView toField;
     private Spinner classSpinner;
     private List<String> classIds = new ArrayList<String>();
-    private String from = Common.monthStart();
+    private String from = Common.today();
     private String to = Common.today();
+    private boolean filterOpen = false;
     private String classroomId = "";
     private int page = 1;
     private boolean loadingData = false;
@@ -132,6 +133,7 @@ public class JournalScreen extends Screen {
         dateRow.addView(Ui.fieldGroup(host, "Dari", fromField), flp);
         dateRow.addView(Ui.fieldGroup(host, "Sampai", toField), new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        dateRow.setVisibility(filterOpen ? View.VISIBLE : View.GONE);
         filter.addView(dateRow);
 
         if (api.isAdmin()) {
@@ -151,6 +153,16 @@ public class JournalScreen extends Screen {
         }
 
         LinearLayout actions = Ui.row(host);
+        actions.addView(Ui.button(host, "Filter", false, new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                filterOpen = !filterOpen;
+                dateRow.setVisibility(filterOpen ? View.VISIBLE : View.GONE);
+            }
+        }));
+        LinearLayout.LayoutParams flp2 = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        flp2.leftMargin = dp(8);
         actions.addView(Ui.button(host, "Terapkan", true, new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -159,7 +171,7 @@ public class JournalScreen extends Screen {
                 host.showLoading("Memuat jurnal...");
                 loadData();
             }
-        }));
+        }), flp2);
         LinearLayout.LayoutParams addLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         addLp.leftMargin = dp(8);
@@ -194,8 +206,8 @@ public class JournalScreen extends Screen {
                 new int[]{R.drawable.ic_journal, R.drawable.ic_assessment, R.drawable.ic_journal,
                         R.drawable.ic_assessment, R.drawable.ic_reports});
 
-        Common.addSectionHeader(host, content, "Rekap Jurnal", "Total " + total + " jurnal · periode "
-                + from + " s.d. " + to);
+        String periodLabel = from.equals(to) ? "Hari ini" : "Periode " + from + " s.d. " + to;
+        Common.addSectionHeader(host, content, "Rekap Jurnal", "Total " + total + " jurnal · " + periodLabel);
         JSONArray items = Common.arr(body, "items");
         if (items.length() == 0) {
             content.addView(emptyView("Belum ada jurnal pada periode ini. Klik Tambah Jurnal untuk mengisi jurnal."));
