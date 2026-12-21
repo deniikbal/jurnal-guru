@@ -34,7 +34,9 @@ CSS v4**, **Drizzle ORM**, dan **Neon PostgreSQL**.
   `classes.id`, `ON DELETE SET NULL`). Menu Siswa ada di rute `/students`
   (`StudentsManager`, judul halaman "Siswa") dengan **pagination shadcn**
   default 10 siswa per halaman lewat query `?page=n` (server `limit`/`offset`
-  + `count`, urut nama lalu NIS, nomor halaman dengan ellipsis, Sebelumnya/
+  + `count`, urut kelas secara natural (X 1, X 2, …, X 12, XI MIPA 1,
+  XI MIPA 2), lalu nama siswa A–Z dan NIS di dalam kelas, nomor halaman
+  dengan ellipsis, Sebelumnya/
   Berikutnya, teks "Menampilkan a–b dari n siswa") dan tanpa scroll vertikal
   di dalam tabel (hanya `overflow-x-auto`).
   Halaman `/classes` memakai `ClassesManager`: tabel kolom Kelas, Wali Kelas,

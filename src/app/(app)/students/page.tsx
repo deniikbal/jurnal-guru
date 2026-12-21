@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { asc, count, eq } from "drizzle-orm";
+import { asc, count, eq, sql } from "drizzle-orm";
 import { requireAdmin } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { classes, students } from "@/lib/db/schema";
@@ -44,7 +44,14 @@ export default async function StudentsPage({
     })
     .from(students)
     .leftJoin(classes, eq(students.classroomId, classes.id))
-    .orderBy(asc(students.name), asc(students.nis))
+    .orderBy(
+      sql`${classes.classroom} is null`,
+      sql`regexp_replace(${classes.classroom}, '[0-9]+', '')`,
+      sql`coalesce(nullif(regexp_replace(${classes.classroom}, '[^0-9]', '', 'g'), '')::int, 0)`,
+      asc(classes.classroom),
+      asc(students.name),
+      asc(students.nis),
+    )
     .limit(PAGE_SIZE)
     .offset((page - 1) * PAGE_SIZE);
 
