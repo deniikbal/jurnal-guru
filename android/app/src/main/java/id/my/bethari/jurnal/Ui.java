@@ -236,7 +236,7 @@ public class Ui {
         g.addView(l);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.topMargin = dp(c, 4);
+        lp.topMargin = dp(c, 3);
         g.addView(field, lp);
         return g;
     }
@@ -245,7 +245,7 @@ public class Ui {
         LinearLayout l = new LinearLayout(c);
         l.setOrientation(LinearLayout.VERTICAL);
         l.setBackground(round(c, CARD, BORDER_SOFT, 12));
-        int p = dp(c, 16);
+        int p = dp(c, 12);
         l.setPadding(p, p, p, p);
         l.setElevation(dp(c, 1));
         return l;
@@ -275,7 +275,7 @@ public class Ui {
         b.setBackground(pressable(c, active ? PETROL : CARD, active ? 0 : BORDER_SOFT, 8));
         b.setMinHeight(dp(c, 44));
         b.setMinimumHeight(dp(c, 44));
-        b.setPadding(dp(c, 4), dp(c, 8), dp(c, 4), dp(c, 8));
+        b.setPadding(dp(c, 4), dp(c, 6), dp(c, 4), dp(c, 6));
         b.setStateListAnimator(null);
         b.setElevation(0);
         b.setSingleLine(true);
@@ -293,9 +293,9 @@ public class Ui {
         b.setTypeface(fontMedium(c));
         b.setIncludeFontPadding(false);
         b.setBackground(pressable(c, primary ? PETROL : CARD, primary ? 0 : BORDER_SOFT, 8));
-        b.setMinHeight(dp(c, 48));
-        b.setMinimumHeight(dp(c, 48));
-        b.setPadding(dp(c, 16), dp(c, 10), dp(c, 16), dp(c, 10));
+        b.setMinHeight(dp(c, 44));
+        b.setMinimumHeight(dp(c, 44));
+        b.setPadding(dp(c, 12), dp(c, 7), dp(c, 12), dp(c, 7));
         b.setStateListAnimator(null);
         b.setElevation(dp(c, 1));
         if (label != null && label.startsWith("Tambah")) {
@@ -319,7 +319,7 @@ public class Ui {
         b.setMinHeight(dp(c, 44));
         b.setMinimumHeight(dp(c, 44));
         b.setMinimumWidth(dp(c, 44));
-        b.setPadding(dp(c, 12), dp(c, 6), dp(c, 12), dp(c, 6));
+        b.setPadding(dp(c, 10), dp(c, 4), dp(c, 10), dp(c, 4));
         b.setStateListAnimator(null);
         b.setElevation(0);
         if (label != null) {
@@ -354,8 +354,8 @@ public class Ui {
         e.setIncludeFontPadding(false);
         e.setInputType(inputType);
         e.setBackground(round(c, CARD, BORDER_SOFT, 10));
-        e.setPadding(dp(c, 14), dp(c, 12), dp(c, 14), dp(c, 12));
-        e.setMinHeight(dp(c, 50));
+        e.setPadding(dp(c, 12), dp(c, 9), dp(c, 12), dp(c, 9));
+        e.setMinHeight(dp(c, 46));
         boolean multiline = (inputType & InputType.TYPE_TEXT_FLAG_MULTI_LINE) != 0;
         if (multiline) {
             e.setSingleLine(false);
@@ -391,7 +391,7 @@ public class Ui {
         t.setTypeface(fontMedium(c));
         t.setIncludeFontPadding(false);
         t.setBackground(round(c, fill, 0, 6));
-        t.setPadding(dp(c, 9), dp(c, 5), dp(c, 9), dp(c, 5));
+        t.setPadding(dp(c, 7), dp(c, 3), dp(c, 7), dp(c, 3));
         return t;
     }
 
@@ -415,7 +415,7 @@ public class Ui {
 
     public static Spinner spinner(Context c) {
         Spinner sp = new Spinner(c);
-        sp.setMinimumHeight(dp(c, 50));
+        sp.setMinimumHeight(dp(c, 46));
         sp.setPadding(0, 0, 0, 0);
         sp.setBackground(pressable(c, CARD, BORDER_SOFT, 10));
         return sp;
@@ -441,10 +441,10 @@ public class Ui {
             t.setSingleLine(true);
             t.setEllipsize(TextUtils.TruncateAt.END);
             t.setGravity(Gravity.CENTER_VERTICAL);
-            t.setPadding(dp(getContext(), 14), 0, dp(getContext(), 8), 0);
+            t.setPadding(dp(getContext(), 12), 0, dp(getContext(), 8), 0);
             t.setCompoundDrawablesWithIntrinsicBounds(0, 0, R.drawable.ic_chevron_down, 0);
             t.setCompoundDrawablePadding(dp(getContext(), 8));
-            t.setMinHeight(dp(getContext(), 50));
+            t.setMinHeight(dp(getContext(), 46));
             return t;
         }
 
@@ -458,7 +458,7 @@ public class Ui {
             t.setIncludeFontPadding(false);
             t.setLineSpacing(0, 1.14f);
             t.setCompoundDrawablesWithIntrinsicBounds(0, 0, 0, 0);
-            t.setPadding(dp(getContext(), 14), dp(getContext(), 12), dp(getContext(), 14), dp(getContext(), 12));
+            t.setPadding(dp(getContext(), 12), dp(getContext(), 8), dp(getContext(), 12), dp(getContext(), 8));
             t.setBackgroundColor(CARD);
             return t;
         }
@@ -501,8 +501,8 @@ public class Ui {
             setTypeface(fontRegular(c));
             setIncludeFontPadding(false);
             setBackground(round(c, CARD, BORDER_SOFT, 10));
-            setPadding(dp(c, 14), dp(c, 12), dp(c, 14), dp(c, 12));
-            setMinHeight(dp(c, 50));
+            setPadding(dp(c, 12), dp(c, 9), dp(c, 12), dp(c, 9));
+            setMinHeight(dp(c, 46));
             setGravity(Gravity.CENTER_VERTICAL);
             setClickable(true);
             setFocusable(true);
@@ -559,8 +559,8 @@ public class Ui {
             setTypeface(fontRegular(c));
             setIncludeFontPadding(false);
             setBackground(round(c, CARD, BORDER_SOFT, 10));
-            setPadding(dp(c, 14), dp(c, 12), dp(c, 14), dp(c, 12));
-            setMinHeight(dp(c, 50));
+            setPadding(dp(c, 12), dp(c, 9), dp(c, 12), dp(c, 9));
+            setMinHeight(dp(c, 46));
             setGravity(Gravity.CENTER_VERTICAL);
             setClickable(true);
             setFocusable(true);
@@ -610,8 +610,8 @@ public class Ui {
 
     public static AlertDialog formDialog(Activity a, String title, View content, String positive, final Submit submit) {
         ScrollView sv = new ScrollView(a);
-        int pad = dp(a, 20);
-        sv.setPadding(pad, dp(a, 4), pad, dp(a, 4));
+        int pad = dp(a, 14);
+        sv.setPadding(pad, dp(a, 2), pad, dp(a, 2));
         sv.addView(content);
         final AlertDialog d = new AlertDialog.Builder(a)
                 .setTitle(title)
@@ -774,7 +774,7 @@ public class Ui {
         t.setTypeface(header ? fontMedium(c) : fontRegular(c));
         t.setIncludeFontPadding(false);
         t.setLineSpacing(0, 1.14f);
-        t.setPadding(dp(c, 9), dp(c, 9), dp(c, 9), dp(c, 9));
+        t.setPadding(dp(c, 7), dp(c, 7), dp(c, 7), dp(c, 7));
         t.setLayoutParams(new LinearLayout.LayoutParams(dp(c, widthDp), ViewGroup.LayoutParams.WRAP_CONTENT));
         return t;
     }

@@ -31,7 +31,7 @@ public class ClassesScreen extends Screen {
 
     @Override
     public View createView() {
-        LinearLayout page = Ui.column(host, 16);
+        LinearLayout page = Ui.column(host, 12);
         page.setBackgroundColor(Ui.PAGE_BG);
         content = Ui.column(host, 0);
         page.addView(content);
@@ -98,7 +98,7 @@ public class ClassesScreen extends Screen {
         if (classes.length() == 0) {
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            lp.topMargin = dp(10);
+            lp.topMargin = dp(8);
             content.addView(emptyView("Belum ada kelas. Klik Tambah untuk membuat kelas pertama."), lp);
             return;
         }
@@ -108,7 +108,7 @@ public class ClassesScreen extends Screen {
             LinearLayout card = Ui.card(host);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            lp.topMargin = dp(10);
+            lp.topMargin = dp(8);
             LinearLayout head = Ui.row(host);
             head.addView(Ui.text(host, Ui.str(row, "classroom"), 16, Ui.TEXT, true));
             TextView chip = Common.chipMuted(host, Ui.intVal(row, "studentCount", 0) + " siswa");

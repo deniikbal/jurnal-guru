@@ -31,7 +31,7 @@ public class TeachersScreen extends Screen {
 
     @Override
     public View createView() {
-        LinearLayout page = Ui.column(host, 16);
+        LinearLayout page = Ui.column(host, 12);
         page.setBackgroundColor(Ui.PAGE_BG);
         content = Ui.column(host, 0);
         page.addView(content);
@@ -87,7 +87,7 @@ public class TeachersScreen extends Screen {
         LinearLayout summary = Ui.card(host);
         LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        slp.topMargin = dp(10);
+        slp.topMargin = dp(8);
         summary.addView(Ui.text(host, "Aktif " + Ui.intVal(stats, "active", 0)
                 + " · Nonaktif " + Ui.intVal(stats, "inactive", 0)
                 + " · Email sekolah " + Ui.intVal(stats, "schoolEmail", 0)
@@ -97,7 +97,7 @@ public class TeachersScreen extends Screen {
         LinearLayout filter = Ui.card(host);
         LinearLayout.LayoutParams flp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        flp.topMargin = dp(10);
+        flp.topMargin = dp(8);
         searchField = Ui.textInput(host, "Cari nama atau email");
         searchField.setText(q);
         Common.wrapField(host, filter, "Pencarian", searchField);
@@ -115,7 +115,7 @@ public class TeachersScreen extends Screen {
         if (items.length() == 0) {
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            lp.topMargin = dp(10);
+            lp.topMargin = dp(8);
             content.addView(emptyView("Belum ada akun guru yang cocok."), lp);
             return;
         }
@@ -125,7 +125,7 @@ public class TeachersScreen extends Screen {
             LinearLayout card = Ui.card(host);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            lp.topMargin = dp(10);
+            lp.topMargin = dp(8);
             LinearLayout head = Ui.row(host);
             head.addView(Ui.text(host, Ui.str(row, "name"), 14, Ui.TEXT, true),
                     new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));

@@ -25,7 +25,7 @@ public class SubjectsScreen extends Screen {
 
     @Override
     public View createView() {
-        LinearLayout page = Ui.column(host, 16);
+        LinearLayout page = Ui.column(host, 12);
         page.setBackgroundColor(Ui.PAGE_BG);
         content = Ui.column(host, 0);
         page.addView(content);
@@ -76,7 +76,7 @@ public class SubjectsScreen extends Screen {
         if (subjects.length() == 0) {
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            lp.topMargin = dp(10);
+            lp.topMargin = dp(8);
             content.addView(emptyView("Belum ada mata pelajaran."), lp);
             return;
         }
@@ -86,7 +86,7 @@ public class SubjectsScreen extends Screen {
             LinearLayout card = Ui.card(host);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            lp.topMargin = dp(10);
+            lp.topMargin = dp(8);
             LinearLayout rowLine = Ui.row(host);
             rowLine.addView(Ui.text(host, Ui.str(row, "mapel"), 15, Ui.TEXT, true),
                     new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));

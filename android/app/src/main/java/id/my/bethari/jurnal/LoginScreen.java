@@ -33,29 +33,29 @@ public class LoginScreen extends Screen {
         // Hero petrol: identitas aplikasi
         LinearLayout hero = Ui.column(host, 0);
         hero.setBackground(Ui.bottomRound(host, Ui.PETROL, 26));
-        hero.setPadding(dp(24), dp(42), dp(24), dp(30));
-        LinearLayout logoBox = Ui.iconBox(host, R.drawable.ic_journal, 52, 28, 0x26FFFFFF, Ui.WHITE);
-        hero.addView(logoBox, new LinearLayout.LayoutParams(dp(52), dp(52)));
-        TextView brand = Ui.text(host, "Jurnal Guru", 27, Ui.WHITE, true);
+        hero.setPadding(dp(18), dp(26), dp(18), dp(20));
+        LinearLayout logoBox = Ui.iconBox(host, R.drawable.ic_journal, 44, 23, 0x26FFFFFF, Ui.WHITE);
+        hero.addView(logoBox, new LinearLayout.LayoutParams(dp(44), dp(44)));
+        TextView brand = Ui.text(host, "Jurnal Guru", 24, Ui.WHITE, true);
         brand.setTypeface(Ui.fontBold(host));
         LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        blp.topMargin = dp(14);
+        blp.topMargin = dp(10);
         hero.addView(brand, blp);
         TextView sub = Ui.text(host, "Jadwal mengajar, kehadiran, jurnal, dan penilaian siswa dalam satu aplikasi.", 13, 0xD9FFFFFF, false);
         sub.setLineSpacing(0, 1.25f);
         LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        slp.topMargin = dp(6);
+        slp.topMargin = dp(4);
         hero.addView(sub, slp);
         body.addView(hero);
 
-        LinearLayout wrap = Ui.column(host, 16);
+        LinearLayout wrap = Ui.column(host, 12);
         body.addView(wrap, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         LinearLayout card = Ui.card(host);
-        card.setPadding(dp(18), dp(18), dp(18), dp(18));
+        card.setPadding(dp(14), dp(14), dp(14), dp(14));
         card.setElevation(dp(2));
         TextView cardTitle = Ui.sectionTitle(host, "Masuk ke akun Anda");
         card.addView(cardTitle);
@@ -63,7 +63,7 @@ public class LoginScreen extends Screen {
         LinearLayout.LayoutParams cslp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         cslp.topMargin = dp(3);
-        cslp.bottomMargin = dp(14);
+        cslp.bottomMargin = dp(10);
         card.addView(cardSub, cslp);
 
         email = Ui.emailInput(host, "nama@sekolah.id");
@@ -72,17 +72,17 @@ public class LoginScreen extends Screen {
         password = Ui.passwordInput(host, "Masukkan password");
         LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        plp.topMargin = dp(12);
+        plp.topMargin = dp(8);
         card.addView(Ui.fieldGroup(host, "Password", password), plp);
 
         error = Ui.text(host, "", 13, Ui.DANGER, false);
         error.setBackground(Ui.round(host, Ui.DANGER_BG, 0, 8));
-        error.setPadding(dp(12), dp(10), dp(12), dp(10));
+        error.setPadding(dp(10), dp(7), dp(10), dp(7));
         error.setLineSpacing(0, 1.15f);
         error.setVisibility(View.GONE);
         LinearLayout.LayoutParams errLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        errLp.topMargin = dp(12);
+        errLp.topMargin = dp(8);
         card.addView(error, errLp);
 
         submit = Ui.button(host, "Masuk", true, new View.OnClickListener() {
@@ -93,7 +93,7 @@ public class LoginScreen extends Screen {
         });
         LinearLayout.LayoutParams sbLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        sbLp.topMargin = dp(14);
+        sbLp.topMargin = dp(10);
         card.addView(submit, sbLp);
         wrap.addView(card);
 
@@ -101,7 +101,7 @@ public class LoginScreen extends Screen {
         note.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams nlp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        nlp.topMargin = dp(14);
+        nlp.topMargin = dp(8);
         wrap.addView(note, nlp);
 
         ScrollView sv = Ui.scroll(host, body);

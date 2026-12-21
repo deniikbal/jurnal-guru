@@ -35,7 +35,7 @@ public class ReportsScreen extends Screen {
 
     @Override
     public View createView() {
-        LinearLayout page = Ui.column(host, 16);
+        LinearLayout page = Ui.column(host, 12);
         page.setBackgroundColor(Ui.PAGE_BG);
         content = Ui.column(host, 0);
         page.addView(content);

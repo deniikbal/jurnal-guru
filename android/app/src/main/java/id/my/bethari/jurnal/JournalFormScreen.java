@@ -50,7 +50,7 @@ public class JournalFormScreen extends Screen {
 
     @Override
     public View createView() {
-        LinearLayout page = Ui.column(host, 16);
+        LinearLayout page = Ui.column(host, 12);
         page.setBackgroundColor(Ui.PAGE_BG);
         content = Ui.column(host, 0);
         page.addView(content);
@@ -126,7 +126,7 @@ public class JournalFormScreen extends Screen {
         LinearLayout form = Ui.card(host);
         LinearLayout.LayoutParams fp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        fp.topMargin = dp(12);
+        fp.topMargin = dp(8);
         materiField = Ui.input(host, "Materi / kegiatan pembelajaran", InputType.TYPE_CLASS_TEXT
                 | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
         if (journal != null) materiField.setText(Ui.str(journal, "materi"));
@@ -199,7 +199,7 @@ public class JournalFormScreen extends Screen {
                 JSONObject s = Common.obj(students, i);
                 if (s == null) continue;
                 LinearLayout row = Ui.card(host);
-                row.setPadding(dp(14), dp(10), dp(14), dp(10));
+                row.setPadding(dp(12), dp(8), dp(12), dp(8));
                 LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
                 lp.topMargin = dp(8);
@@ -242,7 +242,7 @@ public class JournalFormScreen extends Screen {
 
         LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        bp.topMargin = dp(14);
+        bp.topMargin = dp(10);
         content.addView(Ui.button(host, "Simpan Jurnal", true, new View.OnClickListener() {
             @Override
             public void onClick(View v) {

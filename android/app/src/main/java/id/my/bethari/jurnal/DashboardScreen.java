@@ -25,7 +25,7 @@ public class DashboardScreen extends Screen {
 
     @Override
     public View createView() {
-        LinearLayout page = Ui.column(host, 16);
+        LinearLayout page = Ui.column(host, 12);
         page.setBackgroundColor(Ui.PAGE_BG);
         content = Ui.column(host, 0);
         page.addView(content);
@@ -66,14 +66,14 @@ public class DashboardScreen extends Screen {
         LinearLayout hero = new LinearLayout(host);
         hero.setOrientation(LinearLayout.HORIZONTAL);
         hero.setGravity(Gravity.CENTER_VERTICAL);
-        hero.setBackground(Ui.round(host, Ui.PETROL, 0, 14));
-        int hp = dp(20);
+        hero.setBackground(Ui.round(host, Ui.PETROL, 0, 12));
+        int hp = dp(14);
         hero.setPadding(hp, hp, hp, hp);
         hero.setElevation(dp(1));
 
         LinearLayout heroCol = Ui.column(host, 0);
-        heroCol.addView(Ui.text(host, "Selamat datang,", 12.5f, 0xD9FFFFFF, false));
-        TextView nameView = Ui.text(host, api.userName(), 20, Ui.WHITE, true);
+        heroCol.addView(Ui.text(host, "Selamat datang,", 11.5f, 0xD9FFFFFF, false));
+        TextView nameView = Ui.text(host, api.userName(), 18, Ui.WHITE, true);
         nameView.setTypeface(Ui.fontBold(host));
         nameView.setLineSpacing(0, 1.1f);
         LinearLayout.LayoutParams nlp = new LinearLayout.LayoutParams(
@@ -83,13 +83,13 @@ public class DashboardScreen extends Screen {
         TextView roleView = Ui.badge(host, api.isAdmin() ? "Administrator" : "Guru", Ui.TILE_AMBER, Ui.WARNING);
         LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        rlp.topMargin = dp(8);
+        rlp.topMargin = dp(5);
         heroCol.addView(roleView, rlp);
         hero.addView(heroCol, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
-        LinearLayout heroIcon = Ui.iconBox(host, R.drawable.ic_dashboard, 48, 26, 0x26FFFFFF, Ui.WHITE);
-        LinearLayout.LayoutParams hilp = new LinearLayout.LayoutParams(dp(48), dp(48));
-        hilp.leftMargin = dp(12);
+        LinearLayout heroIcon = Ui.iconBox(host, R.drawable.ic_dashboard, 40, 21, 0x26FFFFFF, Ui.WHITE);
+        LinearLayout.LayoutParams hilp = new LinearLayout.LayoutParams(dp(40), dp(40));
+        hilp.leftMargin = dp(10);
         hero.addView(heroIcon, hilp);
         content.addView(hero);
 
@@ -137,7 +137,7 @@ public class DashboardScreen extends Screen {
         refreshRow.setGravity(Gravity.END);
         LinearLayout.LayoutParams rrp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        rrp.topMargin = dp(10);
+        rrp.topMargin = dp(6);
         refreshRow.addView(Ui.smallButton(host, "Muat ulang", new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -156,7 +156,7 @@ public class DashboardScreen extends Screen {
             row.setGravity(Gravity.TOP);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            lp.topMargin = dp(8);
+            lp.topMargin = dp(6);
             final String m1 = modules[i];
             LinearLayout c1 = Common.menuCard(host, m1, Common.moduleDesc(m1), Common.moduleIcon(m1),
                     new View.OnClickListener() {
@@ -166,7 +166,7 @@ public class DashboardScreen extends Screen {
                         }
                     });
             LinearLayout.LayoutParams p1 = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-            p1.rightMargin = dp(8);
+            p1.rightMargin = dp(6);
             row.addView(c1, p1);
             if (i + 1 < modules.length) {
                 final String m2 = modules[i + 1];
@@ -191,16 +191,16 @@ public class DashboardScreen extends Screen {
                 JSONObject row = Common.obj(recent, i);
                 if (row == null) continue;
                 LinearLayout card = Ui.card(host);
-                card.setPadding(dp(12), dp(12), dp(12), dp(12));
+                card.setPadding(dp(10), dp(10), dp(10), dp(10));
                 LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-                lp.topMargin = dp(8);
+                lp.topMargin = dp(6);
 
                 LinearLayout main = Ui.row(host);
                 main.setGravity(Gravity.TOP);
-                LinearLayout icon = Ui.iconBox(host, R.drawable.ic_journal, 36, 18, Ui.TILE_PETROL, Ui.PETROL);
-                LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(dp(36), dp(36));
-                ilp.rightMargin = dp(10);
+                LinearLayout icon = Ui.iconBox(host, R.drawable.ic_journal, 30, 16, Ui.TILE_PETROL, Ui.PETROL);
+                LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(dp(30), dp(30));
+                ilp.rightMargin = dp(8);
                 main.addView(icon, ilp);
 
                 LinearLayout col = Ui.column(host, 0);
@@ -209,7 +209,7 @@ public class DashboardScreen extends Screen {
                 TextView chip = Common.chip(host, Ui.str(row, "classroom"));
                 LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(
                         ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-                cp.leftMargin = dp(8);
+                cp.leftMargin = dp(6);
                 head.addView(chip, cp);
                 col.addView(head);
 
@@ -219,14 +219,14 @@ public class DashboardScreen extends Screen {
                         ? " · " + Ui.str(row, "teacherName") : ""), 12, Ui.MUTED, false);
                 LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-                mlp.topMargin = dp(3);
+                mlp.topMargin = dp(2);
                 col.addView(meta, mlp);
 
                 TextView materi = Ui.text(host, Ui.str(row, "materi"), 13, Ui.TEXT, false);
                 materi.setMaxLines(3);
                 LinearLayout.LayoutParams mplp = new LinearLayout.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-                mplp.topMargin = dp(6);
+                mplp.topMargin = dp(3);
                 col.addView(materi, mplp);
 
                 LinearLayout tags = Ui.row(host);
@@ -241,7 +241,7 @@ public class DashboardScreen extends Screen {
                     }
                     LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(
                             0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-                    tp.leftMargin = dp(8);
+                    tp.leftMargin = dp(6);
                     TextView anView = Ui.text(host, an, 12, Ui.MUTED, false);
                     anView.setMaxLines(2);
                     anView.setEllipsize(android.text.TextUtils.TruncateAt.END);
@@ -249,7 +249,7 @@ public class DashboardScreen extends Screen {
                 }
                 LinearLayout.LayoutParams tagLp = new LinearLayout.LayoutParams(
                         ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-                tagLp.topMargin = dp(8);
+                tagLp.topMargin = dp(5);
                 col.addView(tags, tagLp);
                 main.addView(col, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 

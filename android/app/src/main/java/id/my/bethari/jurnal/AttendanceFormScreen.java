@@ -37,7 +37,7 @@ public class AttendanceFormScreen extends Screen {
 
     @Override
     public View createView() {
-        LinearLayout page = Ui.column(host, 16);
+        LinearLayout page = Ui.column(host, 12);
         page.setBackgroundColor(Ui.PAGE_BG);
         content = Ui.column(host, 0);
         page.addView(content);
@@ -114,7 +114,7 @@ public class AttendanceFormScreen extends Screen {
         if (students.length() == 0) {
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            lp.topMargin = dp(10);
+            lp.topMargin = dp(8);
             content.addView(emptyView("Belum ada siswa di kelas ini."), lp);
             return;
         }
@@ -124,7 +124,7 @@ public class AttendanceFormScreen extends Screen {
             JSONObject s = Common.obj(students, i);
             if (s == null) continue;
             LinearLayout card = Ui.card(host);
-            card.setPadding(dp(14), dp(10), dp(14), dp(10));
+            card.setPadding(dp(12), dp(8), dp(12), dp(8));
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             lp.topMargin = dp(8);
@@ -185,7 +185,7 @@ public class AttendanceFormScreen extends Screen {
 
         LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        bp.topMargin = dp(14);
+        bp.topMargin = dp(10);
         content.addView(Ui.button(host, "Simpan Kehadiran", true, new View.OnClickListener() {
             @Override
             public void onClick(View v) {

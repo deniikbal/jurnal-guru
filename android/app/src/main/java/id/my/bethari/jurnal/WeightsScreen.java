@@ -36,7 +36,7 @@ public class WeightsScreen extends Screen {
 
     @Override
     public View createView() {
-        LinearLayout page = Ui.column(host, 16);
+        LinearLayout page = Ui.column(host, 12);
         page.setBackgroundColor(Ui.PAGE_BG);
         content = Ui.column(host, 0);
         page.addView(content);
@@ -129,7 +129,7 @@ public class WeightsScreen extends Screen {
             LinearLayout totalCard = Ui.card(host);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            lp.topMargin = dp(10);
+            lp.topMargin = dp(8);
             totalCard.addView(Ui.text(host, "Total bobot per mapel", 13, Ui.MUTED, true));
             for (String sid : totals.keySet()) {
                 double t = totals.get(sid);
@@ -145,7 +145,7 @@ public class WeightsScreen extends Screen {
         if (items.length() == 0) {
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            lp.topMargin = dp(10);
+            lp.topMargin = dp(8);
             content.addView(emptyView("Belum ada bobot nilai. Klik Tambah untuk menambah jenis penilaian."), lp);
             return;
         }
@@ -155,7 +155,7 @@ public class WeightsScreen extends Screen {
             LinearLayout card = Ui.card(host);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            lp.topMargin = dp(10);
+            lp.topMargin = dp(8);
             LinearLayout head = Ui.row(host);
             head.addView(Ui.text(host, Ui.str(row, "name"), 15, Ui.TEXT, true));
             TextView chip = Common.chip(host, Ui.numField(row, "weight") + "%");

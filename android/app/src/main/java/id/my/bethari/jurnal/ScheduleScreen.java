@@ -34,7 +34,7 @@ public class ScheduleScreen extends Screen {
 
     @Override
     public View createView() {
-        LinearLayout page = Ui.column(host, 16);
+        LinearLayout page = Ui.column(host, 12);
         page.setBackgroundColor(Ui.PAGE_BG);
         content = Ui.column(host, 0);
         page.addView(content);
@@ -168,7 +168,7 @@ public class ScheduleScreen extends Screen {
         if (schedules.length() == 0) {
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            lp.topMargin = dp(10);
+            lp.topMargin = dp(8);
             content.addView(emptyView(api.isAdmin()
                     ? "Belum ada jadwal. Klik Tambah untuk membuat jadwal pertama."
                     : "Anda belum diberi jadwal mengajar."), lp);
@@ -180,7 +180,7 @@ public class ScheduleScreen extends Screen {
             LinearLayout card = Ui.card(host);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            lp.topMargin = dp(10);
+            lp.topMargin = dp(8);
             LinearLayout head = Ui.row(host);
             head.addView(Ui.text(host, Ui.str(row, "mapel"), 15, Ui.TEXT, true));
             TextView chip = Common.chip(host, Ui.str(row, "classroom"));

@@ -63,14 +63,14 @@ public class MainActivity extends Activity {
         header.setOrientation(LinearLayout.HORIZONTAL);
         header.setBackgroundColor(Ui.PETROL);
         header.setGravity(android.view.Gravity.CENTER_VERTICAL);
-        header.setPadding(dp(4), 0, dp(4), 0);
+        header.setPadding(dp(2), 0, dp(2), 0);
         header.setElevation(dp(2));
 
         backView = new ImageView(this);
         backView.setImageResource(R.drawable.ic_nav_back);
         backView.setColorFilter(Ui.WHITE);
         backView.setScaleType(ImageView.ScaleType.CENTER);
-        backView.setPadding(dp(12), dp(12), dp(12), dp(12));
+        backView.setPadding(dp(10), dp(10), dp(10), dp(10));
         backView.setContentDescription("Kembali");
         backView.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -78,12 +78,12 @@ public class MainActivity extends Activity {
                 pop();
             }
         });
-        header.addView(backView, new LinearLayout.LayoutParams(dp(48), dp(48)));
+        header.addView(backView, new LinearLayout.LayoutParams(dp(44), dp(44)));
 
-        titleView = Ui.text(this, "Jurnal Guru", 19, Ui.WHITE, true);
+        titleView = Ui.text(this, "Jurnal Guru", 18, Ui.WHITE, true);
         titleView.setTypeface(Ui.fontBold(this));
         titleView.setSingleLine(true);
-        titleView.setPadding(dp(6), 0, 0, 0);
+        titleView.setPadding(dp(4), 0, 0, 0);
         titleView.setEllipsize(android.text.TextUtils.TruncateAt.END);
         header.addView(titleView, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
@@ -91,7 +91,7 @@ public class MainActivity extends Activity {
         menuView.setImageResource(R.drawable.ic_nav_menu);
         menuView.setColorFilter(Ui.WHITE);
         menuView.setScaleType(ImageView.ScaleType.CENTER);
-        menuView.setPadding(dp(12), dp(12), dp(12), dp(12));
+        menuView.setPadding(dp(10), dp(10), dp(10), dp(10));
         menuView.setContentDescription("Menu");
         menuView.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -99,7 +99,7 @@ public class MainActivity extends Activity {
                 openMenu();
             }
         });
-        header.addView(menuView, new LinearLayout.LayoutParams(dp(48), dp(48)));
+        header.addView(menuView, new LinearLayout.LayoutParams(dp(44), dp(44)));
 
         TypedValue tv = new TypedValue();
         if (getTheme().resolveAttribute(android.R.attr.selectableItemBackgroundBorderless, tv, true)) {
@@ -110,7 +110,7 @@ public class MainActivity extends Activity {
         menuView.setFocusable(true);
 
         col.addView(header, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(64)));
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(56)));
 
         content = new FrameLayout(this);
         col.addView(content, new LinearLayout.LayoutParams(
@@ -137,7 +137,7 @@ public class MainActivity extends Activity {
         loadingText = Ui.text(this, "Memuat data...", 14, Ui.MUTED, false);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        lp.topMargin = dp(12);
+        lp.topMargin = dp(8);
         overlay.addView(loadingText, lp);
         overlay.setVisibility(View.GONE);
         return overlay;
@@ -237,13 +237,13 @@ public class MainActivity extends Activity {
                 : new String[]{"Beranda", "Jadwal", "Kehadiran", "Jurnal Harian", "Penilaian", "Keluar"};
         final AlertDialog[] holder = new AlertDialog[1];
         LinearLayout box = Ui.column(this, 0);
-        box.setPadding(dp(16), dp(4), dp(16), dp(4));
+        box.setPadding(dp(12), dp(2), dp(12), dp(2));
         for (int i = 0; i < labels.length; i += 2) {
             LinearLayout row = Ui.row(this);
             row.setGravity(android.view.Gravity.TOP);
             LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            rlp.topMargin = dp(8);
+            rlp.topMargin = dp(6);
             final String first = labels[i];
             LinearLayout t1 = Common.menuTile(this, first, Common.moduleIcon(first), new View.OnClickListener() {
                 @Override
@@ -253,7 +253,7 @@ public class MainActivity extends Activity {
                 }
             });
             LinearLayout.LayoutParams p1 = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-            p1.rightMargin = dp(8);
+            p1.rightMargin = dp(6);
             row.addView(t1, p1);
             if (i + 1 < labels.length) {
                 final String second = labels[i + 1];

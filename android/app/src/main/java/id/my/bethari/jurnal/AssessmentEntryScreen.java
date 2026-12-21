@@ -32,7 +32,7 @@ public class AssessmentEntryScreen extends Screen {
 
     @Override
     public View createView() {
-        LinearLayout page = Ui.column(host, 16);
+        LinearLayout page = Ui.column(host, 12);
         page.setBackgroundColor(Ui.PAGE_BG);
         content = Ui.column(host, 0);
         page.addView(content);
@@ -121,7 +121,7 @@ public class AssessmentEntryScreen extends Screen {
         }
         LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        bp.topMargin = dp(14);
+        bp.topMargin = dp(10);
         content.addView(Ui.button(host, "Simpan Nilai", true, new View.OnClickListener() {
             @Override
             public void onClick(View v) {

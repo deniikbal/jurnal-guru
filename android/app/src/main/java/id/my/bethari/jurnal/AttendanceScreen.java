@@ -38,7 +38,7 @@ public class AttendanceScreen extends Screen {
 
     @Override
     public View createView() {
-        LinearLayout page = Ui.column(host, 16);
+        LinearLayout page = Ui.column(host, 12);
         page.setBackgroundColor(Ui.PAGE_BG);
         content = Ui.column(host, 0);
         page.addView(content);
@@ -183,7 +183,7 @@ public class AttendanceScreen extends Screen {
                 LinearLayout card = Ui.card(host);
                 LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-                lp.topMargin = dp(10);
+                lp.topMargin = dp(8);
                 LinearLayout head = Ui.row(host);
                 head.addView(Ui.text(host, Ui.str(row, "mapel"), 15, Ui.TEXT, true));
                 TextView chip = Common.chip(host, Ui.str(row, "classroom"));
@@ -240,8 +240,8 @@ public class AttendanceScreen extends Screen {
         if (schedules.length() == 0) {
             LinearLayout empty = Ui.card(host);
             empty.setGravity(android.view.Gravity.CENTER);
-            empty.setPadding(dp(20), dp(18), dp(20), dp(18));
-            empty.addView(Ui.iconBox(host, R.drawable.ic_schedule, 42, 22,
+            empty.setPadding(dp(14), dp(14), dp(14), dp(14));
+            empty.addView(Ui.iconBox(host, R.drawable.ic_schedule, 36, 19,
                     Common.iconTileBg(R.drawable.ic_schedule), Common.iconTileTint(R.drawable.ic_schedule)));
             String message = api.isAdmin() && classroomId.length() > 0
                     ? "Tidak ada jadwal hari ini untuk kelas yang dipilih."
@@ -251,7 +251,7 @@ public class AttendanceScreen extends Screen {
             t.setGravity(android.view.Gravity.CENTER);
             LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            tp.topMargin = dp(10);
+            tp.topMargin = dp(6);
             empty.addView(t, tp);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -269,7 +269,7 @@ public class AttendanceScreen extends Screen {
             LinearLayout card = Ui.card(host);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            lp.topMargin = dp(10);
+            lp.topMargin = dp(8);
 
             LinearLayout head = Ui.row(host);
             head.setGravity(android.view.Gravity.TOP);

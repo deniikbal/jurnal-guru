@@ -42,7 +42,7 @@ public class AssessmentScreen extends Screen {
 
     @Override
     public View createView() {
-        LinearLayout page = Ui.column(host, 16);
+        LinearLayout page = Ui.column(host, 12);
         page.setBackgroundColor(Ui.PAGE_BG);
         content = Ui.column(host, 0);
         page.addView(content);
@@ -202,7 +202,7 @@ public class AssessmentScreen extends Screen {
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         LinearLayout.LayoutParams drp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        drp.topMargin = dp(10);
+        drp.topMargin = dp(8);
         filter.addView(dateRow, drp);
 
         if (api.isAdmin()) {
@@ -275,13 +275,13 @@ public class AssessmentScreen extends Screen {
         }));
         LinearLayout.LayoutParams arlp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        arlp.topMargin = dp(10);
+        arlp.topMargin = dp(8);
         content.addView(addRow, arlp);
 
         if (items.length() == 0) {
             LinearLayout.LayoutParams elp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            elp.topMargin = dp(10);
+            elp.topMargin = dp(8);
             content.addView(emptyView("Belum ada nama penilaian. Klik Tambah untuk membuat nama penilaian seperti Quiz 1."), elp);
             return;
         }
@@ -292,7 +292,7 @@ public class AssessmentScreen extends Screen {
             LinearLayout card = Ui.card(host);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            lp.topMargin = dp(10);
+            lp.topMargin = dp(8);
             card.addView(Ui.text(host, Ui.str(row, "mapel"), 14, Ui.TEXT, true));
             LinearLayout tags = Ui.row(host);
             tags.setGravity(android.view.Gravity.CENTER_VERTICAL);
@@ -476,7 +476,7 @@ public class AssessmentScreen extends Screen {
                 LinearLayout card = Ui.card(host);
                 LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-                lp.topMargin = dp(10);
+                lp.topMargin = dp(8);
                 LinearLayout head = Ui.row(host);
                 head.addView(Ui.text(host, Ui.str(row, "mapel"), 15, Ui.TEXT, true));
                 TextView chip = Common.chip(host, Ui.str(row, "classroom"));
@@ -548,7 +548,7 @@ public class AssessmentScreen extends Screen {
             LinearLayout card = Ui.card(host);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            lp.topMargin = dp(10);
+            lp.topMargin = dp(8);
             card.addView(Ui.text(host, "Kelas " + Ui.str(sec, "classroom"), 15, Ui.TEXT, true));
             card.addView(Ui.text(host, rows.length() + " siswa · " + columns.length() + " penilaian",
                     12, Ui.MUTED, false));

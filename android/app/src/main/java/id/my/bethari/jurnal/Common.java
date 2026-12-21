@@ -64,7 +64,7 @@ public class Common {
     }
 
     public static TextView bigValue(Activity a, String value) {
-        TextView t = Ui.text(a, value, 24, Ui.TEXT, true);
+        TextView t = Ui.text(a, value, 21, Ui.TEXT, true);
         t.setTypeface(Ui.fontBold(a));
         return t;
     }
@@ -75,17 +75,17 @@ public class Common {
 
     public static LinearLayout statCard(Activity a, String label, String value, String hint, int iconRes) {
         LinearLayout card = Ui.card(a);
-        card.setMinimumHeight(Ui.dp(a, 118));
+        card.setMinimumHeight(Ui.dp(a, 92));
         LinearLayout top = Ui.row(a);
         top.setGravity(Gravity.TOP);
         if (iconRes != 0) {
             card.setBackground(Ui.round(a, iconTileBg(iconRes), 0, 12));
-            LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(Ui.dp(a, 24), Ui.dp(a, 24));
-            ilp.rightMargin = Ui.dp(a, 10);
-            ilp.topMargin = Ui.dp(a, 2);
-            top.addView(Ui.icon(a, iconRes, 24, iconTileTint(iconRes)), ilp);
+            LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(Ui.dp(a, 20), Ui.dp(a, 20));
+            ilp.rightMargin = Ui.dp(a, 8);
+            ilp.topMargin = Ui.dp(a, 1);
+            top.addView(Ui.icon(a, iconRes, 20, iconTileTint(iconRes)), ilp);
         }
-        card.setPadding(Ui.dp(a, 14), Ui.dp(a, 14), Ui.dp(a, 14), Ui.dp(a, 14));
+        card.setPadding(Ui.dp(a, 10), Ui.dp(a, 10), Ui.dp(a, 10), Ui.dp(a, 10));
         LinearLayout col = Ui.column(a, 0);
         TextView labelView = Ui.text(a, label, 11, Ui.TEXT, true);
         labelView.setMaxLines(2);
@@ -93,13 +93,13 @@ public class Common {
         col.addView(labelView);
         LinearLayout.LayoutParams vp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        vp.topMargin = Ui.dp(a, 6);
+        vp.topMargin = Ui.dp(a, 3);
         col.addView(bigValue(a, value), vp);
         if (hint != null && hint.length() > 0) {
             LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            hp.topMargin = Ui.dp(a, 4);
-            TextView hintView = Ui.text(a, hint, 11, Ui.MUTED, false);
+            hp.topMargin = Ui.dp(a, 2);
+            TextView hintView = Ui.text(a, hint, 10.5f, Ui.MUTED, false);
             hintView.setMaxLines(2);
             hintView.setEllipsize(android.text.TextUtils.TruncateAt.END);
             col.addView(hintView, hp);
@@ -120,12 +120,12 @@ public class Common {
             row.setGravity(Gravity.TOP);
             LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            rp.topMargin = Ui.dp(a, 10);
+            rp.topMargin = Ui.dp(a, 6);
             parent.addView(row, rp);
             int iconL = icons != null && i < icons.length ? icons[i] : 0;
             LinearLayout left = statCard(a, labels[i], values[i], hints[i], iconL);
             LinearLayout.LayoutParams lpl = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-            lpl.rightMargin = Ui.dp(a, 8);
+            lpl.rightMargin = Ui.dp(a, 6);
             row.addView(left, lpl);
             if (i + 1 < labels.length) {
                 int iconR = icons != null && i + 1 < icons.length ? icons[i + 1] : 0;
@@ -139,13 +139,13 @@ public class Common {
         TextView t = Ui.sectionTitle(a, title);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.topMargin = Ui.dp(a, 22);
+        lp.topMargin = Ui.dp(a, 14);
         parent.addView(t, lp);
         if (subtitle != null && subtitle.length() > 0) {
             LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            sp.topMargin = Ui.dp(a, 4);
-            sp.bottomMargin = Ui.dp(a, 8);
+            sp.topMargin = Ui.dp(a, 2);
+            sp.bottomMargin = Ui.dp(a, 4);
             parent.addView(Ui.muted(a, subtitle), sp);
         }
     }
@@ -178,23 +178,23 @@ public class Common {
         card.setFocusable(true);
         card.setOnClickListener(onClick);
         Ui.ripple(card);
-        card.setMinimumHeight(Ui.dp(a, 96));
-        card.setPadding(Ui.dp(a, 12), Ui.dp(a, 12), Ui.dp(a, 12), Ui.dp(a, 12));
+        card.setMinimumHeight(Ui.dp(a, 76));
+        card.setPadding(Ui.dp(a, 9), Ui.dp(a, 9), Ui.dp(a, 9), Ui.dp(a, 9));
         LinearLayout top = Ui.row(a);
         top.setGravity(Gravity.TOP);
-        LinearLayout box = Ui.iconBox(a, iconRes, 36, 19, iconTileBg(iconRes), iconTileTint(iconRes));
-        LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(Ui.dp(a, 36), Ui.dp(a, 36));
-        blp.rightMargin = Ui.dp(a, 10);
+        LinearLayout box = Ui.iconBox(a, iconRes, 30, 16, iconTileBg(iconRes), iconTileTint(iconRes));
+        LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(Ui.dp(a, 30), Ui.dp(a, 30));
+        blp.rightMargin = Ui.dp(a, 8);
         top.addView(box, blp);
         LinearLayout col = Ui.column(a, 0);
-        col.addView(Ui.text(a, label, 13, Ui.TEXT, true));
-        TextView d = Ui.text(a, desc, 11, Ui.MUTED, false);
-        d.setLineSpacing(0, 1.14f);
+        col.addView(Ui.text(a, label, 12.5f, Ui.TEXT, true));
+        TextView d = Ui.text(a, desc, 10, Ui.MUTED, false);
+        d.setLineSpacing(0, 1.12f);
         d.setMaxLines(2);
         d.setEllipsize(android.text.TextUtils.TruncateAt.END);
         LinearLayout.LayoutParams dp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        dp.topMargin = Ui.dp(a, 3);
+        dp.topMargin = Ui.dp(a, 1);
         col.addView(d, dp);
         top.addView(col, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         card.addView(top);
@@ -240,17 +240,17 @@ public class Common {
         tile.setGravity(Gravity.CENTER_VERTICAL);
         tile.setBackground(Ui.round(a, Ui.CARD, Ui.BORDER_SOFT, 10));
         Ui.ripple(tile);
-        tile.setMinimumHeight(Ui.dp(a, 48));
-        int p = Ui.dp(a, 11);
+        tile.setMinimumHeight(Ui.dp(a, 44));
+        int p = Ui.dp(a, 8);
         tile.setPadding(p, p, p, p);
         tile.setClickable(true);
         tile.setFocusable(true);
         tile.setOnClickListener(onClick);
-        LinearLayout box = Ui.iconBox(a, iconRes, 34, 18, iconTileBg(iconRes), iconTileTint(iconRes));
-        LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(Ui.dp(a, 34), Ui.dp(a, 34));
-        blp.rightMargin = Ui.dp(a, 9);
+        LinearLayout box = Ui.iconBox(a, iconRes, 28, 15, iconTileBg(iconRes), iconTileTint(iconRes));
+        LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(Ui.dp(a, 28), Ui.dp(a, 28));
+        blp.rightMargin = Ui.dp(a, 8);
         tile.addView(box, blp);
-        tile.addView(Ui.text(a, label, 13, Ui.TEXT, true),
+        tile.addView(Ui.text(a, label, 12.5f, Ui.TEXT, true),
                 new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         return tile;
     }
@@ -260,7 +260,7 @@ public class Common {
         LinearLayout row = Ui.row(a);
         LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        rp.topMargin = Ui.dp(a, 10);
+        rp.topMargin = Ui.dp(a, 8);
         Button prev = Ui.smallButton(a, "Sebelumnya", new View.OnClickListener() {
             @Override public void onClick(View v) { if (page > 1) cb.go(page - 1); }
         });
@@ -269,8 +269,8 @@ public class Common {
         row.addView(prev);
         TextView info = Ui.text(a, "Hal. " + page + " / " + totalPages, 13, Ui.MUTED, false);
         LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        ilp.leftMargin = Ui.dp(a, 8);
-        ilp.rightMargin = Ui.dp(a, 8);
+        ilp.leftMargin = Ui.dp(a, 6);
+        ilp.rightMargin = Ui.dp(a, 6);
         row.addView(info, ilp);
         Button next = Ui.smallButton(a, "Berikutnya", new View.OnClickListener() {
             @Override public void onClick(View v) { if (page < totalPages) cb.go(page + 1); }
@@ -328,7 +328,7 @@ public class Common {
         LinearLayout group = Ui.fieldGroup(a, label, field);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.bottomMargin = Ui.dp(a, 10);
+        lp.bottomMargin = Ui.dp(a, 8);
         parent.addView(group, lp);
         return field;
     }
@@ -337,7 +337,7 @@ public class Common {
         LinearLayout group = Ui.fieldGroup(a, label, spinner);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.bottomMargin = Ui.dp(a, 10);
+        lp.bottomMargin = Ui.dp(a, 8);
         parent.addView(group, lp);
         return spinner;
     }
@@ -346,7 +346,7 @@ public class Common {
         LinearLayout group = Ui.fieldGroup(a, label, field);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.bottomMargin = Ui.dp(a, 10);
+        lp.bottomMargin = Ui.dp(a, 8);
         parent.addView(group, lp);
         return group;
     }
@@ -355,7 +355,7 @@ public class Common {
         LinearLayout group = Ui.fieldGroup(a, label, field);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.bottomMargin = Ui.dp(a, 10);
+        lp.bottomMargin = Ui.dp(a, 8);
         parent.addView(group, lp);
         return group;
     }
