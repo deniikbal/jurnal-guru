@@ -9,7 +9,7 @@ AndroidX/WebView) dan memanggil REST API server di
 ## Spesifikasi
 
 - Package: `id.my.bethari.jurnal`
-- Nama aplikasi: **Jurnal Guru**, versi `2.2.0` (versionCode 4)
+- Nama aplikasi: **Jurnal Guru**, versi `2.3.0` (versionCode 5)
 - minSdk 26 (Android 8.0+), targetSdk 34, compileSdk 35
 - Java murni + `org.json` + `HttpURLConnection`; tanpa dependency eksternal
 - Tampilan mengikuti DESIGN.md: petrol `#0F4F5C`, netral hangat `#F6F4EF`,
@@ -27,9 +27,11 @@ AndroidX/WebView) dan memanggil REST API server di
   semua modul, daftar Jurnal Terbaru.
 - **Jadwal**: daftar + filter kelas, tambah/edit/hapus (admin) dengan pilihan
   hari, jam ke, jam mulai/selesai, mapel, kelas, guru; guru melihat jadwalnya.
-- **Kehadiran**: daftar sesi dengan filter tanggal & kelas + pagination;
-  form per sesi berisi semua siswa dengan pilihan Hadir/Sakit/Izin/Alpa,
-  tombol "Semua Hadir", simpan bulk.
+- **Kehadiran**: bagian **Jadwal Hari Ini** menampilkan jadwal yang jatuh pada
+  hari ini (Asia/Jakarta, difilter role dan kelas), status Sudah/Belum diisi,
+  dan tombol Isi/Edit Kehadiran; daftar sesi dengan filter tanggal & kelas +
+  pagination. Form per sesi berisi semua siswa dengan pilihan
+  Hadir/Sakit/Izin/Alpa, tombol "Semua Hadir", simpan bulk.
 - **Jurnal Harian**: daftar dengan filter tanggal & kelas + pagination;
   tambah/edit jurnal (pilih jadwal & tanggal, materi, switch Ada penilaian,
   jenis penilaian sesuai mapel, nilai 0–100 per siswa, kosong = tidak dinilai).
@@ -50,7 +52,7 @@ AndroidX/WebView) dan memanggil REST API server di
 Tidak termasuk di APK native: import Excel massal (siswa/kelas) dan ubah
 password akun sendiri, keduanya masih tersedia di web.
 
-## Keputusan UI 2.2
+## Keputusan UI 2.3
 
 Dial: ENERGY 1 / RHYTHM 2 / MOTION 1. Bahasa visual mengikuti DESIGN.md
 (petrol, netral hangat, tanpa gradien/emoji).
@@ -75,6 +77,10 @@ Dial: ENERGY 1 / RHYTHM 2 / MOTION 1. Bahasa visual mengikuti DESIGN.md
   membaca teks, dengan aksi Coba lagi yang jelas.
 - Semua ikon adalah vector drawable 24dp yang di-tint runtime, tanpa aset
   gambar eksternal.
+- Kehadiran 2.3: kartu Jadwal Hari Ini memakai data `todaySchedules` dari
+  `GET /api/mobile/attendance`, sehingga guru dan admin bisa membuat presensi
+  baru dari jadwal hari ini tanpa harus menunggu data dari web. Setelah simpan,
+  layar Kehadiran dimuat ulang dan status berubah menjadi Sudah diisi.
 
 ## Build
 
@@ -91,7 +97,7 @@ Script menjalankan `aapt2 compile` → `aapt2 link` → `javac` → `d8` →
 `zipalign` → `apksigner`. Hasil:
 
 ```
-android/releases/jurnal-guru-2.2.0.apk
+android/releases/jurnal-guru-2.3.0.apk
 ```
 
 Keystore sama dengan v1 (`android/keystore/jurnal-guru.jks`, password default
@@ -103,7 +109,7 @@ Studio.
 
 ## Instalasi
 
-1. Kirim `jurnal-guru-2.2.0.apk` ke HP Android.
+1. Kirim `jurnal-guru-2.3.0.apk` ke HP Android.
 2. Buka file APK, izinkan **Instal aplikasi dari sumber ini**.
 3. Buka aplikasi **Jurnal Guru** lalu login memakai akun yang sama dengan web
    (admin atau guru).

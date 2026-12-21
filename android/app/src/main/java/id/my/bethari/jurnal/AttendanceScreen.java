@@ -2,6 +2,7 @@ package id.my.bethari.jurnal;
 
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.Spinner;
@@ -149,6 +150,8 @@ public class AttendanceScreen extends Screen {
         filter.addView(actions, ap);
         content.addView(filter);
 
+        renderTodaySchedules(body);
+
         JSONObject stats = body.optJSONObject("stats");
         if (stats == null) stats = new JSONObject();
         int total = Ui.intVal(stats, "total", 0);
@@ -223,6 +226,105 @@ public class AttendanceScreen extends Screen {
                         loadData();
                     }
                 });
+    }
+
+    private void renderTodaySchedules(JSONObject body) {
+        String todayDate = Ui.str(body, "todayDate");
+        if (todayDate.length() == 0) todayDate = Common.today();
+        final String formDate = todayDate;
+        String todayHari = Ui.str(body, "todayHari");
+        Common.addSectionHeader(host, content, "Jadwal Hari Ini",
+                Ui.longDate(todayDate) + (todayHari.length() > 0 ? " · " + todayHari : ""));
+
+        JSONArray schedules = Common.arr(body, "todaySchedules");
+        if (schedules.length() == 0) {
+            LinearLayout empty = Ui.card(host);
+            empty.setGravity(android.view.Gravity.CENTER);
+            empty.setPadding(dp(20), dp(18), dp(20), dp(18));
+            empty.addView(Ui.iconBox(host, R.drawable.ic_schedule, 42, 22,
+                    Common.iconTileBg(R.drawable.ic_schedule), Common.iconTileTint(R.drawable.ic_schedule)));
+            String message = api.isAdmin() && classroomId.length() > 0
+                    ? "Tidak ada jadwal hari ini untuk kelas yang dipilih."
+                    : "Tidak ada jadwal mengajar hari ini. Kehadiran bisa diisi lewat rekap sesi di bawah.";
+            TextView t = Ui.text(host, message, 13, Ui.MUTED, false);
+            t.setLineSpacing(0, 1.2f);
+            t.setGravity(android.view.Gravity.CENTER);
+            LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            tp.topMargin = dp(10);
+            empty.addView(t, tp);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            lp.topMargin = dp(8);
+            content.addView(empty, lp);
+            return;
+        }
+
+        for (int i = 0; i < schedules.length(); i++) {
+            final JSONObject row = Common.obj(schedules, i);
+            if (row == null) continue;
+            final String scheduleId = Ui.str(row, "scheduleId");
+            final int filled = Ui.intVal(row, "filled", 0);
+
+            LinearLayout card = Ui.card(host);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            lp.topMargin = dp(10);
+
+            LinearLayout head = Ui.row(host);
+            head.setGravity(android.view.Gravity.TOP);
+            LinearLayout box = Ui.iconBox(host, R.drawable.ic_schedule, 34, 18,
+                    Common.iconTileBg(R.drawable.ic_schedule), Common.iconTileTint(R.drawable.ic_schedule));
+            LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(dp(34), dp(34));
+            blp.rightMargin = dp(10);
+            head.addView(box, blp);
+
+            LinearLayout col = Ui.column(host, 0);
+            LinearLayout titleRow = Ui.row(host);
+            titleRow.addView(Ui.text(host, Ui.str(row, "mapel"), 15, Ui.TEXT, true));
+            TextView chip = Common.chip(host, Ui.str(row, "classroom"));
+            LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            cp.leftMargin = dp(8);
+            titleRow.addView(chip, cp);
+            col.addView(titleRow);
+
+            String meta = "Jam ke-" + Ui.intVal(row, "jamKe", 0) + " · "
+                    + Ui.str(row, "jamMulai") + "-" + Ui.str(row, "jamSelesai");
+            if (api.isAdmin() && Ui.str(row, "teacherName").length() > 0) {
+                meta += " · " + Ui.str(row, "teacherName");
+            }
+            TextView metaView = Ui.text(host, meta, 12, Ui.MUTED, false);
+            LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            mlp.topMargin = dp(4);
+            col.addView(metaView, mlp);
+
+            TextView status = filled > 0
+                    ? Ui.badge(host, "Sudah diisi (" + filled + " siswa)", Ui.SUCCESS_BG, Ui.SUCCESS)
+                    : Ui.badge(host, "Belum diisi", Ui.WARNING_BG, Ui.WARNING);
+            LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            slp.topMargin = dp(8);
+            col.addView(status, slp);
+            head.addView(col, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            card.addView(head);
+
+            Button action = Ui.button(host, filled > 0 ? "Edit Kehadiran" : "Isi Kehadiran", filled == 0,
+                    new View.OnClickListener() {
+                        @Override
+                        public void onClick(View v) {
+                            host.push(new AttendanceFormScreen(host, scheduleId, formDate));
+                        }
+                    });
+            Ui.setIcon(action, filled > 0 ? R.drawable.ic_edit : R.drawable.ic_attendance,
+                    filled > 0 ? Ui.PETROL : Ui.WHITE);
+            LinearLayout.LayoutParams ap = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            ap.topMargin = dp(10);
+            card.addView(action, ap);
+            content.addView(card, lp);
+        }
     }
 
     private void addBadge(LinearLayout parent, String text) {

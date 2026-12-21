@@ -29,6 +29,7 @@ import { classNaturalOrder } from "@/lib/class-order";
 import { formatPercent, monthStartISO, todayISO } from "@/lib/format";
 import { isUuid } from "@/lib/ids";
 import {
+  DAYS,
   attendanceSessionSchema,
   attendanceStatusSchema,
   journalInputSchema,
@@ -311,6 +312,43 @@ export async function handleAcademicRoutes(
     const classroomId = isAdmin && isUuid(url.searchParams.get("classroomId"))
       ? (url.searchParams.get("classroomId") as string)
       : undefined;
+    const todayNameRaw = new Intl.DateTimeFormat("id-ID", {
+      weekday: "long",
+      timeZone: "Asia/Jakarta",
+    }).format(new Date());
+    const todayName: (typeof DAYS)[number] =
+      (DAYS as readonly string[]).includes(todayNameRaw)
+        ? (todayNameRaw as (typeof DAYS)[number])
+        : "Senin";
+    const todayConds = [eq(schedules.hari, todayName)];
+    if (!isAdmin) todayConds.push(eq(schedules.teacherId, session.userId));
+    if (classroomId) todayConds.push(eq(schedules.classroomId, classroomId));
+    const [todayRows, todayFilledRows] = await Promise.all([
+      db
+        .select({
+          id: schedules.id,
+          jamKe: schedules.jamKe,
+          jamMulai: schedules.jamMulai,
+          jamSelesai: schedules.jamSelesai,
+          mapel: subjects.mapel,
+          classroom: classes.classroom,
+          teacherName: users.name,
+        })
+        .from(schedules)
+        .innerJoin(subjects, eq(schedules.mapelId, subjects.id))
+        .innerJoin(classes, eq(schedules.classroomId, classes.id))
+        .leftJoin(users, eq(schedules.teacherId, users.id))
+        .where(and(...todayConds))
+        .orderBy(asc(schedules.jamKe), ...classNaturalOrder()),
+      db
+        .select({ scheduleId: attendances.scheduleId, total: count() })
+        .from(attendances)
+        .where(eq(attendances.date, today))
+        .groupBy(attendances.scheduleId),
+    ]);
+    const todayFilledMap = new Map(
+      todayFilledRows.map((row) => [row.scheduleId, Number(row.total)]),
+    );
     const conds = [gte(attendances.date, from), lte(attendances.date, to)];
     if (!isAdmin) conds.push(eq(schedules.teacherId, session.userId));
     if (classroomId) conds.push(eq(schedules.classroomId, classroomId));
@@ -402,6 +440,18 @@ export async function handleAcademicRoutes(
         sakit: Number(row.sakit),
         izin: Number(row.izin),
         alpa: Number(row.alpa),
+      })),
+      todayDate: today,
+      todayHari: todayName,
+      todaySchedules: todayRows.map((row) => ({
+        scheduleId: row.id,
+        jamKe: row.jamKe,
+        jamMulai: row.jamMulai.slice(0, 5),
+        jamSelesai: row.jamSelesai.slice(0, 5),
+        mapel: row.mapel,
+        classroom: row.classroom,
+        teacherName: row.teacherName,
+        filled: todayFilledMap.get(row.id) ?? 0,
       })),
       ...pagingMeta(totalSessions, page, pageSize),
     });

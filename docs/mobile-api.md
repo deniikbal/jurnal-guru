@@ -78,7 +78,12 @@ Format tanggal `YYYY-MM-DD`, jam `HH:MM`.
 ## Kehadiran (admin & guru; guru hanya jadwal sendiri)
 - `GET /attendance?from=&to=&classroomId=&page=1&pageSize=10` → `{stats:{total,sessions,hadir,sakit,izin,alpa},
   items:[{scheduleId,date,hari,jamKe,jamMulai,jamSelesai,mapel,classroom,teacherName,total,hadir,sakit,izin,alpa}],
+  todayDate, todayHari,
+  todaySchedules:[{scheduleId,jamKe,jamMulai,jamSelesai,mapel,classroom,teacherName,filled}],
   total,page,totalPages,pageSize}` (total = jumlah sesi unik).
+  `todaySchedules` = jadwal yang hari-nya sama dengan hari ini (Asia/Jakarta), sudah difilter role dan
+  `classroomId`; `filled` = jumlah siswa yang presensinya sudah tersimpan untuk tanggal `todayDate`.
+  Dipakai untuk menampilkan kartu "Jadwal Hari Ini" dan tombol Isi/Edit Kehadiran.
 - `GET /attendance/session?scheduleId=&date=` → `{schedule:{id,hari,jamKe,jamMulai,jamSelesai,mapel,classroom,teacherName},
   date, existing:boolean, students:[{id,name,nis,status:"Hadir"|"Sakit"|"Izin"|"Alpa",notes}]}`
   (semua siswa kelas urut nama; default Hadir bila belum ada presensi).
