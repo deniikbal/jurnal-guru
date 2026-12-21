@@ -40,7 +40,13 @@ CSS v4**, **Drizzle ORM**, dan **Neon PostgreSQL**.
   Berikutnya, teks "Menampilkan a–b dari n siswa") dan tanpa scroll vertikal
   di dalam tabel (hanya `overflow-x-auto`). Di atas tabel ada 5 kartu
   statistik dari data penuh: Total siswa, Laki-laki, Perempuan, Kelas, dan
-  Rata-rata per kelas (grid 2 kolom di mobile, 3 di sm, 5 di lg).
+  Rata-rata per kelas (grid 2 kolom di mobile, 3 di sm, 5 di lg), masing-masing
+  dengan ikon dalam kotak warna light petrol (`bg-table-header`) dan keterangan
+  persentase/ringkasan. Tabel berada di dalam card dengan toolbar (judul
+  "Daftar Siswa" + tombol Tambah Siswa), baris berisi avatar inisial, nama +
+  NIS, badge gender, badge kelas (light petrol), kolom Dibuat/Diperbarui
+  tersembunyi di bawah `lg`, dan footer pagination terpisah garis; di bawah
+  `sm` kolom Gender disembunyikan dan gender tampil di bawah NIS.
   Halaman `/classes` memakai `ClassesManager`: tabel kolom Kelas, Wali Kelas,
   Jumlah, Aksi; form tambah/edit berisi Nama Kelas + Select Wali Kelas (guru
   dari `users` role guru, opsi "Belum ditentukan", guru nonaktif ditandai);

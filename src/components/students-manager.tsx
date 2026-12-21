@@ -2,13 +2,7 @@
 
 import { useActionState, useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import {
-  Loader2,
-  Pencil,
-  Plus,
-  Trash2,
-  UsersRound,
-} from "lucide-react";
+import { Loader2, Pencil, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import {
   deleteStudent,
@@ -26,6 +20,7 @@ import {
   PaginationNext,
   PaginationPrevious,
 } from "@/components/ui/pagination";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/confirm-dialog";
@@ -54,7 +49,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
+import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 
 export type ClassOption = { id: string; classroom: string };
 
@@ -205,6 +200,17 @@ function StudentDialog({
   );
 }
 
+function getInitials(name: string) {
+  const parts = name
+    .replace(/[^\p{L}\s.]/gu, " ")
+    .split(/\s+/)
+    .filter(Boolean);
+  if (parts.length === 0) return "?";
+  const first = parts[0][0] ?? "";
+  const last = parts.length > 1 ? (parts[parts.length - 1][0] ?? "") : "";
+  return `${first}${last}`.toUpperCase();
+}
+
 function getPageNumbers(
   currentPage: number,
   totalPages: number,
@@ -288,97 +294,131 @@ export function StudentsManager({
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-xs text-muted-foreground">
-          Total {totalItems} siswa
-        </p>
-        <Button onClick={openAdd}>
-          <Plus className="size-4" />
-          Tambah Siswa
-        </Button>
-      </div>
+      <div className="overflow-hidden rounded-md border border-foreground/30 bg-card">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-foreground/25 bg-muted px-4 py-3">
+          <div className="space-y-0.5">
+            <h2 className="text-sm font-semibold">Daftar Siswa</h2>
+            <p className="text-xs text-muted-foreground">
+              Total {totalItems} siswa · urut kelas lalu nama A–Z
+            </p>
+          </div>
+          <Button onClick={openAdd}>
+            <Plus className="size-4" aria-hidden="true" />
+            Tambah Siswa
+          </Button>
+        </div>
 
-      
-        <div className="overflow-x-auto rounded-md border border-foreground/30 bg-card">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Nama</TableHead>
-                <TableHead>Gender</TableHead>
-                <TableHead>NIS</TableHead>
-                <TableHead>Kelas</TableHead>
-                <TableHead>Dibuat</TableHead>
-                <TableHead>Diperbarui</TableHead>
-                <TableHead className="text-right">Aksi</TableHead>
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead className="h-9 pl-4">Siswa</TableHead>
+              <TableHead className="hidden h-9 sm:table-cell">Gender</TableHead>
+              <TableHead className="h-9">Kelas</TableHead>
+              <TableHead className="hidden h-9 lg:table-cell">Dibuat</TableHead>
+              <TableHead className="hidden h-9 lg:table-cell">
+                Diperbarui
+              </TableHead>
+              <TableHead className="h-9 pr-4 text-right">Aksi</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {students.length === 0 ? (
+              <TableRow className="hover:bg-transparent">
+                <TableCell colSpan={6} className="whitespace-normal p-0">
+                  <Empty className="rounded-md border-0 py-10">
+                    <EmptyHeader>
+                      <EmptyTitle>Belum ada data siswa</EmptyTitle>
+                      <EmptyDescription>
+                        Klik &ldquo;Tambah Siswa&rdquo; untuk menambahkan data
+                        pertama.
+                      </EmptyDescription>
+                    </EmptyHeader>
+                  </Empty>
+                </TableCell>
               </TableRow>
-            </TableHeader>
-            <TableBody>
-{students.length === 0 ? (
-<TableRow className="hover:bg-transparent">
-  <TableCell colSpan={7} className="whitespace-normal p-0">
-    <Empty className="rounded-md border-0 py-8">
-      <EmptyHeader>
-        <EmptyMedia variant="icon">
-          <UsersRound aria-hidden="true" />
-        </EmptyMedia>
-        <EmptyTitle>Belum ada data siswa</EmptyTitle>
-        <EmptyDescription>Klik &ldquo;Tambah Siswa&rdquo; untuk menambahkan data pertama.</EmptyDescription>
-      </EmptyHeader>
-    </Empty>
-  </TableCell>
-</TableRow>
-) : (
-students.map((student) => (
+            ) : (
+              students.map((student) => (
                 <TableRow key={student.id}>
-                  <TableCell className="font-medium">{student.name}</TableCell>
-                  <TableCell>
+                  <TableCell className="max-w-[220px] min-w-[110px] whitespace-normal py-2.5 pl-4 sm:min-w-[160px] sm:max-w-none">
+                    <div className="flex items-center gap-2.5">
+                      <Avatar className="size-8 max-[359px]:hidden">
+                        <AvatarFallback className="bg-table-header text-[11px] font-semibold text-table-header-foreground">
+                          {getInitials(student.name)}
+                        </AvatarFallback>
+                      </Avatar>
+                      <div className="min-w-0">
+                        <p className="text-sm leading-snug font-medium">
+                          {student.name}
+                        </p>
+                        <p className="text-[11px] text-muted-foreground">
+                          <span className="font-mono tabular-nums">
+                            NIS {student.nis}
+                          </span>
+                          <span className="sm:hidden">
+                            {" "}
+                            ·{" "}
+                            {student.gender === "L"
+                              ? "Laki-laki"
+                              : "Perempuan"}
+                          </span>
+                        </p>
+                      </div>
+                    </div>
+                  </TableCell>
+                  <TableCell className="hidden py-2.5 sm:table-cell">
                     <Badge variant="secondary">
                       {student.gender === "L" ? "Laki-laki" : "Perempuan"}
                     </Badge>
                   </TableCell>
-                  <TableCell>{student.nis}</TableCell>
-                  <TableCell>
-                    {student.classroomName ?? (
+                  <TableCell className="py-2.5">
+                    {student.classroomName ? (
+                      <Badge
+                        variant="outline"
+                        className="border-transparent bg-table-header text-table-header-foreground"
+                      >
+                        {student.classroomName}
+                      </Badge>
+                    ) : (
                       <span className="text-muted-foreground">-</span>
                     )}
                   </TableCell>
-                  <TableCell className="whitespace-nowrap text-muted-foreground">
+                  <TableCell className="hidden py-2.5 whitespace-nowrap text-muted-foreground lg:table-cell">
                     {formatDateTimeID(student.createdAt)}
                   </TableCell>
-                  <TableCell className="whitespace-nowrap text-muted-foreground">
+                  <TableCell className="hidden py-2.5 whitespace-nowrap text-muted-foreground lg:table-cell">
                     {formatDateTimeID(student.updatedAt)}
                   </TableCell>
-                  <TableCell className="whitespace-nowrap text-right">
+                  <TableCell className="py-2.5 pr-4 text-right whitespace-nowrap">
                     <Button
                       variant="ghost"
                       size="icon-xs"
-                      aria-label="Edit siswa"
+                      aria-label={`Edit siswa ${student.name}`}
                       title="Edit"
                       onClick={() => openEdit(student)}
                     >
-                      <Pencil className="size-4" />
+                      <Pencil className="size-4" aria-hidden="true" />
                     </Button>
                     <Button
                       variant="ghost"
                       size="icon-xs"
-                      aria-label="Hapus siswa"
+                      aria-label={`Hapus siswa ${student.name}`}
                       title="Hapus"
                       onClick={() => setDeleteTarget(student)}
                     >
-                      <Trash2 className="size-4" />
+                      <Trash2 className="size-4" aria-hidden="true" />
                     </Button>
                   </TableCell>
                 </TableRow>
               ))
-)}
-</TableBody>
-          </Table>
-        </div>
+            )}
+          </TableBody>
+        </Table>
 
       {totalItems > 0 && (
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-3 border-t border-foreground/25 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-xs text-muted-foreground">
-            Menampilkan {firstItem}–{lastItem} dari {totalItems} siswa
+            Menampilkan <span className="font-medium text-foreground">{firstItem}–{lastItem}</span> dari{" "}
+            <span className="font-medium text-foreground">{totalItems}</span> siswa
           </p>
           <Pagination className="mx-0 w-auto justify-start sm:justify-end">
             <PaginationContent>
@@ -432,6 +472,7 @@ students.map((student) => (
           </Pagination>
         </div>
       )}
+      </div>
 
       <ConfirmDialog
         open={deleteTarget !== null}
