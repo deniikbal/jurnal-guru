@@ -11,9 +11,14 @@ CSS v4**, **Drizzle ORM**, dan **Neon PostgreSQL**.
 
 - Login berbasis email + password (session HttpOnly cookie, JWT HS256, bcrypt)
 - **Menu Kegiatan lama dihapus**: route `/activities`, halaman, form, dan
-  komponen aksinya sudah dihapus (404). Dashboard memakai ringkasan
-  **Jurnal Harian** (jurnal bulan ini, total jurnal, jurnal dengan penilaian,
-  dan tabel jurnal terbaru).
+  komponen aksinya sudah dihapus (404). Dashboard memakai gaya UI seperti
+  halaman Siswa: **5 kartu statistik berikon** (admin: Guru aktif, Jurnal
+  bulan ini, Total jurnal, Dengan penilaian, Tanpa penilaian; guru: Jurnal
+  hari ini, Jurnal bulan ini, Total jurnal, Dengan penilaian, Tanpa
+  penilaian — dengan persentase dari total) dan card ber-toolbar **Jurnal
+  Terbaru** (6 jurnal terakhir, baris ber-ikon kalender, mapel + badge kelas
+  light petrol, tanggal · jam · guru, materi, badge Ada/Tanpa penilaian,
+  tombol Lihat semua).
 - **Admin**: dashboard semua guru, kelola akun guru (tambah, reset password,
   aktif/nonaktif).
 - **Laporan (`/reports`, admin)**: filter otomatis Kelas (default kelas

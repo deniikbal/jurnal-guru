@@ -1,6 +1,13 @@
 import Link from "next/link";
 import { and, count, desc, eq, gte, lte } from "drizzle-orm";
-import { BookOpen } from "lucide-react";
+import {
+  BookOpen,
+  CalendarDays,
+  ClipboardList,
+  FileText,
+  GraduationCap,
+  NotebookPen,
+} from "lucide-react";
 import { requireSession } from "@/lib/auth";
 import { countTeachers } from "@/lib/queries";
 import { db } from "@/lib/db";
@@ -20,28 +27,13 @@ import {
 } from "@/lib/format";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import {
   Empty,
   EmptyDescription,
   EmptyHeader,
-  EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 
 export default async function DashboardPage() {
   const session = await requireSession();
@@ -53,7 +45,7 @@ export default async function DashboardPage() {
     ? undefined
     : eq(schedules.teacherId, session.userId);
 
-  const [monthRows, totalRows, assessedRows, recent, teachers] =
+  const [monthRows, totalRows, assessedRows, todayRows, recent, teachers] =
     await Promise.all([
       db
         .select({ value: count() })
@@ -76,6 +68,11 @@ export default async function DashboardPage() {
         .from(journals)
         .innerJoin(schedules, eq(journals.scheduleId, schedules.id))
         .where(and(eq(journals.hasAssessment, true), ownerFilter)),
+      db
+        .select({ value: count() })
+        .from(journals)
+        .innerJoin(schedules, eq(journals.scheduleId, schedules.id))
+        .where(and(eq(journals.date, today), ownerFilter)),
       db
         .select({
           id: journals.id,
@@ -104,43 +101,82 @@ export default async function DashboardPage() {
   const monthCount = Number(monthRows[0]?.value ?? 0);
   const totalCount = Number(totalRows[0]?.value ?? 0);
   const assessedCount = Number(assessedRows[0]?.value ?? 0);
+  const todayCount = Number(todayRows[0]?.value ?? 0);
+  const withoutCount = Math.max(0, totalCount - assessedCount);
+
+  const pctTotal = (value: number) =>
+    totalCount > 0
+      ? `${((value / totalCount) * 100).toFixed(1)}% dari total`
+      : "Belum ada jurnal";
 
   const cards = isAdmin
     ? [
-        { label: "Guru aktif", value: teachers, desc: "Akun guru yang aktif" },
+        {
+          label: "Guru aktif",
+          value: String(teachers),
+          hint: "Akun guru yang aktif",
+          icon: GraduationCap,
+        },
         {
           label: "Jurnal bulan ini",
-          value: monthCount,
-          desc: `${formatDateID(monthStart)} – ${formatDateID(today)}`,
+          value: String(monthCount),
+          hint: `${formatDateID(monthStart)} – ${formatDateID(today)}`,
+          icon: NotebookPen,
         },
         {
           label: "Total jurnal",
-          value: totalCount,
-          desc: "Seluruh jurnal yang tercatat",
+          value: String(totalCount),
+          hint: "Seluruh jurnal tercatat",
+          icon: BookOpen,
+        },
+        {
+          label: "Dengan penilaian",
+          value: String(assessedCount),
+          hint: pctTotal(assessedCount),
+          icon: ClipboardList,
+        },
+        {
+          label: "Tanpa penilaian",
+          value: String(withoutCount),
+          hint: pctTotal(withoutCount),
+          icon: FileText,
         },
       ]
     : [
         {
+          label: "Jurnal hari ini",
+          value: String(todayCount),
+          hint: "Diisi hari ini",
+          icon: CalendarDays,
+        },
+        {
           label: "Jurnal bulan ini",
-          value: monthCount,
-          desc: `${formatDateID(monthStart)} – ${formatDateID(today)}`,
+          value: String(monthCount),
+          hint: `${formatDateID(monthStart)} – ${formatDateID(today)}`,
+          icon: NotebookPen,
         },
         {
           label: "Total jurnal",
-          value: totalCount,
-          desc: "Seluruh jurnal yang tercatat",
+          value: String(totalCount),
+          hint: "Seluruh jurnal tercatat",
+          icon: BookOpen,
         },
         {
           label: "Dengan penilaian",
-          value: assessedCount,
-          desc: "Jurnal yang punya nilai siswa",
+          value: String(assessedCount),
+          hint: pctTotal(assessedCount),
+          icon: ClipboardList,
+        },
+        {
+          label: "Tanpa penilaian",
+          value: String(withoutCount),
+          hint: pctTotal(withoutCount),
+          icon: FileText,
         },
       ];
 
-  const columnCount = isAdmin ? 7 : 6;
-
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-xl font-semibold">Dashboard</h1>
@@ -156,109 +192,115 @@ export default async function DashboardPage() {
         </Button>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-3">
-        {cards.map((card) => (
-          <Card key={card.label}>
-            <CardHeader className="pb-2">
-              <CardDescription>{card.label}</CardDescription>
-              <CardTitle className="text-2xl tabular-nums">
-                {card.value}
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <p className="text-xs text-muted-foreground">{card.desc}</p>
-            </CardContent>
-          </Card>
-        ))}
+      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
+        {cards.map((card, index) => {
+          const Icon = card.icon;
+          return (
+            <Card
+              key={card.label}
+              className={index === 4 ? "col-span-2 sm:col-span-1" : undefined}
+            >
+              <CardContent className="flex items-start justify-between gap-3">
+                <div className="min-w-0 space-y-1">
+                  <p className="text-xs font-medium text-muted-foreground">
+                    {card.label}
+                  </p>
+                  <p className="text-2xl leading-none font-semibold tabular-nums">
+                    {card.value}
+                  </p>
+                  <p className="text-[11px] text-muted-foreground">
+                    {card.hint}
+                  </p>
+                </div>
+                <span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-table-header text-table-header-foreground">
+                  <Icon className="size-4" aria-hidden="true" />
+                </span>
+              </CardContent>
+            </Card>
+          );
+        })}
       </div>
 
-      <div className="space-y-3">
-        <div className="flex items-center justify-between">
-          <h2 className="text-sm font-semibold">Jurnal terbaru</h2>
-          <Button asChild variant="link" size="sm">
+      <section className="overflow-hidden rounded-md border border-foreground/30 bg-card">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-foreground/25 bg-muted px-4 py-3">
+          <div className="space-y-0.5">
+            <h2 className="text-sm font-semibold">Jurnal Terbaru</h2>
+            <p className="text-xs text-muted-foreground">
+              {recent.length} jurnal terakhir · urut tanggal terbaru
+            </p>
+          </div>
+          <Button asChild variant="outline" size="sm">
             <Link href="/journals">Lihat semua</Link>
           </Button>
         </div>
-        <div className="overflow-x-auto max-h-[70vh] overflow-y-auto rounded-md border border-foreground/30 bg-card">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Tanggal</TableHead>
-                <TableHead>Jam ke</TableHead>
-                <TableHead>Mata Pelajaran</TableHead>
-                <TableHead>Kelas</TableHead>
-                {isAdmin && <TableHead>Guru</TableHead>}
-                <TableHead>Materi</TableHead>
-                <TableHead>Penilaian</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {recent.length === 0 ? (
-                <TableRow className="hover:bg-transparent">
-                  <TableCell
-                    colSpan={columnCount}
-                    className="whitespace-normal p-0"
-                  >
-                    <Empty className="rounded-md border-0 py-8">
-                      <EmptyHeader>
-                        <EmptyMedia variant="icon">
-                          <BookOpen aria-hidden="true" />
-                        </EmptyMedia>
-                        <EmptyTitle>Belum ada jurnal</EmptyTitle>
-                        <EmptyDescription>
-                          Buka menu Jurnal Harian, pilih jadwal dan tanggal,
-                          lalu isi materi kegiatannya.
-                        </EmptyDescription>
-                      </EmptyHeader>
-                    </Empty>
-                  </TableCell>
-                </TableRow>
-              ) : (
-                recent.map((row) => (
-                  <TableRow key={row.id}>
-                    <TableCell className="whitespace-nowrap">
-                      {formatDateID(row.date)}
-                    </TableCell>
-                    <TableCell>
-                      <Badge variant="secondary">{row.jamKe}</Badge>
-                    </TableCell>
-                    <TableCell>{row.mapel}</TableCell>
-                    <TableCell>{row.classroom}</TableCell>
-                    {isAdmin && (
-                      <TableCell>
-                        {row.teacherName ?? (
-                          <span className="text-muted-foreground">-</span>
-                        )}
-                      </TableCell>
-                    )}
-                    <TableCell
-                      className="max-w-[260px] truncate"
-                      title={row.materi}
-                    >
+
+        {recent.length === 0 ? (
+          <Empty className="rounded-md border-0 py-10">
+            <EmptyHeader>
+              <EmptyTitle>Belum ada jurnal</EmptyTitle>
+              <EmptyDescription>
+                Buka menu Jurnal Harian, pilih jadwal dan tanggal, lalu isi
+                materi kegiatannya.
+              </EmptyDescription>
+            </EmptyHeader>
+          </Empty>
+        ) : (
+          <ul className="divide-y divide-foreground/15">
+            {recent.map((row) => (
+              <li
+                key={row.id}
+                className="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-start sm:justify-between"
+              >
+                <div className="flex min-w-0 items-start gap-3">
+                  <span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-table-header text-table-header-foreground">
+                    <CalendarDays className="size-4" aria-hidden="true" />
+                  </span>
+                  <div className="min-w-0 space-y-1">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <p className="text-sm leading-snug font-semibold">
+                        {row.mapel}
+                      </p>
+                      <Badge
+                        variant="outline"
+                        className="border-transparent bg-table-header text-table-header-foreground"
+                      >
+                        {row.classroom}
+                      </Badge>
+                    </div>
+                    <p className="text-xs text-muted-foreground">
+                      <span className="font-medium text-foreground">
+                        {formatDateID(row.date)}
+                      </span>{" "}
+                      · Jam ke-{row.jamKe}
+                      {isAdmin && row.teacherName
+                        ? ` · ${row.teacherName}`
+                        : ""}
+                    </p>
+                    <p className="line-clamp-2 pt-1 text-sm text-foreground/90">
                       {row.materi}
-                    </TableCell>
-                    <TableCell>
-                      {row.hasAssessment ? (
-                        <div className="space-y-0.5">
-                          <Badge variant="secondary">Ada</Badge>
-                          <p className="text-xs whitespace-nowrap text-muted-foreground">
-                            {row.assessmentName ?? "Penilaian"}
-                            {row.assessmentWeight != null
-                              ? ` (${formatPercent(row.assessmentWeight)})`
-                              : ""}
-                          </p>
-                        </div>
-                      ) : (
-                        <Badge variant="outline">Tidak</Badge>
-                      )}
-                    </TableCell>
-                  </TableRow>
-                ))
-              )}
-            </TableBody>
-          </Table>
-        </div>
-      </div>
+                    </p>
+                  </div>
+                </div>
+                <div className="flex shrink-0 flex-col items-start gap-1.5 sm:items-end">
+                  {row.hasAssessment ? (
+                    <Badge variant="secondary">Ada penilaian</Badge>
+                  ) : (
+                    <Badge variant="outline">Tanpa penilaian</Badge>
+                  )}
+                  {row.hasAssessment && (
+                    <p className="text-xs text-muted-foreground sm:text-right">
+                      {row.assessmentName ?? "Penilaian"}
+                      {row.assessmentWeight != null
+                        ? ` (${formatPercent(row.assessmentWeight)})`
+                        : ""}
+                    </p>
+                  )}
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
     </div>
   );
 }
