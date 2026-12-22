@@ -261,8 +261,8 @@ public class Common {
         LinearLayout main = Ui.row(a);
         main.setGravity(Gravity.CENTER_VERTICAL);
 
-        LinearLayout iconBox = Ui.iconCircle(a, iconRes, 34, 18, iconTileBg(iconRes), iconTileTint(iconRes));
-        LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(Ui.dp(a, 34), Ui.dp(a, 34));
+        LinearLayout iconBox = Ui.iconBox(a, iconRes, 40, 20, iconTileBg(iconRes), iconTileTint(iconRes));
+        LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(Ui.dp(a, 40), Ui.dp(a, 40));
         ilp.rightMargin = Ui.dp(a, 10);
         main.addView(iconBox, ilp);
 

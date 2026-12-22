@@ -1,5 +1,7 @@
 package id.my.bethari.jurnal;
 
+import android.os.Handler;
+import android.os.Looper;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -10,9 +12,32 @@ import android.widget.TextView;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
+import java.util.Calendar;
+
+/** Beranda gaya portal Rekapin: sapaan, kartu "Hari ini" (jam besar + pil status), statistik, menu. */
 public class DashboardScreen extends Screen {
     private LinearLayout content;
     private ScrollView scroll;
+    private TextView clockView;
+    private final Handler tickHandler = new Handler(Looper.getMainLooper());
+    private boolean ticking = false;
+
+    private final Runnable tickRunnable = new Runnable() {
+        @Override
+        public void run() {
+            if (!ticking || clockView == null) return;
+            Calendar now = Calendar.getInstance();
+            String hh = pad(now.get(Calendar.HOUR_OF_DAY));
+            String mm = pad(now.get(Calendar.MINUTE));
+            String ss = pad(now.get(Calendar.SECOND));
+            clockView.setText(hh + ":" + mm + ":" + ss);
+            tickHandler.postDelayed(this, 1000L);
+        }
+    };
+
+    private static String pad(int v) {
+        return v < 10 ? "0" + v : String.valueOf(v);
+    }
 
     public DashboardScreen(MainActivity host) {
         super(host);
@@ -20,7 +45,7 @@ public class DashboardScreen extends Screen {
 
     @Override
     public String title() {
-        return "Dashboard";
+        return "Beranda";
     }
 
     @Override
@@ -32,6 +57,12 @@ public class DashboardScreen extends Screen {
         scroll = Ui.scroll(host, page);
         load();
         return scroll;
+    }
+
+    @Override
+    public void onDestroy() {
+        ticking = false;
+        tickHandler.removeCallbacks(tickRunnable);
     }
 
     private void load() {
@@ -58,60 +89,194 @@ public class DashboardScreen extends Screen {
         });
     }
 
+    private void startClock() {
+        clockView = new TextView(host);
+        clockView.setTextSize(25);
+        clockView.setTextColor(Ui.TEXT);
+        clockView.setTypeface(android.graphics.Typeface.MONOSPACE, android.graphics.Typeface.BOLD);
+        clockView.setIncludeFontPadding(false);
+        ticking = true;
+        tickHandler.post(tickRunnable);
+    }
+
+    private static String greeting() {
+        int h = Calendar.getInstance().get(Calendar.HOUR_OF_DAY);
+        if (h < 11) return "Selamat pagi,";
+        if (h < 15) return "Selamat siang,";
+        if (h < 18) return "Selamat sore,";
+        return "Selamat malam,";
+    }
+
     private void render(JSONObject body) {
         JSONObject stats = body.optJSONObject("stats");
         if (stats == null) stats = new JSONObject();
+        JSONArray todaySchedule = body.optJSONArray("todaySchedule");
+        int todayMissing = Ui.intVal(body, "todayMissing", 0);
+        int scheduleCount = todaySchedule == null ? 0 : todaySchedule.length();
+        int filled = Math.max(0, scheduleCount - todayMissing);
 
-        // Kartu sapaan
-        LinearLayout hero = new LinearLayout(host);
-        hero.setOrientation(LinearLayout.HORIZONTAL);
-        hero.setGravity(Gravity.CENTER_VERTICAL);
-        hero.setBackground(Ui.round(host, Ui.PETROL, 0, 12));
-        int hp = dp(14);
-        hero.setPadding(hp, hp, hp, hp);
-        hero.setElevation(dp(1));
+        // ===== Kartu sapaan (greeting) =====
+        LinearLayout greet = Ui.card(host);
+        greet.setPadding(dp(14), dp(12), dp(14), dp(12));
+        LinearLayout greetMain = Ui.row(host);
+        greetMain.setGravity(Gravity.CENTER_VERTICAL);
 
-        LinearLayout heroCol = Ui.column(host, 0);
-        heroCol.addView(Ui.text(host, "Selamat datang,", 11.5f, 0xD9FFFFFF, false));
-        TextView nameView = Ui.text(host, api.userName(), 18, Ui.WHITE, true);
+        String name = api.userName();
+        String initials = initialsOf(name);
+        TextView avatar = new TextView(host);
+        avatar.setText(initials);
+        avatar.setTextSize(18);
+        avatar.setTextColor(Ui.PETROL);
+        avatar.setTypeface(Ui.fontBold(host));
+        avatar.setGravity(Gravity.CENTER);
+        avatar.setBackground(Ui.round(host, Ui.PETROL_SOFT, 0, 28));
+        LinearLayout.LayoutParams alp = new LinearLayout.LayoutParams(dp(56), dp(56));
+        alp.rightMargin = dp(12);
+        greetMain.addView(avatar, alp);
+
+        LinearLayout greetCol = Ui.column(host, 0);
+        greetCol.addView(Ui.text(host, greeting(), 11.5f, Ui.HINT, false));
+        TextView nameView = Ui.text(host, name, 17, Ui.TEXT, true);
         nameView.setTypeface(Ui.fontBold(host));
-        nameView.setLineSpacing(0, 1.1f);
-        LinearLayout.LayoutParams nlp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        nlp.topMargin = dp(2);
-        heroCol.addView(nameView, nlp);
-        TextView roleView = Ui.badge(host, api.isAdmin() ? "Administrator" : "Guru", Ui.TILE_AMBER, Ui.WARNING);
+        nameView.setSingleLine(true);
+        nameView.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        greetCol.addView(nameView);
         LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        rlp.topMargin = dp(5);
-        heroCol.addView(roleView, rlp);
+        rlp.topMargin = dp(4);
+        greetCol.addView(Ui.badge(host, api.isAdmin() ? "Administrator" : "Guru",
+                Ui.PETROL_SOFT, Ui.PETROL), rlp);
+        greetMain.addView(greetCol, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        greet.addView(greetMain);
 
-        JSONObject nextSchedule = body.optJSONObject("nextSchedule");
-        TextView scheduleView = Ui.text(host,
-                nextSchedule != null
-                        ? "Jadwal berikutnya: " + Ui.str(nextSchedule, "mapel") + " · " + Ui.str(nextSchedule, "classroom")
-                        + " · Jam ke-" + Ui.intVal(nextSchedule, "jamKe", 0)
-                        + " · " + Ui.str(nextSchedule, "jamMulai") + "–" + Ui.str(nextSchedule, "jamSelesai")
-                        : "Belum ada jadwal hari ini.",
-                11.5f, 0xD9FFFFFF, false);
-        scheduleView.setMaxLines(2);
-        scheduleView.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(
+        TextView dateBadge = Ui.text(host, Ui.longDate(Common.today()), 11, Ui.MUTED, false);
+        LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        slp.topMargin = dp(5);
-        heroCol.addView(scheduleView, slp);
+        dlp.topMargin = dp(8);
+        greet.addView(dateBadge, dlp);
+        content.addView(greet);
 
-        hero.addView(heroCol, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        // ===== Kartu "Hari ini": jam besar + status jurnal =====
+        LinearLayout hero = Ui.card(host);
+        hero.setPadding(dp(16), dp(14), dp(16), dp(0));
 
-        LinearLayout heroIcon = Ui.iconBox(host, R.drawable.ic_dashboard, 40, 21, 0x26FFFFFF, Ui.WHITE);
-        LinearLayout.LayoutParams hilp = new LinearLayout.LayoutParams(dp(40), dp(40));
-        hilp.leftMargin = dp(10);
-        hero.addView(heroIcon, hilp);
-        content.addView(hero);
+        LinearLayout heroTop = Ui.row(host);
+        LinearLayout heroLeft = Ui.column(host, 0);
+        heroLeft.addView(sectionLbl("HARI INI"));
+        TextView dateView = Ui.text(host, Ui.longDate(Common.today()), 14, Ui.TEXT, true);
+        LinearLayout.LayoutParams dvp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        dvp.topMargin = dp(2);
+        heroLeft.addView(dateView, dvp);
+        heroTop.addView(heroLeft, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
-        LinearLayout heroActions = Ui.row(host);
-        heroActions.setGravity(Gravity.END);
-        heroActions.addView(Ui.smallButton(host, "Isi jurnal", new View.OnClickListener() {
+        LinearLayout heroRight = Ui.column(host, 0);
+        heroRight.setGravity(Gravity.END);
+        heroRight.addView(rightLbl("WAKTU WIB"));
+        startClock();
+        LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        clp.topMargin = dp(2);
+        heroRight.addView(clockView, clp);
+        heroTop.addView(heroRight, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        hero.addView(heroTop);
+
+        // Pil status jurnal (gaya a-status portal: titik warna + teks)
+        LinearLayout pillRow = Ui.row(host);
+        pillRow.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        plp.topMargin = dp(12);
+
+        int accent;
+        String pillText;
+        String pillSub;
+        int tileBg;
+        int tileIcon;
+        if (scheduleCount == 0) {
+            accent = Ui.MUTED;
+            tileBg = Ui.MUTED_BG;
+            tileIcon = Ui.MUTED;
+            pillText = "Tidak ada jadwal";
+            pillSub = "Tidak ada jadwal mengajar hari ini.";
+        } else if (todayMissing > 0) {
+            accent = Ui.WARNING;
+            tileBg = Ui.WARNING_BG;
+            tileIcon = Ui.WARNING;
+            pillText = "Belum lengkap";
+            pillSub = todayMissing + " jadwal belum diisi jurnal.";
+        } else {
+            accent = Ui.SUCCESS;
+            tileBg = Ui.SUCCESS_BG;
+            tileIcon = Ui.SUCCESS;
+            pillText = "Jurnal lengkap";
+            pillSub = "Semua jadwal sudah diisi jurnal. Kerja bagus!";
+        }
+
+        View dot = new View(host);
+        dot.setBackground(Ui.round(host, accent, 0, 4));
+        LinearLayout.LayoutParams dotLp = new LinearLayout.LayoutParams(dp(8), dp(8));
+        dotLp.rightMargin = dp(6);
+        pillRow.addView(dot, dotLp);
+        TextView pill = Ui.text(host, pillText, 14, accent, true);
+        pill.setTypeface(Ui.fontBold(host));
+        pillRow.addView(pill);
+        hero.addView(pillRow, plp);
+
+        LinearLayout pillSubRow = Ui.row(host);
+        TextView pillSubView = Ui.text(host, pillSub, 11.5f, Ui.MUTED, false);
+        LinearLayout.LayoutParams pslp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        pslp.topMargin = dp(2);
+        pillSubRow.addView(pillSubView, pslp);
+        hero.addView(pillSubRow, pslp);
+
+        LinearLayout heroBody = Ui.row(host);
+        heroBody.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout.LayoutParams hblp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        hblp.topMargin = dp(10);
+        heroBody.addView(Ui.iconBox(host, R.drawable.ic_journal, 40, 20, tileBg, tileIcon),
+                new LinearLayout.LayoutParams(dp(40), dp(40)));
+
+        LinearLayout infoCol = Ui.column(host, 0);
+        LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        ilp.leftMargin = dp(10);
+        JSONObject nextSchedule = body.optJSONObject("nextSchedule");
+        TextView next = Ui.text(host, nextSchedule != null
+                        ? "Jadwal berikutnya: " + Ui.str(nextSchedule, "mapel") + " · "
+                        + Ui.str(nextSchedule, "classroom") + " · Jam ke-"
+                        + Ui.intVal(nextSchedule, "jamKe", 0) + " · "
+                        + Ui.str(nextSchedule, "jamMulai") + "–" + Ui.str(nextSchedule, "jamSelesai")
+                        : "Belum ada jadwal lagi hari ini.",
+                11.5f, Ui.MUTED, false);
+        next.setMaxLines(2);
+        next.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        infoCol.addView(next);
+        TextView filledView = Ui.text(host, "Jurnal terisi hari ini: " + filled + " dari "
+                + scheduleCount + " jadwal", 11.5f, Ui.MUTED, false);
+        LinearLayout.LayoutParams flp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        flp.topMargin = dp(2);
+        infoCol.addView(filledView, flp);
+        heroBody.addView(infoCol, ilp);
+        hero.addView(heroBody, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        // Garis perforasi tiket
+        View perf = new View(host);
+        perf.setBackgroundResource(R.drawable.a_perf);
+        LinearLayout.LayoutParams perfp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(2));
+        perfp.topMargin = dp(10);
+        hero.addView(perf, perfp);
+
+        LinearLayout actions = Ui.row(host);
+        actions.setGravity(Gravity.END);
+        actions.setPadding(0, dp(8), 0, dp(10));
+        actions.addView(Ui.smallButton(host, "Isi jurnal", new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 host.openModule("Jurnal Harian");
@@ -120,40 +285,37 @@ public class DashboardScreen extends Screen {
         LinearLayout.LayoutParams klp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         klp.leftMargin = dp(6);
-        heroActions.addView(Ui.smallButton(host, "Isi kehadiran", new View.OnClickListener() {
+        actions.addView(Ui.smallButton(host, "Isi kehadiran", new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 host.openModule("Kehadiran");
             }
         }), klp);
-        LinearLayout.LayoutParams halp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        halp.topMargin = dp(6);
-        content.addView(heroActions, halp);
+        hero.addView(actions, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        content.addView(hero);
 
-        // Jadwal hari ini: status pengisian jurnal + aksi cepat.
-        JSONArray todaySchedule = body.optJSONArray("todaySchedule");
-        int todayMissing = Ui.intVal(body, "todayMissing", 0);
+        // ===== Jadwal hari ini =====
         Common.addSectionHeader(host, content, "Jadwal Hari Ini",
-                todaySchedule == null || todaySchedule.length() == 0
+                scheduleCount == 0
                         ? "Tidak ada jadwal mengajar hari ini."
                         : (todayMissing > 0
-                                ? todayMissing + " jadwal belum diisi jurnal — ketuk kartu untuk mengisi."
-                                : "Semua jadwal sudah diisi jurnal. Kerja bagus!"));
+                        ? todayMissing + " jadwal belum diisi jurnal — ketuk kartu untuk mengisi."
+                        : "Semua jadwal sudah diisi jurnal."));
         if (todaySchedule != null) {
             for (int i = 0; i < todaySchedule.length(); i++) {
                 final JSONObject row = Common.obj(todaySchedule, i);
                 if (row == null) continue;
                 final String scheduleId = Ui.str(row, "scheduleId");
-                boolean filled = row.optBoolean("hasJournal", false);
+                boolean isFilled = row.optBoolean("hasJournal", false);
                 String teacher = Ui.str(row, "teacherName");
                 String subtitle = "Jam ke-" + Ui.intVal(row, "jamKe", 0)
                         + " · " + Ui.str(row, "jamMulai") + "–" + Ui.str(row, "jamSelesai")
                         + " · " + Ui.str(row, "classroom")
                         + (api.isAdmin() && teacher.length() > 0 ? " · " + teacher : "");
-                TextView status = Ui.badge(host, filled ? "Sudah diisi" : "Belum diisi",
-                        filled ? Ui.SUCCESS_BG : Ui.WARNING_BG,
-                        filled ? Ui.SUCCESS : Ui.WARNING);
+                TextView status = Ui.badge(host, isFilled ? "Sudah diisi" : "Belum diisi",
+                        isFilled ? Ui.SUCCESS_BG : Ui.WARNING_BG,
+                        isFilled ? Ui.SUCCESS : Ui.WARNING);
                 LinearLayout card = Common.listCard(host, R.drawable.ic_journal,
                         Ui.str(row, "mapel"), subtitle, status,
                         new View.OnClickListener() {
@@ -169,6 +331,7 @@ public class DashboardScreen extends Screen {
             }
         }
 
+        // ===== Ringkasan =====
         int total = Ui.intVal(stats, "totalJournals", 0);
         int assessed = Ui.intVal(stats, "assessedJournals", 0);
         int todayCount = Ui.intVal(stats, "todayJournals", 0);
@@ -209,19 +372,7 @@ public class DashboardScreen extends Screen {
                 api.isAdmin() ? "Statistik jurnal dan akun guru." : "Aktivitas jurnal mengajar Anda.");
         Common.addStats(host, content, labels, values, hints, icons);
 
-        LinearLayout refreshRow = Ui.row(host);
-        refreshRow.setGravity(Gravity.END);
-        LinearLayout.LayoutParams rrp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        rrp.topMargin = dp(6);
-        refreshRow.addView(Ui.smallButton(host, "Muat ulang", new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                load();
-            }
-        }));
-        content.addView(refreshRow, rrp);
-
+        // ===== Menu grid =====
         Common.addSectionHeader(host, content, "Menu", "Pilih modul untuk membuka data dan transaksi.");
         String[] modulesAdmin = {"Kehadiran", "Jadwal", "Jurnal", "Penilaian", "Siswa", "Kelas",
                 "Laporan", "Semua Fitur"};
@@ -263,6 +414,7 @@ public class DashboardScreen extends Screen {
         menuLp.topMargin = dp(8);
         content.addView(menuCard, menuLp);
 
+        // ===== Jurnal terbaru =====
         Common.addSectionHeader(host, content, "Jurnal Terbaru", "6 jurnal terakhir · urut tanggal terbaru.");
         JSONArray recent = Common.arr(body, "recent");
         if (recent.length() == 0) {
@@ -280,9 +432,9 @@ public class DashboardScreen extends Screen {
                 LinearLayout main = Ui.row(host);
                 main.setGravity(Gravity.TOP);
                 LinearLayout icon = Ui.iconBox(host, R.drawable.ic_journal, 30, 16, Ui.TILE_PETROL, Ui.PETROL);
-                LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(dp(30), dp(30));
-                ilp.rightMargin = dp(8);
-                main.addView(icon, ilp);
+                LinearLayout.LayoutParams jilp = new LinearLayout.LayoutParams(dp(30), dp(30));
+                jilp.rightMargin = dp(8);
+                main.addView(icon, jilp);
 
                 LinearLayout col = Ui.column(host, 0);
                 LinearLayout head = Ui.row(host);
@@ -338,5 +490,42 @@ public class DashboardScreen extends Screen {
                 content.addView(card, lp);
             }
         }
+
+        LinearLayout refreshRow = Ui.row(host);
+        refreshRow.setGravity(Gravity.END);
+        LinearLayout.LayoutParams rrp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        rrp.topMargin = dp(6);
+        refreshRow.addView(Ui.smallButton(host, "Muat ulang", new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                load();
+            }
+        }));
+        content.addView(refreshRow, rrp);
+    }
+
+    private TextView sectionLbl(String s) {
+        TextView t = Ui.text(host, s, 10, Ui.PETROL, true);
+        t.setLetterSpacing(0.16f);
+        return t;
+    }
+
+    private TextView rightLbl(String s) {
+        TextView t = sectionLbl(s);
+        t.setGravity(Gravity.END);
+        return t;
+    }
+
+    private static String initialsOf(String name) {
+        if (name == null || name.trim().length() == 0) return "-";
+        String[] parts = name.trim().split("\\s+");
+        StringBuilder sb = new StringBuilder();
+        if (parts.length >= 2) {
+            sb.append(parts[0].charAt(0)).append(parts[parts.length - 1].charAt(0));
+        } else if (parts[0].length() > 0) {
+            sb.append(parts[0].charAt(0));
+        }
+        return sb.toString().toUpperCase();
     }
 }

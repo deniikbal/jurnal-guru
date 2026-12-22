@@ -26,7 +26,7 @@ public class MainActivity extends Activity {
     private FrameLayout content;
     private LinearLayout bottomBar;
     private static final String[] BOTTOM_LABELS =
-            {"Beranda", "Jadwal", "Kehadiran", "Jurnal", "Penilaian", "Lainnya"};
+            {"Beranda", "Jadwal", "Presensi", "Jurnal", "Lainnya"};
     private final View[] bottomItems = new View[BOTTOM_LABELS.length];
     private LinearLayout header;
     private TextView titleView;
@@ -65,16 +65,16 @@ public class MainActivity extends Activity {
         LinearLayout col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);
 
+        // Topbar portal: terang di atas latar halaman, ikon & judul gelap.
         header = new LinearLayout(this);
         header.setOrientation(LinearLayout.HORIZONTAL);
-        header.setBackgroundColor(Ui.PETROL);
+        header.setBackgroundColor(Ui.PAGE_BG);
         header.setGravity(android.view.Gravity.CENTER_VERTICAL);
-        header.setPadding(dp(2), 0, dp(2), 0);
-        header.setElevation(dp(2));
+        header.setPadding(dp(2), dp(4), dp(2), dp(4));
 
         backView = new ImageView(this);
         backView.setImageResource(R.drawable.ic_nav_back);
-        backView.setColorFilter(Ui.WHITE);
+        backView.setColorFilter(Ui.TEXT);
         backView.setScaleType(ImageView.ScaleType.CENTER);
         backView.setPadding(dp(10), dp(10), dp(10), dp(10));
         backView.setContentDescription("Kembali");
@@ -86,7 +86,7 @@ public class MainActivity extends Activity {
         });
         header.addView(backView, new LinearLayout.LayoutParams(dp(44), dp(44)));
 
-        titleView = Ui.text(this, "Jurnal Guru", 18, Ui.WHITE, true);
+        titleView = Ui.text(this, "Jurnal Guru", 18, Ui.TEXT, true);
         titleView.setTypeface(Ui.fontBold(this));
         titleView.setSingleLine(true);
         titleView.setPadding(dp(4), 0, 0, 0);
@@ -95,7 +95,7 @@ public class MainActivity extends Activity {
 
         menuView = new ImageView(this);
         menuView.setImageResource(R.drawable.ic_nav_menu);
-        menuView.setColorFilter(Ui.WHITE);
+        menuView.setColorFilter(Ui.TEXT);
         menuView.setScaleType(ImageView.ScaleType.CENTER);
         menuView.setPadding(dp(10), dp(10), dp(10), dp(10));
         menuView.setContentDescription("Menu");
@@ -117,6 +117,10 @@ public class MainActivity extends Activity {
 
         col.addView(header, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(56)));
+        View hairline = new View(this);
+        hairline.setBackgroundColor(Ui.BORDER);
+        col.addView(hairline, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, dp(1))));
 
         content = new FrameLayout(this);
         col.addView(content, new LinearLayout.LayoutParams(
@@ -124,14 +128,19 @@ public class MainActivity extends Activity {
 
         bottomBar = new LinearLayout(this);
         bottomBar.setOrientation(LinearLayout.HORIZONTAL);
-        bottomBar.setBackgroundColor(Ui.CARD);
+        bottomBar.setBackgroundColor(0xE6FFFFFF); // bg-card/92 portal
         bottomBar.setElevation(dp(3));
         for (int i = 0; i < BOTTOM_LABELS.length; i++) {
             final String label = BOTTOM_LABELS[i];
             LinearLayout item = new LinearLayout(this);
             item.setOrientation(LinearLayout.VERTICAL);
             item.setGravity(android.view.Gravity.CENTER);
-            item.setPadding(dp(2), dp(7), dp(2), dp(7));
+            item.setPadding(dp(2), dp(6), dp(2), dp(7));
+            View indicator = new View(this);
+            indicator.setBackground(Ui.round(this, Ui.PETROL, 0, 2));
+            indicator.setVisibility(View.GONE);
+            LinearLayout.LayoutParams indLp = new LinearLayout.LayoutParams(dp(18), dp(3));
+            item.addView(indicator, indLp);
             ImageView icon = new ImageView(this);
             icon.setImageResource(Common.moduleIcon(label));
             LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(dp(22), dp(22));
@@ -176,7 +185,7 @@ public class MainActivity extends Activity {
         LinearLayout overlay = new LinearLayout(this);
         overlay.setOrientation(LinearLayout.VERTICAL);
         overlay.setGravity(android.view.Gravity.CENTER);
-        overlay.setBackgroundColor(0xCCF6F4EF);
+        overlay.setBackgroundColor(0xCCF4F6FB);
         overlay.setClickable(true);
         ProgressBar pb = new ProgressBar(this);
         overlay.addView(pb);
@@ -254,8 +263,10 @@ public class MainActivity extends Activity {
             if (item == null) continue;
             boolean active = isActiveBottom(BOTTOM_LABELS[i], top);
             TextView labelView = (TextView) item.getTag();
-            ImageView icon = (ImageView) ((ViewGroup) item).getChildAt(0);
-            int color = active ? Ui.PETROL_DARK : Ui.MUTED;
+            View indicator = ((ViewGroup) item).getChildAt(0);
+            indicator.setVisibility(active ? View.VISIBLE : View.GONE);
+            ImageView icon = (ImageView) ((ViewGroup) item).getChildAt(1);
+            int color = active ? Ui.PETROL : Ui.MUTED;
             labelView.setTextColor(color);
             labelView.setTypeface(active ? Ui.fontBold(this) : labelView.getTypeface());
             icon.setColorFilter(color);
@@ -265,14 +276,11 @@ public class MainActivity extends Activity {
     private boolean isActiveBottom(String label, Screen top) {
         if ("Beranda".equals(label)) return top instanceof DashboardScreen;
         if ("Jadwal".equals(label)) return top instanceof ScheduleScreen;
-        if ("Kehadiran".equals(label)) {
+        if ("Presensi".equals(label)) {
             return top instanceof AttendanceScreen || top instanceof AttendanceFormScreen;
         }
         if ("Jurnal".equals(label)) {
             return top instanceof JournalScreen || top instanceof JournalFormScreen;
-        }
-        if ("Penilaian".equals(label)) {
-            return top instanceof AssessmentScreen || top instanceof AssessmentEntryScreen;
         }
         return false;
     }
@@ -289,7 +297,8 @@ public class MainActivity extends Activity {
             }
             return;
         }
-        String target = "Jurnal".equals(label) ? "Jurnal Harian" : label;
+        String target = "Jurnal".equals(label) ? "Jurnal Harian"
+                : "Presensi".equals(label) ? "Kehadiran" : label;
         if (isActiveBottom(label, stack.get(stack.size() - 1))) return;
         openModule(target);
     }
