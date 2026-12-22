@@ -7,6 +7,7 @@ import android.graphics.Typeface;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.AdapterView;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
@@ -64,8 +65,10 @@ public class Common {
     }
 
     public static TextView bigValue(Activity a, String value) {
+        // Gaya a-num portal Rekapin: angka monospace tebal tabular.
         TextView t = Ui.text(a, value, 21, Ui.TEXT, true);
-        t.setTypeface(Ui.fontBold(a));
+        t.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
+        t.setIncludeFontPadding(false);
         return t;
     }
 
@@ -145,8 +148,16 @@ public class Common {
         parent.addView(card, lp);
     }
 
+    /** Label seksi kecil uppercase navy — gaya a-lbl portal Rekapin. */
+    public static TextView sectionLabel(Activity a, String title) {
+        TextView t = Ui.text(a, title.toUpperCase(java.util.Locale.ROOT), 10, Ui.PETROL, true);
+        t.setLetterSpacing(0.16f);
+        return t;
+    }
+
+    /** Header seksi: label uppercase + subjudul netral (gaya portal Rekapin). */
     public static void addSectionHeader(Activity a, LinearLayout parent, String title, String subtitle) {
-        TextView t = Ui.sectionTitle(a, title);
+        TextView t = sectionLabel(a, title);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.topMargin = Ui.dp(a, 14);
@@ -374,6 +385,51 @@ public class Common {
 
     public static void setupSpinner(Spinner sp, List<String> labels, List<String> ids, String selectedId) {
         Ui.setItems(sp, labels, ids == null ? 0 : Math.max(0, ids.indexOf(selectedId)));
+    }
+
+    /** Spinner yang langsung memicu aksi saat pilihan berubah. */
+    public static void autoApplySpinner(Spinner sp, final List<String> ids, final Runnable onChange) {
+        sp.setTag(selectedId(sp, ids));
+        sp.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+            @Override
+            public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
+                String next = position >= 0 && position < ids.size() && ids.get(position) != null
+                        ? ids.get(position) : "";
+                if (next.equals(String.valueOf(sp.getTag()))) return;
+                sp.setTag(next);
+                onChange.run();
+            }
+
+            @Override
+            public void onNothingSelected(AdapterView<?> parent) {
+            }
+        });
+    }
+
+    /** Field teks yang memicu aksi setelah user berhenti mengetik. */
+    public static void autoApplyText(final EditText field, final Runnable onChange) {
+        field.addTextChangedListener(new android.text.TextWatcher() {
+            private final Runnable run = new Runnable() {
+                @Override
+                public void run() {
+                    onChange.run();
+                }
+            };
+
+            @Override
+            public void afterTextChanged(android.text.Editable s) {
+                field.removeCallbacks(run);
+                field.postDelayed(run, 350);
+            }
+
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+            }
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+            }
+        });
     }
 
     public static String selectedId(Spinner sp, List<String> ids) {

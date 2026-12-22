@@ -90,6 +90,13 @@ public class StudentsScreen extends Screen {
         });
     }
 
+    private void applyFilters() {
+        q = searchField.getText().toString().trim();
+        page = 1;
+        host.showLoading("Memuat data siswa...");
+        loadData();
+    }
+
     private void showError(final String message) {
         content.removeAllViews();
         content.addView(errorView(message, new Runnable() {
@@ -107,12 +114,14 @@ public class StudentsScreen extends Screen {
         tc.addView(Ui.sectionTitle(host, "Daftar Siswa"));
         tc.addView(Ui.muted(host, "Total " + Ui.intVal(stats, "total", 0) + " siswa · urut kelas lalu nama A–Z"));
         top.addView(tc, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        top.addView(Ui.button(host, "Tambah", true, new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                openForm(null);
-            }
-        }));
+        if (api.isAdmin()) {
+            top.addView(Ui.button(host, "Tambah", true, new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    openForm(null);
+                }
+            }));
+        }
         content.addView(top);
 
         LinearLayout summary = Ui.card(host);
@@ -131,6 +140,12 @@ public class StudentsScreen extends Screen {
         searchField = Ui.textInput(host, "Cari nama atau NIS");
         searchField.setText(q);
         Common.wrapField(host, filter, "Pencarian", searchField);
+        Common.autoApplyText(searchField, new Runnable() {
+            @Override
+            public void run() {
+                applyFilters();
+            }
+        });
         classSpinner = Ui.spinner(host);
         List<String> labels = new ArrayList<String>();
         classIds = new ArrayList<String>();
@@ -143,17 +158,14 @@ public class StudentsScreen extends Screen {
             classIds.add(Ui.str(c, "id"));
         }
         Common.setupSpinner(classSpinner, labels, classIds, classroomId);
-        Common.wrapSpinner(host, filter, "Kelas", classSpinner);
-        filter.addView(Ui.button(host, "Terapkan", true, new View.OnClickListener() {
+        Common.autoApplySpinner(classSpinner, classIds, new Runnable() {
             @Override
-            public void onClick(View v) {
-                q = searchField.getText().toString().trim();
+            public void run() {
                 classroomId = Common.selectedId(classSpinner, classIds);
-                page = 1;
-                host.showLoading("Memuat data siswa...");
-                loadData();
+                applyFilters();
             }
-        }), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        });
+        Common.wrapSpinner(host, filter, "Kelas", classSpinner);
         content.addView(filter, flp);
 
         if (items.length() == 0) {
@@ -175,26 +187,28 @@ public class StudentsScreen extends Screen {
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             lp.topMargin = dp(8);
-            LinearLayout actions = Ui.row(host);
-            LinearLayout.LayoutParams ap = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            ap.topMargin = dp(8);
-            actions.addView(Ui.smallButton(host, "Edit", new View.OnClickListener() {
-                @Override
-                public void onClick(View v) {
-                    openForm(row);
-                }
-            }));
-            LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            dlp.leftMargin = dp(8);
-            actions.addView(Ui.dangerButton(host, "Hapus", new View.OnClickListener() {
-                @Override
-                public void onClick(View v) {
-                    confirmDelete(row);
-                }
-            }), dlp);
-            card.addView(actions, ap);
+            if (api.isAdmin()) {
+                LinearLayout actions = Ui.row(host);
+                LinearLayout.LayoutParams ap = new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                ap.topMargin = dp(8);
+                actions.addView(Ui.smallButton(host, "Edit", new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        openForm(row);
+                    }
+                }));
+                LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                dlp.leftMargin = dp(8);
+                actions.addView(Ui.dangerButton(host, "Hapus", new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        confirmDelete(row);
+                    }
+                }), dlp);
+                card.addView(actions, ap);
+            }
             content.addView(card, lp);
         }
         Common.addPager(host, content, Ui.intVal(paging, "page", 1),

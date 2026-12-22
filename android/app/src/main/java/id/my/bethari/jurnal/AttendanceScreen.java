@@ -82,6 +82,12 @@ public class AttendanceScreen extends Screen {
         });
     }
 
+    private void applyFilters() {
+        page = 1;
+        host.showLoading("Memuat kehadiran...");
+        loadData();
+    }
+
     private void showError(final String message) {
         content.removeAllViews();
         content.addView(errorView(message, new Runnable() {
@@ -102,12 +108,14 @@ public class AttendanceScreen extends Screen {
             @Override
             public void onDate(String ymd) {
                 from = ymd;
+                applyFilters();
             }
         });
         toField = Ui.dateField(host, to, new Ui.DateCb() {
             @Override
             public void onDate(String ymd) {
                 to = ymd;
+                applyFilters();
             }
         });
         LinearLayout dateRow = Ui.row(host);
@@ -131,23 +139,16 @@ public class AttendanceScreen extends Screen {
                 classIds.add(Ui.str(c, "id"));
             }
             Common.setupSpinner(classSpinner, labels, classIds, classroomId);
+            Common.autoApplySpinner(classSpinner, classIds, new Runnable() {
+                @Override
+                public void run() {
+                    classroomId = Common.selectedId(classSpinner, classIds);
+                    applyFilters();
+                }
+            });
             Common.wrapSpinner(host, filter, "Kelas", classSpinner);
         }
 
-        LinearLayout actions = Ui.row(host);
-        actions.addView(Ui.button(host, "Terapkan", true, new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                if (classSpinner != null) classroomId = Common.selectedId(classSpinner, classIds);
-                page = 1;
-                host.showLoading("Memuat kehadiran...");
-                loadData();
-            }
-        }));
-        LinearLayout.LayoutParams ap = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        ap.topMargin = dp(8);
-        filter.addView(actions, ap);
         content.addView(filter);
 
         renderTodaySchedules(body);
@@ -208,12 +209,15 @@ public class AttendanceScreen extends Screen {
                 card.addView(badges);
                 final String scheduleId = Ui.str(row, "scheduleId");
                 final String date = Ui.str(row, "date");
-                card.addView(Ui.smallButton(host, "Detail / Isi Kehadiran", new View.OnClickListener() {
+                LinearLayout actionRow = Ui.row(host);
+                actionRow.setPadding(0, dp(10), 0, 0);
+                actionRow.addView(Ui.smallButton(host, "Detail / Isi Kehadiran", new View.OnClickListener() {
                     @Override
                     public void onClick(View v) {
                         host.push(new AttendanceFormScreen(host, scheduleId, date));
                     }
                 }));
+                card.addView(actionRow);
                 content.addView(card, lp);
             }
         }

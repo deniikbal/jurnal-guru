@@ -37,38 +37,39 @@ import java.util.Locale;
 
 /**
  * Kumpulan helper komponen UI native sesuai DESIGN.md
- * (petrol #0F4F5C, netral hangat #F6F4EF, kartu putih, radius 6-12dp).
+ * (navy #1E3A8A, biru muda #F4F6FB, kartu putih radius 16dp bergaris tipis).
  */
 public class Ui {
-    public static final int PETROL = 0xFF0F4F5C;
-    public static final int PAGE_BG = 0xFFF6F4EF;
-    public static final int TABLE_HEADER = 0xFFC8E3EA;
-    public static final int TEXT = 0xFF221F1B;
-    public static final int MUTED = 0xFF655D53;
-    public static final int BORDER = 0xFFDCD5C6;
+    // Palet gaya portal Rekapin: navy + biru muda, kartu putih bergaris tipis.
+    public static final int PETROL = 0xFF1E3A8A;      // c-navy — warna primer
+    public static final int PAGE_BG = 0xFFF4F6FB;
+    public static final int TABLE_HEADER = 0xFFE5EBF9; // c-navy-soft
+    public static final int TEXT = 0xFF101A33;         // ink
+    public static final int MUTED = 0xFF55607D;        // ink-2
+    public static final int BORDER = 0xFFDFE5F1;
     public static final int CARD = 0xFFFFFFFF;
-    public static final int ROW_ALT = 0xFFFAF8F4;
-    public static final int MUTED_BG = 0xFFF0EDE6;
-    public static final int DANGER = 0xFFB3261E;
-    public static final int DANGER_BG = 0xFFFCE8E6;
+    public static final int ROW_ALT = 0xFFF8FAFD;
+    public static final int MUTED_BG = 0xFFEEF2FA;
+    public static final int DANGER = 0xFFD1345B;
+    public static final int DANGER_BG = 0xFFFCE7EC;
     public static final int WHITE = 0xFFFFFFFF;
-    public static final int HINT = 0xFF6F685E;
-    public static final int PETROL_DARK = 0xFF0A3A44;
-    public static final int PETROL_SOFT = 0xFFE4F0F2;
-    public static final int BORDER_SOFT = 0xFFE6DFD2;
-    public static final int SUCCESS = 0xFF1B6E53;
-    public static final int SUCCESS_BG = 0xFFE1F3EB;
-    public static final int WARNING = 0xFF8A5A00;
-    public static final int WARNING_BG = 0xFFFBF0D9;
-    public static final int INFO = 0xFF245C8C;
-    public static final int INFO_BG = 0xFFE4EFF8;
-    public static final int TERRACOTTA = 0xFF9A4526;
-    // Latar tile modul: lebih pekat dari soft status agar warna terbaca, tetap pastel.
-    public static final int TILE_PETROL = 0xFFCDE4E8;
-    public static final int TILE_AMBER = 0xFFF7E2B6;
-    public static final int TILE_GREEN = 0xFFD2EADD;
-    public static final int TILE_BLUE = 0xFFD5E4F4;
-    public static final int TILE_TERRACOTTA = 0xFFF6D7C9;
+    public static final int HINT = 0xFF5D6883;
+    public static final int PETROL_DARK = 0xFF16295F;
+    public static final int PETROL_SOFT = 0xFFE5EBF9;
+    public static final int BORDER_SOFT = 0xFFE7ECF5;
+    public static final int SUCCESS = 0xFF0D9488;      // c-teal
+    public static final int SUCCESS_BG = 0xFFDCFBF5;
+    public static final int WARNING = 0xFFD97706;      // c-amber
+    public static final int WARNING_BG = 0xFFFFF2DC;
+    public static final int INFO = 0xFF2563EB;         // c-blue
+    public static final int INFO_BG = 0xFFE6EFFF;
+    public static final int TERRACOTTA = 0xFFBE3455;   // c-pink
+    // Latar tile ikon gaya a-ico: soft pastel dengan ikon warna penuh.
+    public static final int TILE_PETROL = 0xFFE5EBF9;     // navy soft
+    public static final int TILE_AMBER = 0xFFFFF2DC;
+    public static final int TILE_GREEN = 0xFFDCFBF5;      // teal soft
+    public static final int TILE_BLUE = 0xFFE6EFFF;
+    public static final int TILE_TERRACOTTA = 0xFFFCE7EC; // pink soft
 
     public interface Submit {
         boolean run();
@@ -251,7 +252,7 @@ public class Ui {
     public static LinearLayout card(Context c) {
         LinearLayout l = new LinearLayout(c);
         l.setOrientation(LinearLayout.VERTICAL);
-        l.setBackground(round(c, CARD, BORDER_SOFT, 12));
+        l.setBackground(round(c, CARD, BORDER, 16));
         int p = dp(c, 12);
         l.setPadding(p, p, p, p);
         l.setElevation(dp(c, 1));

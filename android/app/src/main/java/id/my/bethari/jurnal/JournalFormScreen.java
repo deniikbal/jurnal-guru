@@ -1,11 +1,20 @@
 package id.my.bethari.jurnal;
 
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.ClipData;
+import android.content.Intent;
+import android.graphics.Bitmap;
+import android.net.Uri;
+import android.provider.MediaStore;
 import android.text.InputType;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.AdapterView;
+import android.widget.Button;
 import android.widget.CompoundButton;
 import android.widget.EditText;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.Spinner;
@@ -15,6 +24,7 @@ import android.widget.TextView;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
+import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -36,6 +46,19 @@ public class JournalFormScreen extends Screen {
     private LinearLayout weightGroup;
     private LinearLayout scoresGroup;
     private TextView nameHint;
+    private LinearLayout photosGroup;
+    private JSONArray existingPhotos = new JSONArray();
+    private final List<byte[]> pendingPhotos = new ArrayList<byte[]>();
+    private String savedJournalId;
+    private File cameraFile;
+
+    private static final int REQ_CAMERA = 4101;
+    private static final int REQ_GALLERY = 4102;
+
+    private static class PendingPhoto {
+        final byte[] bytes;
+        PendingPhoto(byte[] bytes) { this.bytes = bytes; }
+    }
 
     public JournalFormScreen(MainActivity host, String scheduleId, String date) {
         super(host);
@@ -93,6 +116,8 @@ public class JournalFormScreen extends Screen {
         if (schedule == null) schedule = new JSONObject();
         final JSONObject journal = body.optJSONObject("journal");
         boolean isEdit = journal != null;
+        existingPhotos = Common.arr(body, "photos");
+        savedJournalId = isEdit ? Ui.str(journal, "id") : null;
 
         LinearLayout meta = Ui.card(host);
         LinearLayout head = Ui.row(host);
@@ -131,6 +156,21 @@ public class JournalFormScreen extends Screen {
                 | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
         if (journal != null) materiField.setText(Ui.str(journal, "materi"));
         Common.wrapField(host, form, "Materi", materiField);
+
+        final String aiMapel = Ui.str(schedule, "mapel");
+        final String aiClassroom = Ui.str(schedule, "classroom");
+        LinearLayout aiRow = Ui.row(host);
+        aiRow.setGravity(android.view.Gravity.END);
+        aiRow.addView(Ui.smallButton(host, "Tulis dengan AI", new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                openAiDialog(aiMapel, aiClassroom);
+            }
+        }));
+        LinearLayout.LayoutParams aiLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        aiLp.bottomMargin = dp(6);
+        form.addView(aiRow, aiLp);
 
         LinearLayout switchRow = Ui.row(host);
         switchRow.setGravity(android.view.Gravity.CENTER_VERTICAL);
@@ -189,6 +229,7 @@ public class JournalFormScreen extends Screen {
         form.addView(weightGroup);
         content.addView(form, fp);
 
+        renderPhotoSection();
         Common.addSectionHeader(host, content, "Nilai Siswa", "Isi 0–100 untuk siswa yang dinilai. Kosongkan yang tidak dinilai.");
         scoresGroup = Ui.column(host, 0);
         JSONArray students = Common.arr(body, "students");
@@ -273,6 +314,349 @@ public class JournalFormScreen extends Screen {
         nameHint.setVisibility(nameSpinner.isEnabled() ? View.GONE : View.VISIBLE);
     }
 
+    private void openAiDialog(final String mapel, final String classroom) {
+        final EditText topikField = Ui.textInput(host, "Topik / inti kegiatan");
+        LinearLayout box = Ui.column(host, 0);
+        box.addView(topikField);
+        TextView note = Ui.muted(host, "AI menyusun draf dari mapel dan kelas sesi ini. Draf bisa disunting sebelum disimpan.");
+        note.setTextSize(11.5f);
+        LinearLayout.LayoutParams nlp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        nlp.topMargin = dp(8);
+        box.addView(note, nlp);
+        ScrollView sv = new ScrollView(host);
+        int pad = dp(14);
+        sv.setPadding(pad, dp(2), pad, 0);
+        sv.addView(box);
+
+        final AlertDialog[] holder = new AlertDialog[1];
+        final boolean[] busy = {false};
+        AlertDialog dialog = new AlertDialog.Builder(host)
+                .setTitle("Tulis Materi dengan AI")
+                .setView(sv)
+                .setNegativeButton("Batal", null)
+                .setPositiveButton("Susun", null)
+                .create();
+        holder[0] = dialog;
+        dialog.show();
+        Button positive = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
+        if (positive != null) positive.setAllCaps(false);
+        positive.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                String topik = topikField.getText().toString().trim();
+                if (topik.length() < 3) {
+                    topikField.setError("Tulis dulu topik atau inti kegiatannya.");
+                    return;
+                }
+                if (busy[0]) return;
+                busy[0] = true;
+                host.showLoading("Menyusun materi...");
+                JSONObject body = new JSONObject();
+                try {
+                    body.put("mapel", mapel);
+                    body.put("kelas", classroom);
+                    body.put("topik", topik);
+                } catch (Exception ignored) {
+                }
+                api.post("/journals/ai-draft", body, new Api.Cb() {
+                    @Override
+                    public void ok(JSONObject res) {
+                        host.hideLoading();
+                        busy[0] = false;
+                        String materi = Ui.str(res, "materi");
+                        if (materi.length() == 0) {
+                            host.toast("AI tidak menghasilkan materi. Coba topik lain.");
+                            return;
+                        }
+                        materiField.setText(materi);
+                        materiField.setSelection(materi.length());
+                        if (holder[0] != null && holder[0].isShowing()) holder[0].dismiss();
+                        host.toast("Materi tersusun. Bisa disunting sebelum disimpan.");
+                    }
+
+                    @Override
+                    public void fail(String message) {
+                        host.hideLoading();
+                        busy[0] = false;
+                        host.toast(message);
+                    }
+                });
+            }
+        });
+    }
+
+    // ---------------- Foto kegiatan ----------------
+
+    private int photoCount() {
+        return existingPhotos.length() + pendingPhotos.size();
+    }
+
+    private void renderPhotoSection() {
+        LinearLayout card = Ui.card(host);
+        LinearLayout head = Ui.row(host);
+        head.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        head.addView(Ui.text(host, "Foto Kegiatan", 14, Ui.TEXT, true),
+                new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        boolean full = photoCount() >= 6;
+        head.addView(Ui.smallButton(host, "Kamera", new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                pickCamera();
+            }
+        }));
+        LinearLayout.LayoutParams glp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        glp.leftMargin = dp(6);
+        head.addView(Ui.smallButton(host, "Galeri", new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                pickGallery();
+            }
+        }), glp);
+        card.addView(head);
+
+        photosGroup = Ui.column(host, 0);
+        LinearLayout.LayoutParams pgp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        pgp.topMargin = dp(8);
+        card.addView(photosGroup, pgp);
+        LinearLayout.LayoutParams fp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        fp.topMargin = dp(8);
+        content.addView(card, fp);
+        renderPhotos(full);
+    }
+
+    private void renderPhotos(boolean full) {
+        photosGroup.removeAllViews();
+        if (photoCount() == 0) {
+            photosGroup.addView(Ui.muted(host,
+                    "Belum ada foto. Ketuk Kamera untuk mengambil foto langsung, atau Galeri untuk memilih dari HP."));
+            return;
+        }
+        photosGroup.addView(Ui.muted(host, photoCount() + "/6 foto"
+                + (full ? " (maksimal tercapai)" : "")));
+        for (int i = 0; i < existingPhotos.length(); i++) {
+            JSONObject p = existingPhotos.optJSONObject(i);
+            if (p == null) continue;
+            photosGroup.addView(photoRow(p.optString("caption", ""), true, i));
+        }
+        for (int i = 0; i < pendingPhotos.size(); i++) {
+            photosGroup.addView(pendingRow(i));
+        }
+    }
+
+    private LinearLayout photoRow(final String caption, final boolean uploaded, final int index) {
+        LinearLayout row = Ui.row(host);
+        row.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        final ImageView thumb = new ImageView(host);
+        thumb.setBackgroundColor(Ui.MUTED_BG);
+        LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(dp(56), dp(56));
+        row.addView(thumb, tp);
+        LinearLayout col = Ui.column(host, 0);
+        LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        clp.leftMargin = dp(10);
+        row.addView(col, clp);
+        col.addView(Ui.text(host, uploaded ? "Foto tersimpan" : "Belum terunggah", 13, Ui.TEXT, true));
+        if (caption.length() > 0) {
+            col.addView(Ui.muted(host, caption));
+        }
+        LinearLayout deleteHolder = Ui.row(host);
+        row.addView(deleteHolder);
+        if (uploaded) {
+            deleteHolder.addView(Ui.dangerButton(host, "Hapus", new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    deleteExisting(index);
+                }
+            }));
+            JSONObject p = existingPhotos.optJSONObject(index);
+            final String photoId = p == null ? "" : Ui.str(p, "id");
+            if (photoId.length() > 0) {
+                api.getBinary("/photos/" + photoId + "/raw", new Api.BinaryCb() {
+                    @Override
+                    public void ok(byte[] bytes) {
+                        Bitmap bmp = PhotoUtils.thumbnail(bytes);
+                        if (bmp != null && thumb.isAttachedToWindow()) {
+                            thumb.setImageBitmap(bmp);
+                        }
+                    }
+
+                    @Override
+                    public void fail(String message) {
+                        // Thumbnail tetap polos; tidak mengganggu alur utama.
+                    }
+                });
+            }
+        } else {
+            final int pendingIndex = index;
+            deleteHolder.addView(Ui.smallButton(host, "Batal", new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    if (pendingIndex < pendingPhotos.size()) {
+                        pendingPhotos.remove(pendingIndex);
+                        renderPhotos(false);
+                    }
+                }
+            }));
+            byte[] bytes = pendingIndex < pendingPhotos.size() ? pendingPhotos.get(pendingIndex) : null;
+            if (bytes != null) {
+                Bitmap bmp = PhotoUtils.thumbnail(bytes);
+                if (bmp != null) thumb.setImageBitmap(bmp);
+            }
+        }
+        return row;
+    }
+
+    private LinearLayout pendingRow(final int index) {
+        return photoRow("", false, index);
+    }
+
+    private void pickCamera() {
+        if (photoCount() >= 6) {
+            host.toast("Maksimal 6 foto per jurnal.");
+            return;
+        }
+        File dir = new File(host.getExternalFilesDir(null), "kamera");
+        if (!dir.exists()) dir.mkdirs();
+        cameraFile = new File(dir, "jurnal-" + System.currentTimeMillis() + ".jpg");
+        Uri uri = Uri.parse("content://" + SnapProvider.AUTHORITY + "/" + cameraFile.getName());
+        Intent intent = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
+        intent.putExtra(MediaStore.EXTRA_OUTPUT, uri);
+        intent.setClipData(ClipData.newRawUri("photo", uri));
+        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION
+                | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+        try {
+            host.startActivityForResult(intent, REQ_CAMERA);
+        } catch (Exception e) {
+            host.toast("Aplikasi kamera tidak tersedia.");
+        }
+    }
+
+    private void pickGallery() {
+        if (photoCount() >= 6) {
+            host.toast("Maksimal 6 foto per jurnal.");
+            return;
+        }
+        Intent intent = new Intent(Intent.ACTION_GET_CONTENT);
+        intent.setType("image/*");
+        try {
+            host.startActivityForResult(Intent.createChooser(intent, "Pilih Foto"), REQ_GALLERY);
+        } catch (Exception e) {
+            host.toast("Galeri tidak tersedia.");
+        }
+    }
+
+    @Override
+    public void onActivityResult(int requestCode, int resultCode, Intent data) {
+        try {
+            if (requestCode == REQ_CAMERA) {
+                handleCameraResult(resultCode, data);
+            } else if (requestCode == REQ_GALLERY) {
+                handleGalleryResult(resultCode, data);
+            }
+        } catch (OutOfMemoryError e) {
+            host.toast("Memori tidak cukup untuk memproses foto ini. Coba foto yang lebih kecil.");
+        } catch (Throwable t) {
+            host.toast(diag(t, "Gagal memproses foto"));
+        }
+    }
+
+    private static String diag(Throwable t, String label) {
+        StringBuilder sb = new StringBuilder(label).append(": ").append(t.toString());
+        if (t.getMessage() != null) sb.append(" | ").append(t.getMessage());
+        StackTraceElement[] st = t.getStackTrace();
+        if (st.length > 0) {
+            String cls = st[0].getClassName().replaceFirst("^.*\\.", "");
+            sb.append(" @ ").append(cls).append(".").append(st[0].getMethodName())
+              .append(":").append(st[0].getLineNumber());
+        }
+        return sb.toString();
+    }
+
+    private void handleCameraResult(int resultCode, Intent data) throws Exception {
+        if (resultCode != Activity.RESULT_OK || cameraFile == null) {
+            if (cameraFile != null && cameraFile.exists()) cameraFile.delete();
+            return;
+        }
+        byte[] bytes = null;
+        // 1) Beberapa aplikasi kamera menyimpan ke lokasi sendiri dan
+        //    mengembalikan Uri hasilnya di data.
+        if (data != null && data.getData() != null) {
+            bytes = PhotoUtils.compress(host, data.getData());
+        }
+        // 2) Jalur utama: berkas yang kami siapkan untuk kamera, dibaca
+        //    langsung dari disk (tanpa lewat provider).
+        if (bytes == null) {
+            bytes = PhotoUtils.compressFile(cameraFile);
+        }
+        // 3) Kadang kamera hanya mengembalikan thumbnail bitmap di extra.
+        if (bytes == null && data != null && data.getExtras() != null
+                && data.getExtras().get("data") instanceof android.graphics.Bitmap) {
+            android.graphics.Bitmap bmp = (android.graphics.Bitmap) data.getExtras().get("data");
+            bytes = PhotoUtils.compress(bmp);
+        }
+        long size = cameraFile.exists() ? cameraFile.length() : 0;
+        cameraFile.delete();
+        if (bytes == null) {
+            host.toast(size > 0
+                    ? "Foto kamera tidak bisa dibaca (" + size + " byte). Coba lagi atau pakai Galeri."
+                    : "Aplikasi kamera tidak menyimpan foto. Coba lagi atau pakai Galeri.");
+            return;
+        }
+        pendingPhotos.add(bytes);
+        renderPhotos(false);
+    }
+
+    private void handleGalleryResult(int resultCode, Intent data) throws Exception {
+        if (resultCode != Activity.RESULT_OK || data == null || data.getData() == null) return;
+        byte[] bytes = PhotoUtils.compress(host, data.getData());
+        if (bytes == null) {
+            host.toast("Foto galeri tidak bisa dibaca. Coba foto lain.");
+            return;
+        }
+        pendingPhotos.add(bytes);
+        renderPhotos(false);
+    }
+
+    private void deleteExisting(final int index) {
+        JSONObject p = existingPhotos.optJSONObject(index);
+        if (p == null) return;
+        final String photoId = Ui.str(p, "id");
+        if (photoId.length() == 0) return;
+        Ui.confirm(host, "Hapus Foto?",
+                "Foto dihapus dari jurnal dan Google Drive, dan tidak bisa dikembalikan.",
+                "Hapus", new Runnable() {
+                    @Override
+                    public void run() {
+                        host.showLoading("Menghapus foto...");
+                        api.delete("/photos/" + photoId, new Api.Cb() {
+                            @Override
+                            public void ok(JSONObject res) {
+                                host.hideLoading();
+                                JSONArray kept = new JSONArray();
+                                for (int i = 0; i < existingPhotos.length(); i++) {
+                                    JSONObject row = existingPhotos.optJSONObject(i);
+                                    if (row == null) continue;
+                                    if (photoId.equals(Ui.str(row, "id"))) continue;
+                                    kept.put(row);
+                                }
+                                existingPhotos = kept;
+                                renderPhotos(false);
+                                host.toast("Foto dihapus.");
+                            }
+
+                            @Override
+                            public void fail(String message) {
+                                host.hideLoading();
+                                host.toast(message);
+                            }
+                        });
+                    }
+                });
+    }
+
     private void save() {
         String materi = materiField.getText().toString().trim();
         if (materi.length() < 3) {
@@ -328,9 +712,15 @@ public class JournalFormScreen extends Screen {
             api.post("/journals/session", body, new Api.Cb() {
                 @Override
                 public void ok(JSONObject res) {
-                    host.hideLoading();
-                    host.toast("Jurnal tersimpan.");
-                    host.pop();
+                    String journalId = savedJournalId != null && savedJournalId.length() > 0
+                            ? savedJournalId : Ui.str(res, "journalId");
+                    if (pendingPhotos.isEmpty() || journalId.length() == 0) {
+                        host.hideLoading();
+                        host.toast("Jurnal tersimpan.");
+                        host.pop();
+                        return;
+                    }
+                    uploadPending(journalId, 0);
                 }
 
                 @Override
@@ -342,5 +732,29 @@ public class JournalFormScreen extends Screen {
         } catch (Exception e) {
             host.toast("Data tidak valid.");
         }
+    }
+
+    private void uploadPending(final String journalId, final int index) {
+        if (index >= pendingPhotos.size()) {
+            host.hideLoading();
+            host.toast("Jurnal dan " + pendingPhotos.size() + " foto tersimpan.");
+            host.pop();
+            return;
+        }
+        host.showLoading("Mengunggah foto " + (index + 1) + " dari " + pendingPhotos.size() + "...");
+        api.upload("/journals/" + journalId + "/photos", pendingPhotos.get(index),
+                "image/jpeg", "jurnal-" + (index + 1) + ".jpg", new Api.Cb() {
+                    @Override
+                    public void ok(JSONObject res) {
+                        uploadPending(journalId, index + 1);
+                    }
+
+                    @Override
+                    public void fail(String message) {
+                        host.hideLoading();
+                        host.pop();
+                        host.toast("Jurnal tersimpan, tetapi foto gagal diunggah: " + message);
+                    }
+                });
     }
 }

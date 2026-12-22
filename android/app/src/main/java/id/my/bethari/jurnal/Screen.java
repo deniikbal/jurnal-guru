@@ -19,6 +19,9 @@ public abstract class Screen {
     public abstract View createView();
 
     /** Dipanggil saat layar kembali menjadi layar teratas (setelah pop). */
+    public void onActivityResult(int requestCode, int resultCode, android.content.Intent data) {
+    }
+
     public void onShow() {
     }
 

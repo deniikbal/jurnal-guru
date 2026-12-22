@@ -24,7 +24,6 @@ public class JournalScreen extends Screen {
     private List<String> classIds = new ArrayList<String>();
     private String from = Common.today();
     private String to = Common.today();
-    private boolean filterOpen = false;
     private String classroomId = "";
     private int page = 1;
     private boolean loadingData = false;
@@ -99,6 +98,12 @@ public class JournalScreen extends Screen {
         });
     }
 
+    private void applyFilters() {
+        page = 1;
+        host.showLoading("Memuat jurnal...");
+        loadData();
+    }
+
     private void showError(final String message) {
         content.removeAllViews();
         content.addView(errorView(message, new Runnable() {
@@ -108,7 +113,6 @@ public class JournalScreen extends Screen {
             }
         }));
     }
-
     private void render(final JSONObject body) {
         content.removeAllViews();
         if (options == null) options = new JSONObject();
@@ -119,12 +123,14 @@ public class JournalScreen extends Screen {
             @Override
             public void onDate(String ymd) {
                 from = ymd;
+                applyFilters();
             }
         });
         toField = Ui.dateField(host, to, new Ui.DateCb() {
             @Override
             public void onDate(String ymd) {
                 to = ymd;
+                applyFilters();
             }
         });
         LinearLayout dateRow = Ui.row(host);
@@ -133,7 +139,6 @@ public class JournalScreen extends Screen {
         dateRow.addView(Ui.fieldGroup(host, "Dari", fromField), flp);
         dateRow.addView(Ui.fieldGroup(host, "Sampai", toField), new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        dateRow.setVisibility(filterOpen ? View.VISIBLE : View.GONE);
         filter.addView(dateRow);
 
         if (api.isAdmin()) {
@@ -149,43 +154,30 @@ public class JournalScreen extends Screen {
                 classIds.add(Ui.str(c, "id"));
             }
             Common.setupSpinner(classSpinner, labels, classIds, classroomId);
+            Common.autoApplySpinner(classSpinner, classIds, new Runnable() {
+                @Override
+                public void run() {
+                    classroomId = Common.selectedId(classSpinner, classIds);
+                    applyFilters();
+                }
+            });
             Common.wrapSpinner(host, filter, "Kelas", classSpinner);
         }
 
-        LinearLayout actions = Ui.row(host);
-        actions.addView(Ui.button(host, "Filter", false, new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                filterOpen = !filterOpen;
-                dateRow.setVisibility(filterOpen ? View.VISIBLE : View.GONE);
-            }
-        }));
-        LinearLayout.LayoutParams flp2 = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        flp2.leftMargin = dp(8);
-        actions.addView(Ui.button(host, "Terapkan", true, new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                if (classSpinner != null) classroomId = Common.selectedId(classSpinner, classIds);
-                page = 1;
-                host.showLoading("Memuat jurnal...");
-                loadData();
-            }
-        }), flp2);
-        LinearLayout.LayoutParams addLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        addLp.leftMargin = dp(8);
-        actions.addView(Ui.button(host, "Tambah Jurnal", false, new View.OnClickListener() {
+        LinearLayout addRow = Ui.row(host);
+        addRow.addView(Ui.button(host, "Tambah Jurnal", false, new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 openSchedulePicker();
             }
-        }), addLp);
+        }));
         LinearLayout.LayoutParams ap = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         ap.topMargin = dp(8);
-        filter.addView(actions, ap);
+        filter.addView(addRow, ap);
         content.addView(filter);
+
+
 
         JSONObject stats = body.optJSONObject("stats");
         if (stats == null) stats = new JSONObject();

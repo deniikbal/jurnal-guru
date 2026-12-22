@@ -131,6 +131,44 @@ public class DashboardScreen extends Screen {
         halp.topMargin = dp(6);
         content.addView(heroActions, halp);
 
+        // Jadwal hari ini: status pengisian jurnal + aksi cepat.
+        JSONArray todaySchedule = body.optJSONArray("todaySchedule");
+        int todayMissing = Ui.intVal(body, "todayMissing", 0);
+        Common.addSectionHeader(host, content, "Jadwal Hari Ini",
+                todaySchedule == null || todaySchedule.length() == 0
+                        ? "Tidak ada jadwal mengajar hari ini."
+                        : (todayMissing > 0
+                                ? todayMissing + " jadwal belum diisi jurnal — ketuk kartu untuk mengisi."
+                                : "Semua jadwal sudah diisi jurnal. Kerja bagus!"));
+        if (todaySchedule != null) {
+            for (int i = 0; i < todaySchedule.length(); i++) {
+                final JSONObject row = Common.obj(todaySchedule, i);
+                if (row == null) continue;
+                final String scheduleId = Ui.str(row, "scheduleId");
+                boolean filled = row.optBoolean("hasJournal", false);
+                String teacher = Ui.str(row, "teacherName");
+                String subtitle = "Jam ke-" + Ui.intVal(row, "jamKe", 0)
+                        + " · " + Ui.str(row, "jamMulai") + "–" + Ui.str(row, "jamSelesai")
+                        + " · " + Ui.str(row, "classroom")
+                        + (api.isAdmin() && teacher.length() > 0 ? " · " + teacher : "");
+                TextView status = Ui.badge(host, filled ? "Sudah diisi" : "Belum diisi",
+                        filled ? Ui.SUCCESS_BG : Ui.WARNING_BG,
+                        filled ? Ui.SUCCESS : Ui.WARNING);
+                LinearLayout card = Common.listCard(host, R.drawable.ic_journal,
+                        Ui.str(row, "mapel"), subtitle, status,
+                        new View.OnClickListener() {
+                            @Override
+                            public void onClick(View v) {
+                                host.push(new JournalFormScreen(host, scheduleId, Common.today()));
+                            }
+                        });
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                lp.topMargin = dp(6);
+                content.addView(card, lp);
+            }
+        }
+
         int total = Ui.intVal(stats, "totalJournals", 0);
         int assessed = Ui.intVal(stats, "assessedJournals", 0);
         int todayCount = Ui.intVal(stats, "todayJournals", 0);
@@ -187,7 +225,7 @@ public class DashboardScreen extends Screen {
         Common.addSectionHeader(host, content, "Menu", "Pilih modul untuk membuka data dan transaksi.");
         String[] modulesAdmin = {"Kehadiran", "Jadwal", "Jurnal", "Penilaian", "Siswa", "Kelas",
                 "Laporan", "Semua Fitur"};
-        String[] modulesGuru = {"Kehadiran", "Jadwal", "Jurnal", "Penilaian"};
+        String[] modulesGuru = {"Kehadiran", "Jadwal", "Jurnal", "Penilaian", "Siswa"};
         String[] modules = api.isAdmin() ? modulesAdmin : modulesGuru;
         LinearLayout menuCard = Ui.card(host);
         for (int r = 0; r < modules.length; r += 4) {

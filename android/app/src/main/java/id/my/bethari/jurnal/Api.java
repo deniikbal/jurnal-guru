@@ -9,6 +9,7 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.io.BufferedReader;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
@@ -140,6 +141,163 @@ public class Api {
 
     public void delete(String path, Cb cb) {
         request("DELETE", path, null, cb);
+    }
+
+    public interface BinaryCb {
+        void ok(byte[] bytes);
+        void fail(String message);
+    }
+
+    /** Unduh berkas biner (mis. foto) dengan sesi login. */
+    public void getBinary(final String path, final BinaryCb cb) {
+        pool.execute(new Runnable() {
+            @Override
+            public void run() {
+                HttpURLConnection conn = null;
+                try {
+                    URL url = new URL(BASE + path);
+                    conn = (HttpURLConnection) url.openConnection();
+                    conn.setConnectTimeout(15000);
+                    conn.setReadTimeout(30000);
+                    String t = token();
+                    if (t.length() > 0) {
+                        conn.setRequestProperty("Authorization", "Bearer " + t);
+                    }
+                    int code = conn.getResponseCode();
+                    InputStream is = code >= 400 ? conn.getErrorStream() : conn.getInputStream();
+                    if (code >= 200 && code < 300) {
+                        ByteArrayOutputStream buffer = new ByteArrayOutputStream();
+                        byte[] chunk = new byte[8192];
+                        int n;
+                        while (is != null && (n = is.read(chunk)) > 0) {
+                            buffer.write(chunk, 0, n);
+                        }
+                        if (is != null) is.close();
+                        conn.disconnect();
+                        final byte[] bytes = buffer.toByteArray();
+                        postMain(new Runnable() {
+                            @Override
+                            public void run() {
+                                cb.ok(bytes);
+                            }
+                        });
+                        return;
+                    }
+                    String text = readAll(is);
+                    if (is != null) is.close();
+                    conn.disconnect();
+                    String msg = "Gagal memuat foto.";
+                    if (text != null && text.trim().length() > 0) {
+                        try {
+                            msg = new JSONObject(text).optString("error", msg);
+                        } catch (JSONException ignored) {
+                        }
+                    }
+                    final String failMsg = msg;
+                    postMain(new Runnable() {
+                        @Override
+                        public void run() {
+                            cb.fail(failMsg);
+                        }
+                    });
+                } catch (Exception e) {
+                    if (conn != null) conn.disconnect();
+                    postMain(new Runnable() {
+                        @Override
+                        public void run() {
+                            cb.fail("Tidak dapat terhubung ke server. Periksa koneksi internet lalu coba lagi.");
+                        }
+                    });
+                }
+            }
+        });
+    }
+
+    /** Unggah foto (multipart/form-data) dengan sesi login. */
+    public void upload(final String path, final byte[] bytes, final String mimeType,
+                       final String fileName, final Cb cb) {
+        pool.execute(new Runnable() {
+            @Override
+            public void run() {
+                HttpURLConnection conn = null;
+                try {
+                    URL url = new URL(BASE + path);
+                    conn = (HttpURLConnection) url.openConnection();
+                    conn.setRequestMethod("POST");
+                    conn.setConnectTimeout(15000);
+                    conn.setReadTimeout(60000);
+                    conn.setDoOutput(true);
+                    String t = token();
+                    if (t.length() > 0) {
+                        conn.setRequestProperty("Authorization", "Bearer " + t);
+                    }
+                    String boundary = "jurnalguru" + System.currentTimeMillis();
+                    conn.setRequestProperty("Content-Type", "multipart/form-data; boundary=" + boundary);
+                    OutputStream os = conn.getOutputStream();
+                    os.write(("--" + boundary + "\r\n"
+                            + "Content-Disposition: form-data; name=\"file\"; filename=\""
+                            + fileName + "\"\r\n"
+                            + "Content-Type: " + mimeType + "\r\n\r\n")
+                            .getBytes(StandardCharsets.UTF_8));
+                    os.write(bytes);
+                    os.write(("\r\n--" + boundary + "--\r\n").getBytes(StandardCharsets.UTF_8));
+                    os.flush();
+                    os.close();
+                    int code = conn.getResponseCode();
+                    InputStream is = code >= 400 ? conn.getErrorStream() : conn.getInputStream();
+                    String text = readAll(is);
+                    if (is != null) is.close();
+                    conn.disconnect();
+                    JSONObject json = null;
+                    if (text != null && text.trim().length() > 0) {
+                        try {
+                            json = new JSONObject(text);
+                        } catch (JSONException ignored) {
+                        }
+                    }
+                    if (code == 401) {
+                        final String msg = json != null && json.has("error")
+                                ? json.optString("error", "Sesi berakhir. Silakan masuk kembali.")
+                                : "Sesi berakhir. Silakan masuk kembali.";
+                        postMain(new Runnable() {
+                            @Override
+                            public void run() {
+                                cb.fail(msg);
+                                if (onUnauthorized != null) onUnauthorized.run();
+                            }
+                        });
+                        return;
+                    }
+                    if (code >= 200 && code < 300) {
+                        final JSONObject result = json != null ? json : new JSONObject();
+                        postMain(new Runnable() {
+                            @Override
+                            public void run() {
+                                cb.ok(result);
+                            }
+                        });
+                    } else {
+                        final String msg = json != null && json.has("error")
+                                ? json.optString("error", "Gagal mengunggah foto.")
+                                : "Gagal mengunggah foto (HTTP " + code + "). Coba lagi.";
+                        postMain(new Runnable() {
+                            @Override
+                            public void run() {
+                                cb.fail(msg);
+                            }
+                        });
+                    }
+                } catch (Exception e) {
+                    if (conn != null) conn.disconnect();
+                    postMain(new Runnable() {
+                        @Override
+                        public void run() {
+                            cb.fail("Tidak dapat terhubung ke server. Periksa koneksi internet lalu coba lagi.");
+                        }
+                    });
+                }
+            }
+        });
     }
 
     public void request(final String method, final String path, final JSONObject body, final Cb cb) {

@@ -3,6 +3,7 @@ package id.my.bethari.jurnal;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.DialogInterface;
+import android.content.Intent;
 import android.os.Bundle;
 import android.util.TypedValue;
 import android.view.View;
@@ -23,6 +24,10 @@ public class MainActivity extends Activity {
     public Api api;
 
     private FrameLayout content;
+    private LinearLayout bottomBar;
+    private static final String[] BOTTOM_LABELS =
+            {"Beranda", "Jadwal", "Kehadiran", "Jurnal", "Penilaian", "Lainnya"};
+    private final View[] bottomItems = new View[BOTTOM_LABELS.length];
     private LinearLayout header;
     private TextView titleView;
     private ImageView backView;
@@ -33,8 +38,9 @@ public class MainActivity extends Activity {
     private long lastBackAt = 0L;
 
     @Override
-    protected void onCreate(Bundle savedInstanceState) {
+    public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        CrashLog.install(this);
         api = new Api(this);
         api.setOnUnauthorized(new Runnable() {
             @Override
@@ -116,6 +122,45 @@ public class MainActivity extends Activity {
         col.addView(content, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
+        bottomBar = new LinearLayout(this);
+        bottomBar.setOrientation(LinearLayout.HORIZONTAL);
+        bottomBar.setBackgroundColor(Ui.CARD);
+        bottomBar.setElevation(dp(3));
+        for (int i = 0; i < BOTTOM_LABELS.length; i++) {
+            final String label = BOTTOM_LABELS[i];
+            LinearLayout item = new LinearLayout(this);
+            item.setOrientation(LinearLayout.VERTICAL);
+            item.setGravity(android.view.Gravity.CENTER);
+            item.setPadding(dp(2), dp(7), dp(2), dp(7));
+            ImageView icon = new ImageView(this);
+            icon.setImageResource(Common.moduleIcon(label));
+            LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(dp(22), dp(22));
+            icon.setLayoutParams(ilp);
+            TextView labelView = Ui.text(this, label, 10, Ui.MUTED, false);
+            labelView.setSingleLine(true);
+            LinearLayout.LayoutParams flp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            flp.topMargin = dp(3);
+            item.addView(icon);
+            item.addView(labelView, flp);
+            item.setTag(labelView);
+            item.setContentDescription(label);
+            TypedValue tvi = new TypedValue();
+            if (getTheme().resolveAttribute(android.R.attr.selectableItemBackgroundBorderless, tvi, true)) {
+                item.setBackgroundResource(tvi.resourceId);
+            }
+            item.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    onBottomNav(label);
+                }
+            });
+            bottomBar.addView(item, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            bottomItems[i] = item;
+        }
+        col.addView(bottomBar, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(56)));
+
         root.addView(col, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
@@ -124,6 +169,7 @@ public class MainActivity extends Activity {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
         setContentView(root);
+        CrashLog.showIfAny(this);
     }
 
     private View buildLoading() {
@@ -196,8 +242,73 @@ public class MainActivity extends Activity {
 
         boolean login = top instanceof LoginScreen;
         header.setVisibility(login ? View.GONE : View.VISIBLE);
+        bottomBar.setVisibility(login ? View.GONE : View.VISIBLE);
         titleView.setText(top.title());
         backView.setVisibility(stack.size() > 1 ? View.VISIBLE : View.GONE);
+        updateBottomNav(top);
+    }
+
+    private void updateBottomNav(Screen top) {
+        for (int i = 0; i < BOTTOM_LABELS.length; i++) {
+            View item = bottomItems[i];
+            if (item == null) continue;
+            boolean active = isActiveBottom(BOTTOM_LABELS[i], top);
+            TextView labelView = (TextView) item.getTag();
+            ImageView icon = (ImageView) ((ViewGroup) item).getChildAt(0);
+            int color = active ? Ui.PETROL_DARK : Ui.MUTED;
+            labelView.setTextColor(color);
+            labelView.setTypeface(active ? Ui.fontBold(this) : labelView.getTypeface());
+            icon.setColorFilter(color);
+        }
+    }
+
+    private boolean isActiveBottom(String label, Screen top) {
+        if ("Beranda".equals(label)) return top instanceof DashboardScreen;
+        if ("Jadwal".equals(label)) return top instanceof ScheduleScreen;
+        if ("Kehadiran".equals(label)) {
+            return top instanceof AttendanceScreen || top instanceof AttendanceFormScreen;
+        }
+        if ("Jurnal".equals(label)) {
+            return top instanceof JournalScreen || top instanceof JournalFormScreen;
+        }
+        if ("Penilaian".equals(label)) {
+            return top instanceof AssessmentScreen || top instanceof AssessmentEntryScreen;
+        }
+        return false;
+    }
+
+    private void onBottomNav(String label) {
+        if (stack.isEmpty() || stack.get(stack.size() - 1) instanceof LoginScreen) return;
+        if ("Lainnya".equals(label)) {
+            openMenu();
+            return;
+        }
+        if ("Beranda".equals(label)) {
+            if (!(stack.get(stack.size() - 1) instanceof DashboardScreen)) {
+                showRoot(new DashboardScreen(this));
+            }
+            return;
+        }
+        String target = "Jurnal".equals(label) ? "Jurnal Harian" : label;
+        if (isActiveBottom(label, stack.get(stack.size() - 1))) return;
+        openModule(target);
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        try {
+            if (!stack.isEmpty()) stack.get(stack.size() - 1).onActivityResult(requestCode, resultCode, data);
+        } catch (Throwable t) {
+            StringBuilder sb = new StringBuilder("Gagal: ").append(t.toString());
+            StackTraceElement[] st = t.getStackTrace();
+            if (st.length > 0) {
+                String cls = st[0].getClassName().replaceFirst("^.*\\.", "");
+                sb.append(" @ ").append(cls).append(".").append(st[0].getMethodName())
+                  .append(":").append(st[0].getLineNumber());
+            }
+            toast(sb.toString());
+        }
     }
 
     public boolean isTop(Screen s) {
@@ -234,7 +345,7 @@ public class MainActivity extends Activity {
         final String[] labels = api.isAdmin()
                 ? new String[]{"Beranda", "Jadwal", "Kehadiran", "Jurnal", "Penilaian", "Siswa",
                 "Kelas", "Mapel", "Bobot Nilai", "Guru", "Laporan", "Keluar"}
-                : new String[]{"Beranda", "Jadwal", "Kehadiran", "Jurnal", "Penilaian", "Keluar"};
+                : new String[]{"Beranda", "Jadwal", "Kehadiran", "Jurnal", "Penilaian", "Siswa", "Keluar"};
         final AlertDialog[] holder = new AlertDialog[1];
         LinearLayout box = Ui.column(this, 0);
         box.setPadding(dp(8), dp(2), dp(8), dp(2));

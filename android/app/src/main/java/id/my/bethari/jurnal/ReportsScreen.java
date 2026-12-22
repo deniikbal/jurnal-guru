@@ -72,6 +72,11 @@ public class ReportsScreen extends Screen {
         });
     }
 
+    private void applyFilters() {
+        host.showLoading("Memuat laporan...");
+        load();
+    }
+
     private void render(final JSONObject body) {
         content.removeAllViews();
         LinearLayout filter = Ui.card(host);
@@ -85,18 +90,27 @@ public class ReportsScreen extends Screen {
             classIds.add(Ui.str(c, "id"));
         }
         Common.setupSpinner(classSpinner, labels, classIds, classId);
+        Common.autoApplySpinner(classSpinner, classIds, new Runnable() {
+            @Override
+            public void run() {
+                classId = Common.selectedId(classSpinner, classIds);
+                applyFilters();
+            }
+        });
         Common.wrapSpinner(host, filter, "Kelas", classSpinner);
 
         fromField = Ui.dateField(host, from, new Ui.DateCb() {
             @Override
             public void onDate(String ymd) {
                 from = ymd;
+                applyFilters();
             }
         });
         toField = Ui.dateField(host, to, new Ui.DateCb() {
             @Override
             public void onDate(String ymd) {
                 to = ymd;
+                applyFilters();
             }
         });
         LinearLayout dateRow = Ui.row(host);
@@ -106,17 +120,6 @@ public class ReportsScreen extends Screen {
         dateRow.addView(Ui.fieldGroup(host, "Sampai", toField), new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         filter.addView(dateRow);
-        LinearLayout.LayoutParams ap = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        ap.topMargin = dp(8);
-        filter.addView(Ui.button(host, "Terapkan", true, new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                classId = Common.selectedId(classSpinner, classIds);
-                host.showLoading("Memuat laporan...");
-                load();
-            }
-        }), ap);
         content.addView(filter);
 
         JSONObject summary = body.optJSONObject("summary");

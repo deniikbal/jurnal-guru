@@ -88,18 +88,15 @@ public class WeightsScreen extends Screen {
             filterIds.add(Ui.str(s, "id"));
         }
         Common.setupSpinner(filterSpinner, labels, filterIds, filterSubjectId);
-        top.addView(filterSpinner, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        LinearLayout.LayoutParams ap = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        ap.leftMargin = dp(8);
-        top.addView(Ui.button(host, "Terapkan", true, new View.OnClickListener() {
+        Common.autoApplySpinner(filterSpinner, filterIds, new Runnable() {
             @Override
-            public void onClick(View v) {
+            public void run() {
                 filterSubjectId = Common.selectedId(filterSpinner, filterIds);
                 host.showLoading("Memuat bobot nilai...");
                 load();
             }
-        }), ap);
+        });
+        top.addView(filterSpinner, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         content.addView(top);
         LinearLayout addRow = Ui.row(host);
         LinearLayout.LayoutParams addLp = new LinearLayout.LayoutParams(

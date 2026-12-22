@@ -95,6 +95,12 @@ public class AssessmentScreen extends Screen {
         });
     }
 
+    private void applyFilters() {
+        page = 1;
+        host.showLoading("nama".equals(tab) ? "Memuat nama penilaian..." : "Memuat penilaian...");
+        loadData();
+    }
+
     private void showError(final String message) {
         content.removeAllViews();
         content.addView(errorView(message, new Runnable() {
@@ -131,52 +137,41 @@ public class AssessmentScreen extends Screen {
                 loadData();
             }
         }), tlp);
-        if (api.isAdmin()) {
-            LinearLayout.LayoutParams nlp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-            nlp.leftMargin = dp(6);
-            tabs.addView(Ui.tabButton(host, "Nama Penilaian", "nama".equals(tab), new View.OnClickListener() {
-                @Override
-                public void onClick(View v) {
-                    tab = "nama";
-                    page = 1;
-                    host.showLoading("Memuat nama penilaian...");
-                    loadData();
-                }
-            }), nlp);
-        }
+        LinearLayout.LayoutParams nlp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        nlp.leftMargin = dp(6);
+        tabs.addView(Ui.tabButton(host, "Nama Penilaian", "nama".equals(tab), new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                tab = "nama";
+                page = 1;
+                host.showLoading("Memuat nama penilaian...");
+                loadData();
+            }
+        }), nlp);
         filter.addView(tabs);
 
         if ("nama".equals(tab)) {
-            if (api.isAdmin()) {
-                JSONArray subjects = Common.arr(options, "subjects");
-                mapelSpinner = Ui.spinner(host);
-                List<String> mLabels = new ArrayList<String>();
-                mapelIds = new ArrayList<String>();
-                mLabels.add("Semua mapel");
-                mapelIds.add("");
-                for (int i = 0; i < subjects.length(); i++) {
-                    JSONObject s = Common.obj(subjects, i);
-                    if (s == null) continue;
-                    mLabels.add(Ui.str(s, "mapel"));
-                    mapelIds.add(Ui.str(s, "id"));
-                }
-                Common.setupSpinner(mapelSpinner, mLabels, mapelIds, mapelId);
-                Common.wrapSpinner(host, filter, "Mata pelajaran", mapelSpinner);
+            JSONArray subjects = Common.arr(options, "subjects");
+            mapelSpinner = Ui.spinner(host);
+            List<String> mLabels = new ArrayList<String>();
+            mapelIds = new ArrayList<String>();
+            mLabels.add("Semua mapel");
+            mapelIds.add("");
+            for (int i = 0; i < subjects.length(); i++) {
+                JSONObject s = Common.obj(subjects, i);
+                if (s == null) continue;
+                mLabels.add(Ui.str(s, "mapel"));
+                mapelIds.add(Ui.str(s, "id"));
             }
-            LinearLayout actions = Ui.row(host);
-            actions.addView(Ui.button(host, "Terapkan", true, new View.OnClickListener() {
+            Common.setupSpinner(mapelSpinner, mLabels, mapelIds, mapelId);
+            Common.autoApplySpinner(mapelSpinner, mapelIds, new Runnable() {
                 @Override
-                public void onClick(View v) {
-                    if (mapelSpinner != null) mapelId = Common.selectedId(mapelSpinner, mapelIds);
-                    page = 1;
-                    host.showLoading("Memuat nama penilaian...");
-                    loadData();
+                public void run() {
+                    mapelId = Common.selectedId(mapelSpinner, mapelIds);
+                    applyFilters();
                 }
-            }));
-            LinearLayout.LayoutParams ap = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            ap.topMargin = dp(8);
-            filter.addView(actions, ap);
+            });
+            Common.wrapSpinner(host, filter, "Mata pelajaran", mapelSpinner);
             content.addView(filter);
             renderNames(body);
             return;
@@ -186,12 +181,14 @@ public class AssessmentScreen extends Screen {
             @Override
             public void onDate(String ymd) {
                 from = ymd;
+                applyFilters();
             }
         });
         toField = Ui.dateField(host, to, new Ui.DateCb() {
             @Override
             public void onDate(String ymd) {
                 to = ymd;
+                applyFilters();
             }
         });
         LinearLayout dateRow = Ui.row(host);
@@ -220,6 +217,13 @@ public class AssessmentScreen extends Screen {
                 classIds.add(Ui.str(c, "id"));
             }
             Common.setupSpinner(classSpinner, labels, classIds, classroomId);
+            Common.autoApplySpinner(classSpinner, classIds, new Runnable() {
+                @Override
+                public void run() {
+                    classroomId = Common.selectedId(classSpinner, classIds);
+                    applyFilters();
+                }
+            });
             Common.wrapSpinner(host, filter, "Kelas", classSpinner);
 
             mapelSpinner = Ui.spinner(host);
@@ -234,24 +238,15 @@ public class AssessmentScreen extends Screen {
                 mapelIds.add(Ui.str(s, "id"));
             }
             Common.setupSpinner(mapelSpinner, mLabels, mapelIds, mapelId);
+            Common.autoApplySpinner(mapelSpinner, mapelIds, new Runnable() {
+                @Override
+                public void run() {
+                    mapelId = Common.selectedId(mapelSpinner, mapelIds);
+                    applyFilters();
+                }
+            });
             Common.wrapSpinner(host, filter, "Mata pelajaran", mapelSpinner);
         }
-
-        LinearLayout actions = Ui.row(host);
-        actions.addView(Ui.button(host, "Terapkan", true, new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                if (classSpinner != null) classroomId = Common.selectedId(classSpinner, classIds);
-                if (mapelSpinner != null) mapelId = Common.selectedId(mapelSpinner, mapelIds);
-                page = 1;
-                host.showLoading("Memuat data...");
-                loadData();
-            }
-        }));
-        LinearLayout.LayoutParams ap = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        ap.topMargin = dp(8);
-        filter.addView(actions, ap);
         content.addView(filter);
 
         if ("rekap".equals(tab)) renderRekap(body);
