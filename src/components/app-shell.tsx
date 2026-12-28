@@ -12,6 +12,7 @@ import {
   ClipboardCheck,
   ClipboardList,
   Database,
+  FileText,
   GraduationCap,
   KeyRound,
   LayoutDashboard,
@@ -215,6 +216,10 @@ export function AppShell({
     { href: "/attendance", label: "Kehadiran", icon: ClipboardCheck },
     { href: "/journals", label: "Jurnal Harian", icon: NotebookPen },
     { href: "/assessments", label: "Penilaian", icon: ClipboardList },
+    { href: "/monthly-report", label: "Laporan Bulanan", icon: FileText },
+    ...(isAdmin
+      ? []
+      : [{ href: "/students", label: "Siswa", icon: UsersRound }]),
   ];
 
   const masterItems: NavItem[] = isAdmin

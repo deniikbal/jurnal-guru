@@ -46,6 +46,7 @@ CSS v4**, **Drizzle ORM**, dan **Neon PostgreSQL**.
   Quiz 1, Quiz 2, dst + Rata-rata). Tabel dibungkus `overflow-x-auto` dengan
   petunjuk geser di mobile. Laporan kegiatan lama (`activities`) beserta route
   export CSV-nya sudah dihapus.
+- **Laporan Bulanan (`/monthly-report`, semua peran)**: laporan kinerja bulanan guru dalam PDF siap cetak (A4). Filter otomatis Bulan (`?month=YYYY-MM`, default bulan berjalan) + Select Guru untuk admin (guru hanya melihat laporannya sendiri). Halaman menampilkan 5 kartu statistik berikon (jurnal tercatat, dengan penilaian, rata-rata nilai, sesi presensi, kehadiran siswa) dan preview bagian: Rincian Jurnal Mengajar, Rekap Kehadiran Siswa per Kelas, Rekap Penilaian, Beban Mengajar Mingguan. Tombol **Unduh PDF** memanggil `GET /api/monthly-report/pdf?month=YYYY-MM[&teacherId=uuid]` (Node runtime, `jspdf`): kop sekolah, identitas guru, ringkasan kinerja, rincian jurnal (+ penilaian), rekap kehadiran per kelas, rekap penilaian, jadwal mingguan, blok tanda tangan, footer nomor halaman; role guru dipaksa ke `session.userId` (tidak bisa mengunduh guru lain). Helper: `src/lib/monthly-report.ts`.
 - **Master Data (admin)**: Kelas (`id`, `classroom`, `teacher_id` FK ke
   `users.id` ON DELETE SET NULL untuk wali kelas), Siswa (`id`, `name`,
   `gender`, `nis`, `classroom_id`, `created_at`, `updated_at`), Mapel (`id`,
