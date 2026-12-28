@@ -35,6 +35,7 @@ export function JournalPhotosDialog({
   const [uploading, setUploading] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<JournalPhoto | null>(null);
+  const [preview, setPreview] = useState<JournalPhoto | null>(null);
   const cameraRef = useRef<HTMLInputElement>(null);
   const galleryRef = useRef<HTMLInputElement>(null);
 
@@ -188,16 +189,23 @@ export function JournalPhotosDialog({
               </EmptyHeader>
             </Empty>
           ) : (
-            <ul className="grid max-h-80 grid-cols-3 gap-2 overflow-y-auto">
+            <ul className="grid max-h-[55vh] grid-cols-2 gap-2 overflow-y-auto">
               {items.map((photo) => (
                 <li key={photo.id} className="group relative">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={`/api/mobile/photos/${photo.id}/raw`}
-                    alt={photo.caption ?? photo.fileName}
-                    className="aspect-square w-full rounded-md border border-foreground/30 object-cover"
-                    loading="lazy"
-                  />
+                  <button
+                    type="button"
+                    onClick={() => setPreview(photo)}
+                    aria-label={`Perbesar foto ${photo.caption ?? photo.fileName}`}
+                    className="block w-full cursor-zoom-in overflow-hidden rounded-md border border-foreground/30"
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={`/api/mobile/photos/${photo.id}/raw`}
+                      alt={photo.caption ?? photo.fileName}
+                      className="aspect-square w-full object-cover"
+                      loading="lazy"
+                    />
+                  </button>
                   <Button
                     type="button"
                     variant="destructive"
@@ -218,6 +226,30 @@ export function JournalPhotosDialog({
             </ul>
           )}
           </div>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog
+        open={preview !== null}
+        onOpenChange={(value) => {
+          if (!value) setPreview(null);
+        }}
+      >
+        <DialogContent className="w-full max-w-[calc(100%-1rem)] overflow-hidden bg-black p-0 sm:max-w-3xl">
+          <DialogHeader>
+            <DialogTitle>Foto Jurnal</DialogTitle>
+            <DialogDescription>
+              {preview?.caption ?? preview?.fileName ?? ""}
+            </DialogDescription>
+          </DialogHeader>
+          {preview ? (
+            /* eslint-disable-next-line @next/next/no-img-element */
+            <img
+              src={`/api/mobile/photos/${preview.id}/raw`}
+              alt={preview.caption ?? preview.fileName}
+              className="max-h-[75dvh] w-full bg-black object-contain"
+            />
+          ) : null}
         </DialogContent>
       </Dialog>
 
