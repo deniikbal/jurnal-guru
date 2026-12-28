@@ -20,6 +20,7 @@ import {
   attendances,
   classes,
   gradeWeights,
+  journalPhotos,
   journals,
   schedules,
   students,
@@ -28,6 +29,15 @@ import {
 } from "@/lib/db/schema";
 import { classNaturalOrder } from "@/lib/class-order";
 import { formatPercent, monthStartISO, todayISO } from "@/lib/format";
+import { draftMateri } from "@/lib/ai";
+import {
+  driveConfigured,
+  driveDelete,
+  driveDownload,
+  driveUpload,
+} from "@/lib/drive";
+import type { SessionPayload } from "@/lib/session-token";
+import { taughtSubjectIds } from "@/lib/teacher-scope";
 import { isUuid } from "@/lib/ids";
 import {
   DAYS,
@@ -50,6 +60,49 @@ import {
 } from "./core";
 
 const dayOrderSql = sql`case ${schedules.hari} when 'Senin' then 1 when 'Selasa' then 2 when 'Rabu' then 3 when 'Kamis' then 4 when 'Jumat' then 5 when 'Sabtu' then 6 else 7 end`;
+
+async function assertJournalAccess(
+  journalId: string,
+  session: SessionPayload,
+): Promise<void> {
+  const [row] = await db
+    .select({
+      scheduleTeacherId: schedules.teacherId,
+      journalTeacherId: journals.teacherId,
+    })
+    .from(journals)
+    .innerJoin(schedules, eq(journals.scheduleId, schedules.id))
+    .where(eq(journals.id, journalId))
+    .limit(1);
+  if (!row) throw new ApiError(404, "Jurnal tidak ditemukan.");
+  if (
+    session.role !== "admin" &&
+    row.scheduleTeacherId !== session.userId &&
+    row.journalTeacherId !== session.userId
+  ) {
+    throw new ApiError(403, "Anda tidak punya akses ke jurnal ini.");
+  }
+}
+
+function safeFileNameParts(kelas: string, tanggal: string, guru: string): string {
+  const clean = (s: string) =>
+    s.replace(/[\\/]+/g, "-").replace(/\s+/g, " ").trim().slice(0, 60);
+  return `${clean(kelas)}-${tanggal}-${clean(guru)}`;
+}
+
+async function loadPhotoItems(journalId: string) {
+  return db
+    .select({
+      id: journalPhotos.id,
+      fileName: journalPhotos.fileName,
+      caption: journalPhotos.caption,
+      position: journalPhotos.position,
+      createdAt: journalPhotos.createdAt,
+    })
+    .from(journalPhotos)
+    .where(eq(journalPhotos.journalId, journalId))
+    .orderBy(asc(journalPhotos.position), asc(journalPhotos.createdAt));
+}
 
 async function loadScheduleItem(id: string) {
   const [row] = await db
@@ -840,7 +893,154 @@ export async function handleAcademicRoutes(
       })),
       gradeWeights: weightRows,
       assessmentNames: assessmentNameRows,
+      photos: existingJournal
+        ? (await loadPhotoItems(existingJournal.id)).map((p) => ({
+            id: p.id,
+            fileName: p.fileName,
+            caption: p.caption,
+            position: p.position,
+            createdAt: p.createdAt.toISOString(),
+          }))
+        : [],
     });
+  }
+
+  if (head === "journals" && segments.length === 3 && segments[2] === "photos" && method === "GET") {
+    const session = await requireApiSession(request);
+    const journalId = segments[1];
+    if (!isUuid(journalId)) throw new ApiError(400, "Data tidak valid.");
+    await assertJournalAccess(journalId, session);
+    const items = await loadPhotoItems(journalId);
+    return json({
+      items: items.map((p) => ({ ...p, createdAt: p.createdAt.toISOString() })),
+    });
+  }
+
+  if (head === "journals" && segments.length === 3 && segments[2] === "photos" && method === "POST") {
+    const session = await requireApiSession(request);
+    const journalId = segments[1];
+    if (!isUuid(journalId)) throw new ApiError(400, "Data tidak valid.");
+    await assertJournalAccess(journalId, session);
+    if (!driveConfigured()) {
+      throw new ApiError(503, "Penyimpanan foto belum diaktifkan di server.");
+    }
+    const [countRow] = await db
+      .select({ value: count() })
+      .from(journalPhotos)
+      .where(eq(journalPhotos.journalId, journalId));
+    if (Number(countRow?.value ?? 0) >= 6) {
+      throw new ApiError(400, "Maksimal 6 foto per jurnal.");
+    }
+    const form = await request.formData();
+    const file = form.get("file");
+    if (!(file instanceof File)) throw new ApiError(400, "Foto tidak ditemukan.");
+    if (!file.type.startsWith("image/")) {
+      throw new ApiError(400, "Berkas harus berupa gambar.");
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      throw new ApiError(400, "Ukuran foto maksimal 5 MB.");
+    }
+    const bytes = Buffer.from(await file.arrayBuffer());
+    const [info] = await db
+      .select({
+        date: journals.date,
+        classroom: classes.classroom,
+        journalTeacherName: users.name,
+      })
+      .from(journals)
+      .innerJoin(schedules, eq(journals.scheduleId, schedules.id))
+      .innerJoin(classes, eq(schedules.classroomId, classes.id))
+      .leftJoin(users, eq(journals.teacherId, users.id))
+      .where(eq(journals.id, journalId))
+      .limit(1);
+    const teacherName = info?.journalTeacherName || session.name;
+    const ext = file.type === "image/png" ? "png" : "jpg";
+    const base = safeFileNameParts(
+      info?.classroom ?? "jurnal",
+      String(info?.date ?? todayISO()),
+      teacherName,
+    );
+    const [dupRow] = await db
+      .select({ value: count() })
+      .from(journalPhotos)
+      .where(
+        and(
+          eq(journalPhotos.journalId, journalId),
+          eq(journalPhotos.fileName, base + "." + ext),
+        ),
+      );
+    const safeName = Number(dupRow?.value ?? 0) > 0
+      ? `${base}-${Number(dupRow.value) + 1}.${ext}`
+      : `${base}.${ext}`;
+    const fileId = await driveUpload(safeName, file.type || "image/jpeg", bytes);
+    const [posRow] = await db
+      .select({ value: count() })
+      .from(journalPhotos)
+      .where(eq(journalPhotos.journalId, journalId));
+    const caption = String(form.get("caption") ?? "").trim();
+    const [created] = await db
+      .insert(journalPhotos)
+      .values({
+        journalId,
+        driveFileId: fileId,
+        fileName: safeName,
+        caption: caption.length > 0 ? caption : null,
+        position: Number(posRow?.value ?? 0),
+      })
+      .returning({ id: journalPhotos.id });
+    return json(
+      {
+        item: {
+          id: created.id,
+          fileName: safeName,
+          caption: caption.length > 0 ? caption : null,
+          position: Number(posRow?.value ?? 0),
+        },
+      },
+      201,
+    );
+  }
+
+  if (head === "photos" && segments.length === 3 && segments[2] === "raw" && method === "GET") {
+    const session = await requireApiSession(request);
+    const photoId = segments[1];
+    if (!isUuid(photoId)) throw new ApiError(400, "Data tidak valid.");
+    const [photo] = await db
+      .select({
+        journalId: journalPhotos.journalId,
+        driveFileId: journalPhotos.driveFileId,
+      })
+      .from(journalPhotos)
+      .where(eq(journalPhotos.id, photoId))
+      .limit(1);
+    if (!photo) throw new ApiError(404, "Foto tidak ditemukan.");
+    await assertJournalAccess(photo.journalId, session);
+    const { bytes, mimeType } = await driveDownload(photo.driveFileId);
+    return new Response(new Uint8Array(bytes), {
+      headers: {
+        "content-type": mimeType,
+        "cache-control": "private, max-age=86400",
+      },
+    });
+  }
+
+  if (head === "photos" && segments.length === 2 && method === "DELETE") {
+    const session = await requireApiSession(request);
+    const photoId = segments[1];
+    if (!isUuid(photoId)) throw new ApiError(400, "Data tidak valid.");
+    const [photo] = await db
+      .select({
+        journalId: journalPhotos.journalId,
+        driveFileId: journalPhotos.driveFileId,
+      })
+      .from(journalPhotos)
+      .where(eq(journalPhotos.id, photoId))
+      .limit(1);
+    if (!photo) throw new ApiError(404, "Foto tidak ditemukan.");
+    await assertJournalAccess(photo.journalId, session);
+    await driveDelete(photo.driveFileId).catch(() => {});
+    await db.delete(journalPhotos).where(eq(journalPhotos.id, photoId));
+    return json({ ok: true });
   }
 
   if (path === "journals/session" && method === "POST") {
@@ -1060,14 +1260,44 @@ export async function handleAcademicRoutes(
     return json({ ok: true, journalId });
   }
 
+  if (path === "journals/ai-draft" && method === "POST") {
+    const session = await requireApiSession(request);
+    const body = await readJson(request);
+    const mapel = String(body.mapel ?? "").trim();
+    const kelas = String(body.kelas ?? "").trim();
+    const topik = String(body.topik ?? "").trim();
+    const catatan = String(body.catatan ?? "").trim();
+    if (topik.length < 3) {
+      throw new ApiError(400, "Tulis dulu topik atau inti kegiatannya.");
+    }
+    const result = await draftMateri({
+      userId: session.userId,
+      mapel,
+      kelas,
+      topik,
+      catatan,
+    });
+    if (!result.ok) throw new ApiError(result.status, result.error);
+    return json({ materi: result.materi });
+  }
+
   // ---------------- Assessments ----------------
   if (path === "assessment-names" && method === "GET") {
-    await requireApiSession(request, true);
+    const session = await requireApiSession(request);
+    const isAdmin = session.role === "admin";
+    const taught = isAdmin ? [] : await taughtSubjectIds(session.userId);
+    const scopeCond = isAdmin
+      ? undefined
+      : taught.length
+        ? inArray(gradeWeights.subjectId, taught)
+        : sql`false`;
     const mapelId = url.searchParams.get("mapelId") ?? "";
-    const cond =
+    const cond = and(
+      scopeCond,
       mapelId && isUuid(mapelId)
         ? eq(gradeWeights.subjectId, mapelId)
-        : undefined;
+        : undefined,
+    );
     const [rows, weightRows] = await Promise.all([
       db
         .select({
@@ -1111,6 +1341,7 @@ export async function handleAcademicRoutes(
         })
         .from(gradeWeights)
         .innerJoin(subjects, eq(gradeWeights.subjectId, subjects.id))
+        .where(scopeCond)
         .orderBy(
           asc(subjects.mapel),
           asc(gradeWeights.createdAt),
@@ -1124,7 +1355,8 @@ export async function handleAcademicRoutes(
   }
 
   if (path === "assessment-names" && method === "POST") {
-    await requireApiSession(request, true);
+    const session = await requireApiSession(request);
+    const isAdmin = session.role === "admin";
     const body = await readJson(request);
     const parsed = assessmentNameSchema.safeParse({
       name: body.name,
@@ -1133,11 +1365,20 @@ export async function handleAcademicRoutes(
     if (!parsed.success) throw new ApiError(400, firstZodError(parsed.error));
     const { name, gradeWeightId } = parsed.data;
     const [weight] = await db
-      .select({ id: gradeWeights.id })
+      .select({ id: gradeWeights.id, subjectId: gradeWeights.subjectId })
       .from(gradeWeights)
       .where(eq(gradeWeights.id, gradeWeightId))
       .limit(1);
     if (!weight) throw new ApiError(404, "Bobot nilai tidak ditemukan.");
+    if (!isAdmin) {
+      const taught = await taughtSubjectIds(session.userId);
+      if (!taught.includes(weight.subjectId)) {
+        throw new ApiError(
+          403,
+          "Anda hanya bisa membuat nama penilaian untuk mapel yang Anda ajarkan.",
+        );
+      }
+    }
     const [duplicate] = await db
       .select({ id: assessmentNames.id })
       .from(assessmentNames)
@@ -1159,7 +1400,8 @@ export async function handleAcademicRoutes(
   }
 
   if (head === "assessment-names" && segments.length === 2 && method === "PUT") {
-    await requireApiSession(request, true);
+    const session = await requireApiSession(request);
+    const isAdmin = session.role === "admin";
     if (!isUuid(id)) throw new ApiError(400, "Data tidak valid.");
     const body = await readJson(request);
     const parsed = assessmentNameSchema.safeParse({
@@ -1174,6 +1416,23 @@ export async function handleAcademicRoutes(
       .where(eq(assessmentNames.id, id))
       .limit(1);
     if (!existing) throw new ApiError(404, "Nama penilaian tidak ditemukan.");
+    if (!isAdmin) {
+      const taught = await taughtSubjectIds(session.userId);
+      const weightIds = [...new Set([existing.gradeWeightId, gradeWeightId])];
+      const weightRows = await db
+        .select({ id: gradeWeights.id, subjectId: gradeWeights.subjectId })
+        .from(gradeWeights)
+        .where(inArray(gradeWeights.id, weightIds));
+      const allowed =
+        weightRows.length === weightIds.length &&
+        weightRows.every((w) => taught.includes(w.subjectId));
+      if (!allowed) {
+        throw new ApiError(
+          403,
+          "Anda hanya bisa mengelola nama penilaian untuk mapel yang Anda ajarkan.",
+        );
+      }
+    }
     if (existing.gradeWeightId !== gradeWeightId) {
       const [used] = await db
         .select({ total: count() })
@@ -1211,8 +1470,25 @@ export async function handleAcademicRoutes(
   }
 
   if (head === "assessment-names" && segments.length === 2 && method === "DELETE") {
-    await requireApiSession(request, true);
+    const session = await requireApiSession(request);
+    const isAdmin = session.role === "admin";
     if (!isUuid(id)) throw new ApiError(400, "Data tidak valid.");
+    if (!isAdmin) {
+      const [row] = await db
+        .select({ subjectId: gradeWeights.subjectId })
+        .from(assessmentNames)
+        .innerJoin(gradeWeights, eq(assessmentNames.gradeWeightId, gradeWeights.id))
+        .where(eq(assessmentNames.id, id))
+        .limit(1);
+      if (!row) throw new ApiError(404, "Nama penilaian tidak ditemukan.");
+      const taught = await taughtSubjectIds(session.userId);
+      if (!taught.includes(row.subjectId)) {
+        throw new ApiError(
+          403,
+          "Anda hanya bisa mengelola nama penilaian untuk mapel yang Anda ajarkan.",
+        );
+      }
+    }
     const [used] = await db
       .select({ total: count() })
       .from(journals)

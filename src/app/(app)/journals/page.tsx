@@ -31,6 +31,7 @@ import {
   assessments,
   classes,
   gradeWeights,
+  journalPhotos,
   journals,
   schedules,
   subjects,
@@ -45,6 +46,7 @@ import {
 } from "@/lib/format";
 import { DAYS } from "@/lib/validations";
 import { JournalDialog } from "@/components/journal-dialog";
+import { JournalPhotosDialog } from "@/components/journal-photos-dialog";
 import { JournalFilters } from "@/components/journal-filters";
 import { ListPagination } from "@/components/list-pagination";
 import { Badge } from "@/components/ui/badge";
@@ -225,9 +227,9 @@ export default async function JournalsPage({
     .offset((page - 1) * PAGE_SIZE);
 
   const pageJournalIds = rows.map((row) => row.id);
-  const assessmentStats =
+  const [assessmentStats, photoStats] = await Promise.all([
     pageJournalIds.length > 0
-      ? await db
+      ? db
           .select({
             journalId: assessments.journalId,
             jumlah: count(),
@@ -236,7 +238,21 @@ export default async function JournalsPage({
           .from(assessments)
           .where(inArray(assessments.journalId, pageJournalIds))
           .groupBy(assessments.journalId)
-      : [];
+      : Promise.resolve([]),
+    pageJournalIds.length > 0
+      ? db
+          .select({
+            journalId: journalPhotos.journalId,
+            jumlah: count(),
+          })
+          .from(journalPhotos)
+          .where(inArray(journalPhotos.journalId, pageJournalIds))
+          .groupBy(journalPhotos.journalId)
+      : Promise.resolve([]),
+  ]);
+  const photoCountByJournal = new Map(
+    photoStats.map((row) => [row.journalId, Number(row.jumlah)]),
+  );
 
   const statsByJournal = new Map(
     assessmentStats.map((s) => [
@@ -529,16 +545,26 @@ export default async function JournalsPage({
                             : ""}
                         </p>
                       )}
-                      <JournalDialog
-                        scheduleId={row.scheduleId}
-                        date={row.date}
-                        trigger={
-                          <Button variant="outline" size="sm">
-                            <Pencil className="size-4" aria-hidden="true" />
-                            Edit
-                          </Button>
-                        }
-                      />
+                      <div className="flex flex-wrap items-start justify-end gap-1.5">
+                        <JournalPhotosDialog
+                          journalId={row.id}
+                          label={
+                            (photoCountByJournal.get(row.id) ?? 0) > 0
+                              ? `Foto (${photoCountByJournal.get(row.id)})`
+                              : "Foto"
+                          }
+                        />
+                        <JournalDialog
+                          scheduleId={row.scheduleId}
+                          date={row.date}
+                          trigger={
+                            <Button variant="outline" size="sm">
+                              <Pencil className="size-4" aria-hidden="true" />
+                              Edit
+                            </Button>
+                          }
+                        />
+                      </div>
                     </div>
                   </li>
                 );

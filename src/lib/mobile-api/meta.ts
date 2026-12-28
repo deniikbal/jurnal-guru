@@ -1,6 +1,10 @@
 import bcrypt from "bcryptjs";
-import { and, asc, count, desc, eq, gte, lte, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, gte, inArray, lte, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
+import {
+  taughtClassroomIds,
+  taughtSubjectIds,
+} from "@/lib/teacher-scope";
 import {
   assessmentNames,
   classes,
@@ -78,7 +82,29 @@ export async function handleMetaRoutes(
   }
 
   if (method === "GET" && path === "options") {
-    await requireApiSession(request);
+    const session = await requireApiSession(request);
+    const isAdmin = session.role === "admin";
+    const taughtClasses = isAdmin
+      ? []
+      : await taughtClassroomIds(session.userId);
+    const taughtSubjects = isAdmin
+      ? []
+      : await taughtSubjectIds(session.userId);
+    const classScope = isAdmin
+      ? undefined
+      : taughtClasses.length
+        ? inArray(classes.id, taughtClasses)
+        : sql`false`;
+    const subjectScope = isAdmin
+      ? undefined
+      : taughtSubjects.length
+        ? inArray(subjects.id, taughtSubjects)
+        : sql`false`;
+    const weightScope = isAdmin
+      ? undefined
+      : taughtSubjects.length
+        ? inArray(gradeWeights.subjectId, taughtSubjects)
+        : sql`false`;
     const [classRows, subjectRows, weightRows, teacherRows] = await Promise.all([
       db
         .select({
@@ -91,10 +117,12 @@ export async function handleMetaRoutes(
           ),
         })
         .from(classes)
-        .leftJoin(users, eq(classes.teacherId, users.id)),
+        .leftJoin(users, eq(classes.teacherId, users.id))
+        .where(classScope),
       db
         .select({ id: subjects.id, mapel: subjects.mapel })
         .from(subjects)
+        .where(subjectScope)
         .orderBy(asc(subjects.mapel)),
       db
         .select({
@@ -106,17 +134,20 @@ export async function handleMetaRoutes(
         })
         .from(gradeWeights)
         .innerJoin(subjects, eq(gradeWeights.subjectId, subjects.id))
+        .where(weightScope)
         .orderBy(asc(subjects.mapel), asc(gradeWeights.createdAt), asc(gradeWeights.name)),
-      db
-        .select({
-          id: users.id,
-          name: users.name,
-          email: users.email,
-          isActive: users.isActive,
-        })
-        .from(users)
-        .where(eq(users.role, "guru"))
-        .orderBy(sql`lower(${users.name})`, asc(users.name)),
+      isAdmin
+        ? db
+            .select({
+              id: users.id,
+              name: users.name,
+              email: users.email,
+              isActive: users.isActive,
+            })
+            .from(users)
+            .where(eq(users.role, "guru"))
+            .orderBy(sql`lower(${users.name})`, asc(users.name))
+        : Promise.resolve([]),
     ]);
     const sortedClasses = [...classRows]
       .sort((a, b) => classSortCompare(a.classroom, b.classroom))
@@ -219,6 +250,7 @@ export async function handleMetaRoutes(
         mapel: subjects.mapel,
         classroom: classes.classroom,
         teacherName: users.name,
+        hasJournal: sql<boolean>`exists (select 1 from journals j where j.schedule_id = ${schedules.id} and j.date = ${today})`,
       })
       .from(schedules)
       .innerJoin(subjects, eq(schedules.mapelId, subjects.id))
@@ -226,6 +258,7 @@ export async function handleMetaRoutes(
       .leftJoin(users, eq(schedules.teacherId, users.id))
       .where(and(...scheduleConds))
       .orderBy(asc(schedules.jamKe));
+    const todayMissing = todayScheduleRows.filter((row) => !row.hasJournal).length;
     const nextScheduleRow =
       todayScheduleRows.find(
         (row) => String(row.jamSelesai).slice(0, 5) >= nowHHMM,
@@ -238,6 +271,7 @@ export async function handleMetaRoutes(
         totalJournals: Number(totalRows[0]?.value ?? 0),
         assessedJournals: Number(assessedRows[0]?.value ?? 0),
         todayJournals: Number(todayRows[0]?.value ?? 0),
+        todayMissing,
       },
       nextSchedule: nextScheduleRow
         ? {
@@ -250,6 +284,17 @@ export async function handleMetaRoutes(
             teacherName: nextScheduleRow.teacherName,
           }
         : null,
+      todaySchedule: todayScheduleRows.map((row) => ({
+        scheduleId: row.id,
+        jamKe: row.jamKe,
+        jamMulai: String(row.jamMulai).slice(0, 5),
+        jamSelesai: String(row.jamSelesai).slice(0, 5),
+        mapel: row.mapel,
+        classroom: row.classroom,
+        teacherName: row.teacherName,
+        hasJournal: row.hasJournal,
+      })),
+      todayMissing,
       recent,
     });
   }

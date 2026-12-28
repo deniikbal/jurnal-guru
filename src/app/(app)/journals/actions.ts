@@ -3,6 +3,7 @@
 import { and, asc, eq, notInArray, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { requireSession } from "@/lib/auth";
+import { draftMateri } from "@/lib/ai";
 import { db } from "@/lib/db";
 import {
   assessmentNames,
@@ -381,4 +382,30 @@ export async function saveJournal(
 
   revalidatePath("/journals");
   return { ok: true };
+}
+
+export type MateriDraftResult =
+  | { ok: true; materi: string }
+  | { ok: false; error: string };
+
+export async function draftMateriAction(input: {
+  mapel: string;
+  kelas: string;
+  topik: string;
+  catatan?: string;
+}): Promise<MateriDraftResult> {
+  const session = await requireSession();
+  const topik = (input.topik ?? "").trim();
+  if (topik.length < 3) {
+    return { ok: false, error: "Tulis dulu topik atau inti kegiatannya." };
+  }
+  const result = await draftMateri({
+    userId: session.userId,
+    mapel: (input.mapel ?? "").trim(),
+    kelas: (input.kelas ?? "").trim(),
+    topik,
+    catatan: input.catatan,
+  });
+  if (!result.ok) return { ok: false, error: result.error };
+  return { ok: true, materi: result.materi };
 }

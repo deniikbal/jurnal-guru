@@ -7,10 +7,65 @@ import {
   gte,
   ilike,
   lte,
+  sql,
   type SQL,
 } from "drizzle-orm";
 import { db } from "./db";
-import { activities, users } from "./db/schema";
+import { activities, journals, schedules, users } from "./db/schema";
+import { todayISO } from "./format";
+
+export type WeeklyJournalPoint = {
+  label: string;
+  total: number;
+  assessed: number;
+};
+
+/** Jumlah jurnal per minggu (Senin) untuk `weeks` minggu terakhir, termasuk minggu berjalan. */
+export async function journalWeeklyTrend(
+  ownerFilter: SQL | undefined,
+  weeks = 8,
+): Promise<WeeklyJournalPoint[]> {
+  const today = todayISO();
+  const now = new Date(`${today}T00:00:00Z`);
+  const dow = (now.getUTCDay() + 6) % 7; // Senin = 0
+  const monday = new Date(now);
+  monday.setUTCDate(now.getUTCDate() - dow - (weeks - 1) * 7);
+  const start = monday.toISOString().slice(0, 10);
+
+  const rows = await db
+    .select({
+      week: sql<string>`to_char(date_trunc('week', ${journals.date}), 'YYYY-MM-DD')`,
+      total: count(),
+      assessed:
+        sql<number>`count(*) filter (where ${journals.hasAssessment})`.mapWith(
+          Number,
+        ),
+    })
+    .from(journals)
+    .innerJoin(schedules, eq(journals.scheduleId, schedules.id))
+    .where(and(gte(journals.date, start), ownerFilter))
+    .groupBy(sql`date_trunc('week', ${journals.date})`);
+
+  const byWeek = new Map(rows.map((row) => [row.week, row]));
+  const fmt = new Intl.DateTimeFormat("id-ID", {
+    day: "numeric",
+    month: "short",
+    timeZone: "UTC",
+  });
+  const points: WeeklyJournalPoint[] = [];
+  for (let i = 0; i < weeks; i++) {
+    const day = new Date(monday);
+    day.setUTCDate(monday.getUTCDate() + i * 7);
+    const key = day.toISOString().slice(0, 10);
+    const row = byWeek.get(key);
+    points.push({
+      label: fmt.format(day),
+      total: row ? Number(row.total) : 0,
+      assessed: row ? Number(row.assessed) : 0,
+    });
+  }
+  return points;
+}
 
 export type ActivityFilters = {
   teacherId?: string;

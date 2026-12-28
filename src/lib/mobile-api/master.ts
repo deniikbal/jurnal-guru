@@ -5,12 +5,14 @@ import {
   count,
   eq,
   ilike,
+  inArray,
   isNotNull,
   ne,
   or,
   sql,
 } from "drizzle-orm";
 import { db } from "@/lib/db";
+import { taughtClassroomIds } from "@/lib/teacher-scope";
 import {
   classes,
   gradeWeights,
@@ -216,9 +218,24 @@ export async function handleMasterRoutes(
   // ---------------- Students ----------------
   if (head === "students" && segments.length === 1) {
     if (method === "GET") {
-      await requireApiSession(request, true);
+      const session = await requireApiSession(request);
+      const isAdmin = session.role === "admin";
+      const taughtClasses = isAdmin
+        ? []
+        : await taughtClassroomIds(session.userId);
+      const statsScope = isAdmin
+        ? undefined
+        : taughtClasses.length
+          ? inArray(students.classroomId, taughtClasses)
+          : sql`false`;
+      const classScope = isAdmin
+        ? undefined
+        : taughtClasses.length
+          ? inArray(classes.id, taughtClasses)
+          : sql`false`;
       const { page, pageSize, offset } = pagingFrom(url);
       const conds = [];
+      if (!isAdmin) conds.push(statsScope);
       const classroomId = url.searchParams.get("classroomId") ?? "";
       if (classroomId && isUuid(classroomId)) {
         conds.push(eq(students.classroomId, classroomId));
@@ -259,8 +276,9 @@ export async function handleMasterRoutes(
               Number,
             ),
           })
-          .from(students),
-        db.select({ value: count() }).from(classes),
+          .from(students)
+          .where(statsScope),
+        db.select({ value: count() }).from(classes).where(classScope),
       ]);
       const total = Number(totalRows[0]?.value ?? 0);
       return json({

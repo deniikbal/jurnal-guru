@@ -26,6 +26,7 @@ import {
 import { isUuid } from "@/lib/ids";
 import { requireSession } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { taughtSubjectIds } from "@/lib/teacher-scope";
 import {
   classNaturalOrder,
   sortClassesNatural,
@@ -112,6 +113,8 @@ export default async function AssessmentsPage({
 }) {
   const session = await requireSession();
   const isAdmin = session.role === "admin";
+  const guruSubjectIds = isAdmin ? [] : await taughtSubjectIds(session.userId);
+  const canManageCatalog = isAdmin || guruSubjectIds.length > 0;
   const sp = await searchParams;
   const today = todayISO();
   const defaultFrom = monthStartISO(today);
@@ -426,15 +429,28 @@ export default async function AssessmentsPage({
     })
     .from(gradeWeights)
     .innerJoin(subjects, eq(gradeWeights.subjectId, subjects.id))
+    .where(
+      isAdmin
+        ? undefined
+        : guruSubjectIds.length
+          ? inArray(gradeWeights.subjectId, guruSubjectIds)
+          : sql`false`,
+    )
     .orderBy(
       asc(subjects.mapel),
       desc(gradeWeights.weight),
       asc(gradeWeights.name),
     );
 
-  const catalogWhere = filterMapel
-    ? eq(gradeWeights.subjectId, filterMapel)
-    : undefined;
+  const catalogScope = isAdmin
+    ? undefined
+    : guruSubjectIds.length
+      ? inArray(gradeWeights.subjectId, guruSubjectIds)
+      : sql`false`;
+  const catalogWhere = and(
+    catalogScope,
+    filterMapel ? eq(gradeWeights.subjectId, filterMapel) : undefined,
+  );
   const [catalogCountRow] = await db
     .select({ total: count() })
     .from(assessmentNames)
@@ -496,7 +512,7 @@ export default async function AssessmentsPage({
         id: row.id,
         label: `${row.mapel} · ${row.name} (${formatPercent(row.weight)})`,
       }))}
-      canManage={isAdmin}
+      canManage={canManageCatalog}
       page={catalogPage}
       totalPages={catalogTotalPages}
       pageSize={PAGE_SIZE}

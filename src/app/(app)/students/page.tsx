@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
-import { asc, count, eq, sql } from "drizzle-orm";
+import { asc, count, eq, inArray, sql } from "drizzle-orm";
 import { Calculator, School, User, UserRound, Users } from "lucide-react";
-import { requireAdmin } from "@/lib/auth";
+import { requireSession } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { classes, students } from "@/lib/db/schema";
 import { classNaturalOrder } from "@/lib/class-order";
+import { taughtClassroomIds } from "@/lib/teacher-scope";
 import { StudentsManager } from "@/components/students-manager";
 import { Card, CardContent } from "@/components/ui/card";
 
@@ -19,8 +20,23 @@ export default async function StudentsPage({
 }: {
   searchParams: Promise<{ page?: string }>;
 }) {
-  await requireAdmin();
+  const session = await requireSession();
+  const isAdmin = session.role === "admin";
   const sp = await searchParams;
+
+  const taughtIds = isAdmin
+    ? []
+    : await taughtClassroomIds(session.userId);
+  const scopedStudents = isAdmin
+    ? undefined
+    : taughtIds.length
+      ? inArray(students.classroomId, taughtIds)
+      : sql`false`;
+  const scopedClasses = isAdmin
+    ? undefined
+    : taughtIds.length
+      ? inArray(classes.id, taughtIds)
+      : sql`false`;
 
   const [totalRows, classRows] = await Promise.all([
     db
@@ -33,8 +49,13 @@ export default async function StudentsPage({
           Number,
         ),
       })
-      .from(students),
-    db.select().from(classes).orderBy(...classNaturalOrder()),
+      .from(students)
+      .where(scopedStudents),
+    db
+      .select()
+      .from(classes)
+      .where(scopedClasses)
+      .orderBy(...classNaturalOrder()),
   ]);
   const totalItems = Number(totalRows[0]?.total ?? 0);
   const maleCount = Number(totalRows[0]?.male ?? 0);
@@ -50,7 +71,7 @@ export default async function StudentsPage({
     {
       label: "Total siswa",
       value: String(totalItems),
-      hint: "Seluruh kelas",
+      hint: isAdmin ? "Seluruh kelas" : "Kelas Anda",
       icon: Users,
     },
     {
@@ -68,7 +89,7 @@ export default async function StudentsPage({
     {
       label: "Kelas",
       value: String(classCount),
-      hint: "Kelas terdaftar",
+      hint: isAdmin ? "Kelas terdaftar" : "Kelas diajar",
       icon: School,
     },
     {
@@ -98,6 +119,7 @@ export default async function StudentsPage({
     })
     .from(students)
     .leftJoin(classes, eq(students.classroomId, classes.id))
+    .where(scopedStudents)
     .orderBy(
       ...classNaturalOrder(),
       asc(students.name),
@@ -111,7 +133,9 @@ export default async function StudentsPage({
       <div>
         <h1 className="text-xl font-semibold">Siswa</h1>
         <p className="text-xs text-muted-foreground">
-          Kelola data siswa dan kelasnya.
+          {isAdmin
+            ? "Kelola data siswa dan kelasnya."
+            : "Daftar siswa dari kelas yang Anda ajarkan."}
         </p>
       </div>
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
@@ -158,6 +182,7 @@ export default async function StudentsPage({
         page={page}
         totalPages={totalPages}
         pageSize={PAGE_SIZE}
+        canManage={isAdmin}
       />
     </div>
   );

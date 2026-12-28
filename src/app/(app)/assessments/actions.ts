@@ -2,8 +2,9 @@
 
 import { and, asc, count, eq, notInArray, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
-import { requireAdmin, requireSession } from "@/lib/auth";
+import { requireSession } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { taughtSubjectIds } from "@/lib/teacher-scope";
 import {
   assessmentNames,
   assessments,
@@ -31,7 +32,7 @@ export async function saveAssessmentName(
   _prev: AssessmentNameActionState,
   formData: FormData,
 ): Promise<AssessmentNameActionState> {
-  await requireAdmin();
+  const session = await requireSession();
   const parsed = assessmentNameSchema.safeParse({
     name: formData.get("name"),
     gradeWeightId: formData.get("gradeWeightId"),
@@ -44,12 +45,20 @@ export async function saveAssessmentName(
   const id = idRaw && isUuid(String(idRaw)) ? String(idRaw) : null;
 
   const [weight] = await db
-    .select({ id: gradeWeights.id })
+    .select({ id: gradeWeights.id, subjectId: gradeWeights.subjectId })
     .from(gradeWeights)
     .where(eq(gradeWeights.id, gradeWeightId))
     .limit(1);
   if (!weight) {
     return { error: "Bobot nilai tidak ditemukan." };
+  }
+  if (session.role !== "admin") {
+    const taught = await taughtSubjectIds(session.userId);
+    if (!taught.includes(weight.subjectId)) {
+      return {
+        error: "Anda hanya bisa mengelola nama penilaian untuk mapel yang Anda ajarkan.",
+      };
+    }
   }
 
   const [duplicate] = await db
@@ -110,8 +119,23 @@ export async function saveAssessmentName(
 export async function deleteAssessmentName(
   id: string,
 ): Promise<{ ok?: boolean; error?: string }> {
-  await requireAdmin();
+  const session = await requireSession();
   if (!isUuid(id)) return { error: "Data tidak valid." };
+  if (session.role !== "admin") {
+    const [row] = await db
+      .select({ subjectId: gradeWeights.subjectId })
+      .from(assessmentNames)
+      .innerJoin(gradeWeights, eq(assessmentNames.gradeWeightId, gradeWeights.id))
+      .where(eq(assessmentNames.id, id))
+      .limit(1);
+    if (!row) return { error: "Nama penilaian tidak ditemukan." };
+    const taught = await taughtSubjectIds(session.userId);
+    if (!taught.includes(row.subjectId)) {
+      return {
+        error: "Anda hanya bisa mengelola nama penilaian untuk mapel yang Anda ajarkan.",
+      };
+    }
+  }
   const [used] = await db
     .select({ total: count() })
     .from(journals)

@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Loader2 } from "lucide-react";
+import { Loader2, PenLine } from "lucide-react";
 import { toast } from "sonner";
 import {
+  draftMateriAction,
   getJournalSession,
   saveJournal,
   type JournalExisting,
@@ -79,6 +80,10 @@ export function JournalDialog({
   );
   const [selDate, setSelDate] = useState(defaultDate ?? "");
   const [pending, startTransition] = useTransition();
+  const materiRef = useRef<HTMLTextAreaElement>(null);
+  const [aiOpen, setAiOpen] = useState(false);
+  const [aiTopik, setAiTopik] = useState("");
+  const [aiBusy, setAiBusy] = useState(false);
 
   const activeScheduleId = scheduleId ?? selScheduleId;
   const activeDate = date ?? selDate;
@@ -168,6 +173,35 @@ export function JournalDialog({
     (item) => item.gradeWeightId === selWeightId,
   );
 
+  function runAiDraft() {
+    if (!meta || aiBusy) return;
+    const topik = aiTopik.trim();
+    if (topik.length < 3) {
+      toast.error("Tulis dulu topik atau inti kegiatannya.");
+      return;
+    }
+    setAiBusy(true);
+    startTransition(async () => {
+      const res = await draftMateriAction({
+        mapel: meta.mapel,
+        kelas: meta.classroom,
+        topik,
+      });
+      setAiBusy(false);
+      if (!res.ok) {
+        toast.error(res.error);
+        return;
+      }
+      if (materiRef.current) {
+        materiRef.current.value = res.materi;
+        materiRef.current.focus();
+      }
+      setAiOpen(false);
+      setAiTopik("");
+      toast.success("Materi tersusun. Bisa disunting sebelum disimpan.");
+    });
+  }
+
   function changeWeight(value: string) {
     setSelWeightId(value);
     const first = assessmentNames.find(
@@ -251,12 +285,67 @@ export function JournalDialog({
 
             <div className="space-y-4 px-4 py-3">
               <div className="space-y-1.5">
-                <Label htmlFor="journal-materi">
-                  Materi / Kegiatan Pembelajaran
-                </Label>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <Label htmlFor="journal-materi">
+                    Materi / Kegiatan Pembelajaran
+                  </Label>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setAiOpen((v) => !v)}
+                    aria-expanded={aiOpen}
+                  >
+                    <PenLine className="size-4" aria-hidden="true" />
+                    Tulis dengan AI
+                  </Button>
+                </div>
+                {aiOpen && (
+                  <div className="space-y-2 rounded-md border border-foreground/30 bg-card p-3">
+                    <Label htmlFor="journal-ai-topik">
+                      Topik atau inti kegiatan
+                    </Label>
+                    <Input
+                      id="journal-ai-topik"
+                      value={aiTopik}
+                      onChange={(event) => setAiTopik(event.target.value)}
+                      placeholder="Contoh: praktik mengolah bahan pangan setengah jadi"
+                      maxLength={300}
+                      onKeyDown={(event) => {
+                        if (event.key === "Enter") {
+                          event.preventDefault();
+                          runAiDraft();
+                        }
+                      }}
+                    />
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-[11px] text-muted-foreground">
+                        Draf disusun dari mapel dan kelas sesi ini, lalu bisa
+                        disunting sebelum disimpan.
+                      </p>
+                      <Button
+                        type="button"
+                        size="sm"
+                        onClick={runAiDraft}
+                        disabled={aiBusy || aiTopik.trim().length < 3}
+                      >
+                        {aiBusy ? (
+                          <Loader2
+                            className="size-4 animate-spin"
+                            aria-hidden="true"
+                          />
+                        ) : (
+                          <PenLine className="size-4" aria-hidden="true" />
+                        )}
+                        Susun materi
+                      </Button>
+                    </div>
+                  </div>
+                )}
                 <Textarea
                   id="journal-materi"
                   name="materi"
+                  ref={materiRef}
                   defaultValue={existing?.materi ?? ""}
                   placeholder="Contoh: Persamaan linear satu variabel, latihan soal 1 sampai 5"
                   rows={3}

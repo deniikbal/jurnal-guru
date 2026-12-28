@@ -2,6 +2,7 @@ import { eq } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { users } from "@/lib/db/schema";
 import {
+  SESSION_COOKIE,
   verifySession,
   type SessionPayload,
 } from "@/lib/session-token";
@@ -36,9 +37,17 @@ export async function requireApiSession(
   adminOnly = false,
 ): Promise<SessionPayload> {
   const header = request.headers.get("authorization") ?? "";
-  const token = header.toLowerCase().startsWith("bearer ")
+  let token = header.toLowerCase().startsWith("bearer ")
     ? header.slice(7).trim()
     : "";
+  if (!token) {
+    // Fallback: sesi web lewat cookie (dipakai untuk menyajikan gambar).
+    const cookies = request.headers.get("cookie") ?? "";
+    const match = cookies.match(
+      new RegExp(`(?:^|;\\s*)${SESSION_COOKIE}=([^;]+)`),
+    );
+    if (match) token = decodeURIComponent(match[1]);
+  }
   if (!token) {
     throw new ApiError(401, "Sesi login tidak valid atau sudah berakhir.");
   }

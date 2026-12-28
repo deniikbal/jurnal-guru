@@ -11,6 +11,7 @@ import {
 } from "drizzle-orm";
 import { requireAdmin } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { journalWeeklyTrend } from "@/lib/queries";
 import { classNaturalOrder } from "@/lib/class-order";
 import {
   assessmentNames,
@@ -42,6 +43,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ReportFilters } from "@/components/report-filters";
+import { TrendChart } from "@/components/trend-chart";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import {
@@ -336,6 +338,8 @@ export default async function ReportsPage({
         scoreValues.length
       : null;
 
+  const trend = await journalWeeklyTrend(undefined);
+
   const summary = [
     {
       label: "Kehadiran kelas",
@@ -432,6 +436,21 @@ export default async function ReportsPage({
           );
         })}
       </div>
+
+      <Card>
+        <CardContent className="space-y-3 pt-6">
+          <div className="space-y-0.5">
+            <h2 className="text-sm font-semibold">Tren Jurnal</h2>
+            <p className="text-xs text-muted-foreground">
+              8 minggu terakhir · batang gelap = jurnal dengan penilaian
+            </p>
+          </div>
+          <TrendChart
+            data={trend}
+            ariaLabel="Jumlah jurnal per minggu selama 8 minggu terakhir"
+          />
+        </CardContent>
+      </Card>
 
       <section className="overflow-hidden rounded-md border border-foreground/30 bg-card">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-foreground/25 bg-muted px-4 py-3">

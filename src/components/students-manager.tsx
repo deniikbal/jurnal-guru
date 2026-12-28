@@ -239,6 +239,7 @@ export function StudentsManager({
   page,
   totalPages,
   pageSize,
+  canManage = true,
 }: {
   students: StudentItem[];
   classes: ClassOption[];
@@ -246,6 +247,7 @@ export function StudentsManager({
   page: number;
   totalPages: number;
   pageSize: number;
+  canManage?: boolean;
 }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -302,10 +304,12 @@ export function StudentsManager({
               Total {totalItems} siswa · urut kelas lalu nama A–Z
             </p>
           </div>
-          <Button onClick={openAdd}>
-            <Plus className="size-4" aria-hidden="true" />
-            Tambah Siswa
-          </Button>
+          {canManage && (
+            <Button onClick={openAdd}>
+              <Plus className="size-4" aria-hidden="true" />
+              Tambah Siswa
+            </Button>
+          )}
         </div>
 
         <Table>
@@ -318,19 +322,22 @@ export function StudentsManager({
               <TableHead className="hidden h-9 lg:table-cell">
                 Diperbarui
               </TableHead>
-              <TableHead className="h-9 pr-4 text-right">Aksi</TableHead>
+              {canManage && (
+                <TableHead className="h-9 pr-4 text-right">Aksi</TableHead>
+              )}
             </TableRow>
           </TableHeader>
           <TableBody>
             {students.length === 0 ? (
               <TableRow className="hover:bg-transparent">
-                <TableCell colSpan={6} className="whitespace-normal p-0">
+                <TableCell colSpan={canManage ? 6 : 5} className="whitespace-normal p-0">
                   <Empty className="rounded-md border-0 py-10">
                     <EmptyHeader>
                       <EmptyTitle>Belum ada data siswa</EmptyTitle>
                       <EmptyDescription>
-                        Klik &ldquo;Tambah Siswa&rdquo; untuk menambahkan data
-                        pertama.
+                        {canManage
+                          ? "Klik “Tambah Siswa” untuk menambahkan data pertama."
+                          : "Belum ada siswa terdaftar pada kelas ini."}
                       </EmptyDescription>
                     </EmptyHeader>
                   </Empty>
@@ -388,26 +395,28 @@ export function StudentsManager({
                   <TableCell className="hidden py-2.5 whitespace-nowrap text-muted-foreground lg:table-cell">
                     {formatDateTimeID(student.updatedAt)}
                   </TableCell>
-                  <TableCell className="py-2.5 pr-4 text-right whitespace-nowrap">
-                    <Button
-                      variant="ghost"
-                      size="icon-xs"
-                      aria-label={`Edit siswa ${student.name}`}
-                      title="Edit"
-                      onClick={() => openEdit(student)}
-                    >
-                      <Pencil className="size-4" aria-hidden="true" />
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="icon-xs"
-                      aria-label={`Hapus siswa ${student.name}`}
-                      title="Hapus"
-                      onClick={() => setDeleteTarget(student)}
-                    >
-                      <Trash2 className="size-4" aria-hidden="true" />
-                    </Button>
-                  </TableCell>
+                  {canManage && (
+                    <TableCell className="py-2.5 pr-4 text-right whitespace-nowrap">
+                      <Button
+                        variant="ghost"
+                        size="icon-xs"
+                        aria-label={`Edit siswa ${student.name}`}
+                        title="Edit"
+                        onClick={() => openEdit(student)}
+                      >
+                        <Pencil className="size-4" aria-hidden="true" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon-xs"
+                        aria-label={`Hapus siswa ${student.name}`}
+                        title="Hapus"
+                        onClick={() => setDeleteTarget(student)}
+                      >
+                        <Trash2 className="size-4" aria-hidden="true" />
+                      </Button>
+                    </TableCell>
+                  )}
                 </TableRow>
               ))
             )}
