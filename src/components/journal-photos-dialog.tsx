@@ -121,7 +121,8 @@ export function JournalPhotosDialog({
             </DialogDescription>
           </DialogHeader>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="space-y-3 px-4 py-3">
+            <div className="flex flex-wrap items-center gap-2">
             <input
               ref={cameraRef}
               type="file"
@@ -216,6 +217,7 @@ export function JournalPhotosDialog({
               ))}
             </ul>
           )}
+          </div>
         </DialogContent>
       </Dialog>
 
