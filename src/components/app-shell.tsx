@@ -71,7 +71,6 @@ import { Separator } from "@/components/ui/separator";
 import {
   Sidebar,
   SidebarContent,
-  SidebarFooter,
   SidebarGroup,
   SidebarGroupContent,
   SidebarGroupLabel,
@@ -368,71 +367,6 @@ export function AppShell({
             ))}
           </SidebarContent>
 
-          <SidebarFooter>
-            <SidebarMenu>
-              <SidebarMenuItem>
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <SidebarMenuButton
-                      size="lg"
-                      className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
-                    >
-                      <Avatar className="size-8 rounded-lg">
-                        <AvatarFallback className="rounded-lg text-xs">
-                          {initials(session.name)}
-                        </AvatarFallback>
-                      </Avatar>
-                      <div className="grid flex-1 text-left text-sm leading-tight group-data-[collapsible=icon]:hidden">
-                        <span className="truncate font-medium">
-                          {session.name}
-                        </span>
-                        <span className="truncate text-xs text-muted-foreground">
-                          {session.email}
-                        </span>
-                      </div>
-                      <ChevronsUpDown className="ml-auto size-4 group-data-[collapsible=icon]:hidden" />
-                    </SidebarMenuButton>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent
-                    side="top"
-                    align="start"
-                    className="w-60"
-                  >
-                    <DropdownMenuLabel className="space-y-1">
-                      <div className="text-sm font-medium">{session.name}</div>
-                      <div className="text-xs font-normal text-muted-foreground">
-                        {session.email}
-                      </div>
-                      <Badge variant="secondary" className="mt-1">
-                        {session.role === "admin" ? "Admin" : "Guru"}
-                      </Badge>
-                    </DropdownMenuLabel>
-                    <DropdownMenuSeparator />
-                    <DropdownMenuItem onSelect={() => setPasswordOpen(true)}>
-                      <KeyRound className="size-4" />
-                      Ubah Password
-                    </DropdownMenuItem>
-                    <DropdownMenuItem
-                      disabled={isLoggingOut}
-                      onSelect={() =>
-                        startLogout(async () => {
-                          await logout();
-                        })
-                      }
-                    >
-                      {isLoggingOut ? (
-                        <Loader2 className="size-4 animate-spin" />
-                      ) : (
-                        <LogOut className="size-4" />
-                      )}
-                      Keluar
-                    </DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              </SidebarMenuItem>
-            </SidebarMenu>
-          </SidebarFooter>
-
           <SidebarRail />
         </Sidebar>
 
@@ -471,6 +405,66 @@ export function AppShell({
                 ))}
               </BreadcrumbList>
             </Breadcrumb>
+            <div className="ml-auto flex min-w-0 items-center pl-2">
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <SidebarMenuButton
+                    size="lg"
+                    className="w-auto max-w-[240px] data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
+                  >
+                    <Avatar className="size-8 rounded-lg">
+                      <AvatarFallback className="rounded-lg text-xs">
+                        {initials(session.name)}
+                      </AvatarFallback>
+                    </Avatar>
+                    <div className="grid flex-1 text-left text-sm leading-tight">
+                      <span className="truncate font-medium">
+                        {session.name}
+                      </span>
+                      <span className="truncate text-xs text-muted-foreground">
+                        {session.email}
+                      </span>
+                    </div>
+                    <ChevronsUpDown className="ml-auto size-4" />
+                  </SidebarMenuButton>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent
+                  side="bottom"
+                  align="end"
+                  className="w-60"
+                >
+                  <DropdownMenuLabel className="space-y-1">
+                    <div className="text-sm font-medium">{session.name}</div>
+                    <div className="text-xs font-normal text-muted-foreground">
+                      {session.email}
+                    </div>
+                    <Badge variant="secondary" className="mt-1">
+                      {session.role === "admin" ? "Admin" : "Guru"}
+                    </Badge>
+                  </DropdownMenuLabel>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem onSelect={() => setPasswordOpen(true)}>
+                    <KeyRound className="size-4" />
+                    Ubah Password
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    disabled={isLoggingOut}
+                    onSelect={() =>
+                      startLogout(async () => {
+                        await logout();
+                      })
+                    }
+                  >
+                    {isLoggingOut ? (
+                      <Loader2 className="size-4 animate-spin" />
+                    ) : (
+                      <LogOut className="size-4" />
+                    )}
+                    Keluar
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
           </header>
           <div className="mx-auto w-full max-w-6xl px-4 py-6 md:px-6">
             {children}
