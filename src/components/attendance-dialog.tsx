@@ -8,6 +8,7 @@ import {
   getAttendanceSession,
   saveAttendance,
 } from "@/app/(app)/attendance/actions";
+import { ATTENDANCE_BADGE_STYLES } from "@/lib/attendance-styles";
 import { formatDateID } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import {
@@ -304,10 +305,28 @@ export function AttendanceDialog({
 
             <AlertDialogFooter className="sm:justify-between">
               <div className="flex flex-wrap items-center gap-1.5 text-xs">
-                <Badge variant="secondary">Hadir {counts.Hadir}</Badge>
-                <Badge variant="outline">Sakit {counts.Sakit}</Badge>
-                <Badge variant="outline">Izin {counts.Izin}</Badge>
-                <Badge variant={counts.Alpa > 0 ? "destructive" : "outline"}>
+                <Badge
+                  variant="outline"
+                  className={ATTENDANCE_BADGE_STYLES.Hadir}
+                >
+                  Hadir {counts.Hadir}
+                </Badge>
+                <Badge
+                  variant="outline"
+                  className={ATTENDANCE_BADGE_STYLES.Sakit}
+                >
+                  Sakit {counts.Sakit}
+                </Badge>
+                <Badge
+                  variant="outline"
+                  className={ATTENDANCE_BADGE_STYLES.Izin}
+                >
+                  Izin {counts.Izin}
+                </Badge>
+                <Badge
+                  variant="outline"
+                  className={ATTENDANCE_BADGE_STYLES.Alpa}
+                >
                   Alpa {counts.Alpa}
                 </Badge>
               </div>

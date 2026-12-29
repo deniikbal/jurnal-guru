@@ -40,6 +40,7 @@ import { DAYS } from "@/lib/validations";
 import { AttendanceDialog } from "@/components/attendance-dialog";
 import { AttendanceFilters } from "@/components/attendance-filters";
 import { ListPagination } from "@/components/list-pagination";
+import { ATTENDANCE_BADGE_STYLES } from "@/lib/attendance-styles";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -488,10 +489,28 @@ export default async function AttendancePage({
                     </div>
                   </div>
                   <div className="flex flex-wrap items-center gap-1.5 sm:justify-end">
-                    <Badge variant="secondary">Hadir {s.hadir}</Badge>
-                    <Badge variant="outline">Sakit {s.sakit}</Badge>
-                    <Badge variant="outline">Izin {s.izin}</Badge>
-                    <Badge variant={s.alpa > 0 ? "destructive" : "outline"}>
+                    <Badge
+                      variant="outline"
+                      className={ATTENDANCE_BADGE_STYLES.Hadir}
+                    >
+                      Hadir {s.hadir}
+                    </Badge>
+                    <Badge
+                      variant="outline"
+                      className={ATTENDANCE_BADGE_STYLES.Sakit}
+                    >
+                      Sakit {s.sakit}
+                    </Badge>
+                    <Badge
+                      variant="outline"
+                      className={ATTENDANCE_BADGE_STYLES.Izin}
+                    >
+                      Izin {s.izin}
+                    </Badge>
+                    <Badge
+                      variant="outline"
+                      className={ATTENDANCE_BADGE_STYLES.Alpa}
+                    >
                       Alpa {s.alpa}
                     </Badge>
                     <AttendanceDialog
