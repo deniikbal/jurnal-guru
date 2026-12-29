@@ -1,7 +1,7 @@
 "use client";
 
-import { useActionState } from "react";
-import { AlertCircle, Loader2 } from "lucide-react";
+import { useActionState, useEffect, useState } from "react";
+import { AlertCircle, Eye, EyeOff, Loader2 } from "lucide-react";
 import { login, type LoginState } from "./actions";
 import { Button } from "@/components/ui/button";
 import {
@@ -19,6 +19,14 @@ const initialState: LoginState = null;
 
 export function LoginForm() {
   const [state, formAction, pending] = useActionState(login, initialState);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+
+  // Login gagal: email tetap diisi, hanya password yang dikosongkan.
+  useEffect(() => {
+    if (state?.error) setPassword("");
+  }, [state]);
 
   return (
     <Card>
@@ -48,18 +56,42 @@ export function LoginForm() {
               autoComplete="email"
               placeholder="nama@sekolah.id"
               required
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
             />
           </div>
           <div className="space-y-2">
             <Label htmlFor="password">Password</Label>
-            <Input
-              id="password"
-              name="password"
-              type="password"
-              autoComplete="current-password"
-              placeholder="••••••••"
-              required
-            />
+            <div className="relative">
+              <Input
+                id="password"
+                name="password"
+                type={showPassword ? "text" : "password"}
+                autoComplete="current-password"
+                placeholder="••••••••"
+                required
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+                className="pr-9"
+              />
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                className="absolute top-1/2 right-0.5 -translate-y-1/2 text-muted-foreground"
+                aria-label={
+                  showPassword ? "Sembunyikan password" : "Tampilkan password"
+                }
+                aria-pressed={showPassword}
+                onClick={() => setShowPassword((value) => !value)}
+              >
+                {showPassword ? (
+                  <EyeOff aria-hidden="true" />
+                ) : (
+                  <Eye aria-hidden="true" />
+                )}
+              </Button>
+            </div>
           </div>
         </CardContent>
         <CardFooter className="mt-4">
