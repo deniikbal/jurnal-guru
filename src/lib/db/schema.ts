@@ -288,6 +288,38 @@ export const journalPhotos = pgTable(
   (t) => [index("journal_photos_journal_idx").on(t.journalId)],
 );
 
+export const kinerjaSettings = pgTable(
+  "kinerja_settings",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    teacherName: text("teacher_name"),
+    teacherNip: text("teacher_nip"),
+    schoolName: text("school_name").notNull().default("SMAN 1 Bantarujeg"),
+    principalName: text("principal_name"),
+    principalNip: text("principal_nip"),
+    mapelId: uuid("mapel_id").references(() => subjects.id, {
+      onDelete: "set null",
+    }),
+    tingkat: text("tingkat").notNull().default("X"),
+    indikator: text("indikator"),
+    targetSiswa: integer("target_siswa").notNull().default(400),
+    targetKualitas: doublePrecision("target_kualitas").notNull().default(100),
+    targetBulan: integer("target_bulan").notNull().default(12),
+    periodStartMonth: integer("period_start_month").notNull().default(7),
+    tempat: text("tempat").notNull().default("Bantarujeg"),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [uniqueIndex("kinerja_settings_user_unique").on(t.userId)],
+);
+
 export type User = typeof users.$inferSelect;
 export type Activity = typeof activities.$inferSelect;
 export type Student = typeof students.$inferSelect;
@@ -299,3 +331,4 @@ export type Journal = typeof journals.$inferSelect;
 export type GradeWeight = typeof gradeWeights.$inferSelect;
 export type AssessmentName = typeof assessmentNames.$inferSelect;
 export type Assessment = typeof assessments.$inferSelect;
+export type KinerjaSettings = typeof kinerjaSettings.$inferSelect;

@@ -24,6 +24,7 @@ import {
   School,
   Users,
   UsersRound,
+  ClipboardPen,
 } from "lucide-react";
 import { toast } from "sonner";
 import {
@@ -216,6 +217,7 @@ export function AppShell({
     { href: "/journals", label: "Jurnal Harian", icon: NotebookPen },
     { href: "/assessments", label: "Penilaian", icon: ClipboardList },
     { href: "/monthly-report", label: "Laporan Bulanan", icon: FileText },
+    { href: "/laporan-kinerja", label: "Laporan Kinerja", icon: ClipboardPen },
     ...(isAdmin
       ? []
       : [{ href: "/students", label: "Siswa", icon: UsersRound }]),
