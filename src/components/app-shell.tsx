@@ -412,8 +412,8 @@ export function AppShell({
                     size="lg"
                     className="w-auto max-w-[240px] data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
                   >
-                    <Avatar className="size-8 rounded-lg">
-                      <AvatarFallback className="rounded-lg text-xs">
+                    <Avatar className="size-8">
+                      <AvatarFallback className="text-xs">
                         {initials(session.name)}
                       </AvatarFallback>
                     </Avatar>
