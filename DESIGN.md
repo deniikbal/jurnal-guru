@@ -7,29 +7,33 @@ Arah desain untuk aplikasi e-Rapor SMAN 1 Bantarujeg. Dokumen ini adalah sumber 
 - Produk: e-Rapor (internal, dipakai guru, wali kelas, admin sekolah). Bukan produk publik, tidak dijual.
 - Karakter: tenang, rapi, administratif. Pengguna membuka aplikasi untuk menyelesaikan satu pekerjaan (isi nilai, cetak rapor, cek rekap), bukan untuk melihat desain.
 - Kesibukan yang wajar: tabel panjang, form isian, status pengisian. Desain harus membuat angka mudah dibaca, bukan bersaing dengan angka.
-- Nada visual: institusional, petrol dominan, netral hangat. Satu aksen kunyit hanya untuk penanda keadaan aktif.
+- Nada visual: institusional, hijau pinus dominan di atas kanvas krem hangat. Satu aksen mint hanya untuk penanda keadaan aktif.
 
 ## 2. Palet
 
-Sumber tunggal: `app/globals.css` (token shadcn dalam HSL).
+Sumber tunggal: `app/globals.css` (token shadcn dalam HSL). Palet diambil dari kagiro.net (diperiksa 2027-01-01): kanvas krem hangat, tinta gelap, hijau pinus sebagai warna inti, mint sebagai satu aksen.
 
 | Token | Light | Pemakaian |
 |---|---|---|
-| `--background` | `0 0% 100%` | Dasar halaman |
-| `--foreground` | `30 12% 12%` (`#221F1B`) | Teks utama. Rasio 16,41:1 di atas putih |
-| `--primary` | `190 72% 21%` (petrol `#0F4F5C`) | Tombol utama, fokus ring, panel status |
-| `--primary-foreground` | `0 0% 100%` | Teks di atas primary |
-| `--muted` | `40 24% 95%` | Latar label kolom, baris selang-seling |
-| `--muted-foreground` | `33 10% 36%` (`#655D53`) | Teks sekunder. Rasio 6,47:1 di atas putih dan 5,84:1 di atas muted (diukur 2026, checker WCAG) |
-| `--accent` | `36 85% 92%` (kunyit pucat) | Latar hover. Teks petrol di atasnya 8,01:1. Kunyit kuat `32 95% 32%` hanya untuk penanda aktif non-teks dan chart-2, 5,47:1 di atas putih |
-| `--destructive` | `0 72% 45%` | Pesan gagal, status kurang/belum lengkap berlabel teks, dan tombol unduh PDF baris di `cetak-nilai/*` |
-| `--table-header` / `--table-header-foreground` | `192 45% 85%` / `190 72% 21%` | Fill baris header tabel dengan teksnya. Rasio 6,82:1. Mode gelap: `192 40% 24%` dengan teks putih, 9,35:1 |
-| `--accent-bright` | `36 95% 55%` | Titik penanda aktif di atas panel petrol saja. Non-teks 4,45:1 terhadap petrol |
-| `--border` / `--input` | `36 18% 87%` (netral hangat) | Garis pemisah dan tepi field |
+| `--background` | `45 22% 93%` (`#F1EFE9`) | Dasar halaman krem |
+| `--card` | `43 100% 99%` (`#FFFDF8`) | Permukaan kartu, dialog, dropdown |
+| `--foreground` | `221 29% 13%` (`#171D2A`) | Teks utama. Rasio 14,66:1 di atas background, 16,58:1 di atas card |
+| `--primary` | `164 47% 26%` (pinus `#246352`) | Tombol utama, fokus ring, panel status |
+| `--primary-foreground` | `60 17% 95%` (`#F5F5F1`) | Teks di atas primary. Rasio 6,44:1 |
+| `--secondary` / `--muted` | `42 19% 89%` (`#E9E6DF`) | Latar label kolom, baris selang-seling, permukaan sekunder |
+| `--muted-foreground` | `208 9% 37%` (`#565F67`) | Teks sekunder. Rasio 5,66:1 di atas background dan 5,22:1 di atas muted (diukur checker WCAG) |
+| `--accent` / `--accent-foreground` | `149 42% 88%` (`#D5EEE1`) / `165 51% 16%` (`#143D33`) | Latar hover, item aktif sidebar, badge Hadir. Teks 9,83:1 di atas accent |
+| `--destructive` | `4 63% 46%` (`#C0362C`) | Pesan gagal, status kurang/belum lengkap berlabel teks, tombol hapus |
+| `--table-header` / `--table-header-foreground` | `150 29% 88%` (`#D7E9E0`) / `165 51% 16%` | Fill baris header tabel dengan teksnya. Rasio 9,52:1 |
+| `--accent-bright` | `155 45% 78%` (`#AEE0CB`) | Titik penanda aktif di atas panel pinus saja. Non-teks 4,8:1 terhadap primary |
+| `--border` | `40 12% 76%` (`#CAC5BB`) | Garis pemisah kartu dan tabel |
+| `--input` | `41 8% 52%` (`#8F897C`) | Tepi field, 3,03:1 di atas background |
+| `--chart-1..5` | `#246352`, `#1F9378`, `#568B7B`, `#3F4854`, `#171D2A` | Grafik; chart-2 dan chart-3 lolos 3:1 di atas card |
+| `--sidebar` / `--sidebar-accent` | `42 21% 91%` (`#ECE9E2`) / `149 42% 88%` | Latar sidebar dan item aktif |
 
 Aturan warna:
 
-- Maksimal 2 warna inti (petrol + netral hangat) dan 1 aksen (kunyit, hanya untuk penanda keadaan aktif dan chart-2). Tidak ada warna tambahan per kategori, per mapel, atau per jenis ujian. Pengecualian: batang grafik nilai per mapel boleh memakai palet `COLORS` delapan hue di halaman grafik, karena tiap batang berdiri sendiri dan sumbu X sudah menyebut nama mapelnya.
+- Maksimal 2 warna inti (pinus + netral krem hangat) dan 1 aksen (mint, hanya untuk penanda keadaan aktif, hover, dan chart-2). Tidak ada warna tambahan per kategori, per mapel, atau per jenis ujian. Pengecualian: batang grafik nilai per mapel boleh memakai palet `COLORS` delapan hue di halaman grafik, karena tiap batang berdiri sendiri dan sumbu X sudah menyebut nama mapelnya.
 - Warna hanya dipakai untuk menandai keadaan yang tidak bisa ditulis label: gagal, terisi, belum terisi, kurang. Pengecualian permintaan pemilik produk: tombol unduh PDF per baris di halaman `cetak-nilai/*` memakai `variant="destructive"` agar mudah dibedakan dari kontrol lain. Warna yang hanya mengulang teks di sebelahnya dihapus.
 - Teks sekunder wajib lolos 4,5:1 terukur: token `muted-foreground` penuh, atau `foreground` dengan alpha minimal `/80`. Alpha di bawah `/80` pada teks dilarang.
 

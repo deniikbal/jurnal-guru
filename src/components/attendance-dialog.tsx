@@ -31,8 +31,8 @@ type Status = (typeof STATUSES)[number];
 const STATUS_STYLES: Record<Status, { active: string; idle: string }> = {
   Hadir: {
     active:
-      "border-emerald-700 bg-emerald-700 text-white hover:bg-emerald-800 hover:text-white",
-    idle: "border-emerald-700/40 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 hover:text-emerald-900",
+      "border-primary bg-primary text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground",
+    idle: "border-primary/40 bg-accent text-accent-foreground hover:bg-primary/10 hover:text-accent-foreground",
   },
   Sakit: {
     active:

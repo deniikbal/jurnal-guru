@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="petrol">#0F4F5C</color>
-    <color name="table_header">#C8E3EA</color>
-    <color name="page_bg">#F6F4EF</color>
-    <color name="text_primary">#221F1B</color>
-    <color name="text_muted">#5C5A54</color>
-    <color name="ic_launcher_background">#0F4F5C</color>
+    <color name="petrol">#246352</color>
+    <color name="table_header">#D7E9E0</color>
+    <color name="page_bg">#F1EFE9</color>
+    <color name="text_primary">#171D2A</color>
+    <color name="text_muted">#565F67</color>
+    <color name="ic_launcher_background">#246352</color>
 </resources>
