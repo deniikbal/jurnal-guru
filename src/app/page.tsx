@@ -15,7 +15,7 @@ import { Button } from "@/components/ui/button";
 import { getSession } from "@/lib/auth";
 
 export const metadata: Metadata = {
-  title: { absolute: "Jurnal Guru — Jurnal mengajar dan presensi siswa" },
+  title: { absolute: "Jurnal Guru: jurnal mengajar dan presensi siswa" },
   description:
     "Aplikasi sekolah untuk mencatat jadwal, jurnal mengajar, kehadiran siswa, penilaian, dan laporan bulanan guru.",
 };
