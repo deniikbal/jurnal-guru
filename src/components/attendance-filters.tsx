@@ -4,7 +4,6 @@ import { useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
   Select,
@@ -16,85 +15,103 @@ import {
 
 export type ClassOption = { id: string; label: string };
 
+const MONTH_OPTIONS = [
+  { value: "01", label: "Januari" },
+  { value: "02", label: "Februari" },
+  { value: "03", label: "Maret" },
+  { value: "04", label: "April" },
+  { value: "05", label: "Mei" },
+  { value: "06", label: "Juni" },
+  { value: "07", label: "Juli" },
+  { value: "08", label: "Agustus" },
+  { value: "09", label: "September" },
+  { value: "10", label: "Oktober" },
+  { value: "11", label: "November" },
+  { value: "12", label: "Desember" },
+];
+
 export function AttendanceFilters({
   classes,
   selectedClassroomId,
-  from,
-  to,
-  defaultFrom,
-  defaultTo,
+  month,
+  years,
+  canReset,
 }: {
   classes: ClassOption[];
   selectedClassroomId: string | null;
-  from: string;
-  to: string;
-  defaultFrom: string;
-  defaultTo: string;
+  month: string;
+  years: string[];
+  canReset: boolean;
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
+  const [yearValue, monthValue] = month.split("-");
+  const yearOptions = years.includes(yearValue) ? years : [yearValue, ...years];
 
-  function navigate(next: {
-    from?: string;
-    to?: string;
-    classroomId?: string | null;
-  }) {
-    const nextFrom = next.from !== undefined ? next.from : from;
-    const nextTo = next.to !== undefined ? next.to : to;
-    const nextClass =
-      next.classroomId !== undefined
-        ? next.classroomId
-        : selectedClassroomId;
-    const qs = new URLSearchParams();
-    if (nextFrom) qs.set("from", nextFrom);
-    if (nextTo) qs.set("to", nextTo);
-    if (nextClass) qs.set("classroomId", nextClass);
+  function pushQuery(qs: URLSearchParams) {
     const query = qs.toString();
     startTransition(() => {
       router.push(query ? `/attendance?${query}` : "/attendance");
     });
   }
 
-  const canReset =
-    Boolean(selectedClassroomId) ||
-    from !== defaultFrom ||
-    to !== defaultTo;
+  function navigateMonth(nextYear: string, nextMonth: string) {
+    const qs = new URLSearchParams();
+    qs.set("month", `${nextYear}-${nextMonth}`);
+    if (selectedClassroomId) qs.set("classroomId", selectedClassroomId);
+    pushQuery(qs);
+  }
+
+  function navigateClass(nextClass: string | null) {
+    const qs = new URLSearchParams();
+    qs.set("month", month);
+    if (nextClass) qs.set("classroomId", nextClass);
+    pushQuery(qs);
+  }
 
   return (
     <div className="flex flex-wrap items-end gap-3 rounded-md border border-foreground/30 bg-card p-3">
       <div className="space-y-1">
-        <Label htmlFor="filter-from" className="text-xs">
-          Dari tanggal
+        <Label htmlFor="filter-month" className="text-xs">
+          Bulan
         </Label>
-        <Input
-          id="filter-from"
-          type="date"
-          defaultValue={from}
-          className="w-[150px]"
-          onChange={(event) => {
-            const value = event.target.value;
-            if (value && /^\d{4}-\d{2}-\d{2}$/.test(value)) {
-              navigate({ from: value });
-            }
-          }}
-        />
+        <Select
+          value={monthValue}
+          disabled={pending}
+          onValueChange={(value) => navigateMonth(yearValue, value)}
+        >
+          <SelectTrigger id="filter-month" className="w-[140px]">
+            <SelectValue placeholder="Bulan" />
+          </SelectTrigger>
+          <SelectContent>
+            {MONTH_OPTIONS.map((m) => (
+              <SelectItem key={m.value} value={m.value}>
+                {m.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
       </div>
       <div className="space-y-1">
-        <Label htmlFor="filter-to" className="text-xs">
-          Sampai tanggal
+        <Label htmlFor="filter-year" className="text-xs">
+          Tahun
         </Label>
-        <Input
-          id="filter-to"
-          type="date"
-          defaultValue={to}
-          className="w-[150px]"
-          onChange={(event) => {
-            const value = event.target.value;
-            if (value && /^\d{4}-\d{2}-\d{2}$/.test(value)) {
-              navigate({ to: value });
-            }
-          }}
-        />
+        <Select
+          value={yearValue}
+          disabled={pending}
+          onValueChange={(value) => navigateMonth(value, monthValue)}
+        >
+          <SelectTrigger id="filter-year" className="w-[100px]">
+            <SelectValue placeholder="Tahun" />
+          </SelectTrigger>
+          <SelectContent>
+            {yearOptions.map((y) => (
+              <SelectItem key={y} value={y}>
+                {y}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
       </div>
       {classes.length > 0 && (
         <div className="space-y-1">
@@ -105,7 +122,7 @@ export function AttendanceFilters({
             value={selectedClassroomId ?? "all"}
             disabled={pending}
             onValueChange={(value) =>
-              navigate({ classroomId: value === "all" ? null : value })
+              navigateClass(value === "all" ? null : value)
             }
           >
             <SelectTrigger id="filter-class" className="w-[160px]">

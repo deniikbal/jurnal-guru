@@ -8,6 +8,8 @@ import {
   eq,
   gte,
   lte,
+  max,
+  min,
   sql,
 } from "drizzle-orm";
 import {
@@ -33,12 +35,16 @@ import {
 import {
   formatDateID,
   formatTime,
-  monthStartISO,
   todayISO,
 } from "@/lib/format";
 import { DAYS } from "@/lib/validations";
 import { AttendanceDialog } from "@/components/attendance-dialog";
 import { AttendanceFilters } from "@/components/attendance-filters";
+import {
+  AttendanceMonthlyReport,
+  type AttendanceMonthRow,
+  type AttendanceYearMonth,
+} from "@/components/attendance-monthly-report";
 import { ListPagination } from "@/components/list-pagination";
 import { ATTENDANCE_BADGE_STYLES } from "@/lib/attendance-styles";
 import { Badge } from "@/components/ui/badge";
@@ -56,13 +62,54 @@ export const metadata: Metadata = {
 };
 
 type SearchParams = {
-  from?: string;
-  to?: string;
+  month?: string;
   classroomId?: string;
   page?: string;
 };
 
 const PAGE_SIZE = 10;
+
+const MONTH_NAMES = [
+  "Januari",
+  "Februari",
+  "Maret",
+  "April",
+  "Mei",
+  "Juni",
+  "Juli",
+  "Agustus",
+  "September",
+  "Oktober",
+  "November",
+  "Desember",
+];
+
+const MONTH_SHORT = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "Mei",
+  "Jun",
+  "Jul",
+  "Agu",
+  "Sep",
+  "Okt",
+  "Nov",
+  "Des",
+];
+
+const MONTH_RE = /^\d{4}-(0[1-9]|1[0-2])$/;
+
+function monthRange(month: string) {
+  const [year, monthNumber] = month.split("-").map(Number);
+  const lastDay = new Date(Date.UTC(year, monthNumber, 0)).getUTCDate();
+  return {
+    start: `${month}-01`,
+    end: `${month}-${String(lastDay).padStart(2, "0")}`,
+    label: `${MONTH_NAMES[monthNumber - 1]} ${year}`,
+  };
+}
 
 export default async function AttendancePage({
   searchParams,
@@ -73,12 +120,36 @@ export default async function AttendancePage({
   const isAdmin = session.role === "admin";
   const sp = await searchParams;
   const today = todayISO();
-  const defaultFrom = monthStartISO(today);
-  const defaultTo = today;
-  const from = sp.from || defaultFrom;
-  const to = sp.to || defaultTo;
   const filterClass =
     isAdmin && isUuid(sp.classroomId) ? sp.classroomId : undefined;
+
+  const [spanRow] = await db
+    .select({ minDate: min(attendances.date), maxDate: max(attendances.date) })
+    .from(attendances)
+    .innerJoin(schedules, eq(attendances.scheduleId, schedules.id))
+    .where(
+      isAdmin ? undefined : eq(schedules.teacherId, session.userId),
+    );
+
+  const defaultMonth = (spanRow?.maxDate ?? today).slice(0, 7);
+  const monthParam = sp.month && MONTH_RE.test(sp.month) ? sp.month : undefined;
+  const month = monthParam ?? defaultMonth;
+  const range = monthRange(month);
+  const from = range.start;
+  const to = range.end;
+  const yearValue = month.slice(0, 4);
+
+  const yearSet = new Set<string>([
+    yearValue,
+    today.slice(0, 4),
+    ...(spanRow?.minDate ? [spanRow.minDate.slice(0, 4)] : []),
+    ...(spanRow?.maxDate ? [spanRow.maxDate.slice(0, 4)] : []),
+  ]);
+  const years = [...yearSet].sort().reverse();
+  const canReset =
+    Boolean(filterClass) ||
+    Boolean(monthParam) ||
+    month !== defaultMonth;
 
   const todayNameRaw = new Intl.DateTimeFormat("id-ID", {
     weekday: "long",
@@ -243,6 +314,122 @@ export default async function AttendancePage({
     alpa: Number(row.alpa),
   }));
 
+  const yearStart = `${yearValue}-01-01`;
+  const yearEnd = `${yearValue}-12-31`;
+  const yearConds = [gte(attendances.date, yearStart), lte(attendances.date, yearEnd)];
+  if (!isAdmin) yearConds.push(eq(schedules.teacherId, session.userId));
+  if (filterClass) yearConds.push(eq(schedules.classroomId, filterClass));
+
+  const [classRecapRows, mapelRecapRows, yearRows] = await Promise.all([
+    db
+      .select({
+        label: classes.classroom,
+        sesi: sql<number>`count(distinct (${attendances.scheduleId}, ${attendances.date}))`.mapWith(
+          Number,
+        ),
+        hadir: sql<number>`count(*) filter (where ${attendances.status} = 'Hadir')`.mapWith(
+          Number,
+        ),
+        sakit: sql<number>`count(*) filter (where ${attendances.status} = 'Sakit')`.mapWith(
+          Number,
+        ),
+        izin: sql<number>`count(*) filter (where ${attendances.status} = 'Izin')`.mapWith(
+          Number,
+        ),
+        alpa: sql<number>`count(*) filter (where ${attendances.status} = 'Alpa')`.mapWith(
+          Number,
+        ),
+        total: count(),
+      })
+      .from(attendances)
+      .innerJoin(schedules, eq(attendances.scheduleId, schedules.id))
+      .leftJoin(classes, eq(schedules.classroomId, classes.id))
+      .where(whereClause)
+      .groupBy(classes.classroom)
+      .orderBy(...classNaturalOrder()),
+    db
+      .select({
+        label: subjects.mapel,
+        sesi: sql<number>`count(distinct (${attendances.scheduleId}, ${attendances.date}))`.mapWith(
+          Number,
+        ),
+        hadir: sql<number>`count(*) filter (where ${attendances.status} = 'Hadir')`.mapWith(
+          Number,
+        ),
+        sakit: sql<number>`count(*) filter (where ${attendances.status} = 'Sakit')`.mapWith(
+          Number,
+        ),
+        izin: sql<number>`count(*) filter (where ${attendances.status} = 'Izin')`.mapWith(
+          Number,
+        ),
+        alpa: sql<number>`count(*) filter (where ${attendances.status} = 'Alpa')`.mapWith(
+          Number,
+        ),
+        total: count(),
+      })
+      .from(attendances)
+      .innerJoin(schedules, eq(attendances.scheduleId, schedules.id))
+      .innerJoin(subjects, eq(schedules.mapelId, subjects.id))
+      .where(whereClause)
+      .groupBy(subjects.mapel)
+      .orderBy(asc(subjects.mapel)),
+    db
+      .select({
+        month: sql<string>`to_char(${attendances.date}, 'YYYY-MM')`,
+        sesi: sql<number>`count(distinct (${attendances.scheduleId}, ${attendances.date}))`.mapWith(
+          Number,
+        ),
+        hadir: sql<number>`count(*) filter (where ${attendances.status} = 'Hadir')`.mapWith(
+          Number,
+        ),
+        total: count(),
+      })
+      .from(attendances)
+      .innerJoin(schedules, eq(attendances.scheduleId, schedules.id))
+      .where(and(...yearConds))
+      .groupBy(sql`to_char(${attendances.date}, 'YYYY-MM')`),
+  ]);
+
+  const perClass: AttendanceMonthRow[] = classRecapRows.map((row) => ({
+    label: row.label ?? "Tanpa kelas",
+    sesi: row.sesi,
+    hadir: row.hadir,
+    sakit: row.sakit,
+    izin: row.izin,
+    alpa: row.alpa,
+    total: Number(row.total),
+  }));
+  const perMapel: AttendanceMonthRow[] = mapelRecapRows.map((row) => ({
+    label: row.label,
+    sesi: row.sesi,
+    hadir: row.hadir,
+    sakit: row.sakit,
+    izin: row.izin,
+    alpa: row.alpa,
+    total: Number(row.total),
+  }));
+  const monthTotals: AttendanceMonthRow = {
+    label: "Total",
+    sesi: totalSessions,
+    hadir: hadirCount,
+    sakit: sakitCount,
+    izin: izinCount,
+    alpa: alpaCount,
+    total: totalPresensi,
+  };
+  const yearMonthMap = new Map(yearRows.map((row) => [row.month, row]));
+  const yearMonths: AttendanceYearMonth[] = MONTH_SHORT.map((label, index) => {
+    const key = `${yearValue}-${String(index + 1).padStart(2, "0")}`;
+    const row = yearMonthMap.get(key);
+    return {
+      month: key,
+      label,
+      sesi: row?.sesi ?? 0,
+      hadir: row?.hadir ?? 0,
+      total: row ? Number(row.total) : 0,
+    };
+  });
+
   const pctHint = (value: number) =>
     totalPresensi > 0
       ? `${((value / totalPresensi) * 100).toFixed(1)}% dari total`
@@ -281,8 +468,7 @@ export default async function AttendancePage({
   ];
 
   const pageQuery = new URLSearchParams();
-  if (sp.from) pageQuery.set("from", sp.from);
-  if (sp.to) pageQuery.set("to", sp.to);
+  pageQuery.set("month", month);
   if (filterClass) pageQuery.set("classroomId", filterClass);
 
   return (
@@ -299,10 +485,9 @@ export default async function AttendancePage({
       <AttendanceFilters
         classes={classRows}
         selectedClassroomId={filterClass ?? null}
-        from={from}
-        to={to}
-        defaultFrom={defaultFrom}
-        defaultTo={defaultTo}
+        month={month}
+        years={years}
+        canReset={canReset}
       />
 
       {scheduleOptions.length === 0 ? (
@@ -432,6 +617,16 @@ export default async function AttendancePage({
           );
         })}
       </div>
+
+      <AttendanceMonthlyReport
+        monthLabel={range.label}
+        month={month}
+        perClass={perClass}
+        perMapel={perMapel}
+        totals={monthTotals}
+        yearMonths={yearMonths}
+        classQuery={filterClass ?? null}
+      />
 
       <section className="overflow-hidden rounded-md border border-foreground/30 bg-card">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-foreground/25 bg-muted px-4 py-3">
