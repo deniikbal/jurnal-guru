@@ -1,9 +1,9 @@
 {
-  "versionCode": 30,
-  "versionName": "3.2.4",
+  "versionCode": 31,
+  "versionName": "3.2.5",
   "apkUrl": "https://jurnal.bethari.my.id/downloads/jurnal-guru-latest.apk",
-  "sha256": "110b346556df020cbeddb44a97a2ebf3e606d0fb6187a17551c80760b4d57cd0",
+  "sha256": "fa38f4f101b1270b01f1b8325570817dd9ddbd2c90c33bf0e5a1962c133e8e66",
   "sizeBytes": 297815,
   "notes": "Cek pembaruan otomatis saat aplikasi dibuka dan menu Cek pembaruan.",
-  "updatedAt": "2027-01-01T22:18:10Z"
+  "updatedAt": "2027-01-01T22:22:56Z"
 }

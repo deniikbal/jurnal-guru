@@ -227,7 +227,7 @@ public class Common {
         LinearLayout item = new LinearLayout(a);
         item.setOrientation(LinearLayout.VERTICAL);
         item.setGravity(Gravity.CENTER_HORIZONTAL);
-        item.setBackground(Ui.pressable(a, 0x00000000, 0, 10));
+        item.setBackground(Ui.pressable(a, 0x00000000, 0, 6));
         item.setMinimumHeight(Ui.dp(a, 78));
         item.setPadding(Ui.dp(a, 2), Ui.dp(a, 6), Ui.dp(a, 2), Ui.dp(a, 6));
         item.setClickable(true);
@@ -295,7 +295,7 @@ public class Common {
             card.setOnClickListener(onClick);
             card.setClickable(true);
             card.setFocusable(true);
-            card.setBackground(Ui.pressable(a, Ui.CARD, Ui.BORDER_SOFT, 12));
+            card.setBackground(Ui.pressable(a, Ui.CARD, Ui.BORDER_SOFT, 6));
             card.setElevation(Ui.dp(a, 1));
         }
         card.addView(main);
@@ -340,7 +340,7 @@ public class Common {
         LinearLayout tile = new LinearLayout(a);
         tile.setOrientation(LinearLayout.HORIZONTAL);
         tile.setGravity(Gravity.CENTER_VERTICAL);
-        tile.setBackground(Ui.round(a, Ui.CARD, Ui.BORDER_SOFT, 10));
+        tile.setBackground(Ui.round(a, Ui.CARD, Ui.BORDER_SOFT, 6));
         Ui.ripple(tile);
         tile.setMinimumHeight(Ui.dp(a, 44));
         int p = Ui.dp(a, 8);

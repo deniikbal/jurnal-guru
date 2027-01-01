@@ -76,7 +76,7 @@ public class LoginScreen extends Screen {
         card.addView(Ui.fieldGroup(host, "Password", password), plp);
 
         error = Ui.text(host, "", 13, Ui.DANGER, false);
-        error.setBackground(Ui.round(host, Ui.DANGER_BG, 0, 8));
+        error.setBackground(Ui.round(host, Ui.DANGER_BG, 0, 6));
         error.setPadding(dp(10), dp(7), dp(10), dp(7));
         error.setLineSpacing(0, 1.15f);
         error.setVisibility(View.GONE);

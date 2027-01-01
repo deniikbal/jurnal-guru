@@ -34,7 +34,7 @@ public abstract class Screen {
 
     protected View errorView(String message, final Runnable retry) {
         LinearLayout box = Ui.card(host);
-        box.setBackground(Ui.round(host, Ui.CARD, Ui.DANGER, 16));
+        box.setBackground(Ui.round(host, Ui.CARD, Ui.DANGER, 6));
         box.setGravity(android.view.Gravity.CENTER);
         box.setPadding(dp(14), dp(16), dp(14), dp(16));
         box.addView(Ui.iconBox(host, R.drawable.ic_error, 38, 21, Ui.DANGER_BG, Ui.DANGER));

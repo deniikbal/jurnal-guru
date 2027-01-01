@@ -251,7 +251,7 @@ public class Ui {
     public static LinearLayout card(Context c) {
         LinearLayout l = new LinearLayout(c);
         l.setOrientation(LinearLayout.VERTICAL);
-        l.setBackground(round(c, CARD, BORDER, 16));
+        l.setBackground(round(c, CARD, BORDER, 6));
         int p = dp(c, 12);
         l.setPadding(p, p, p, p);
         l.setElevation(dp(c, 1));
@@ -279,7 +279,7 @@ public class Ui {
         b.setTextColor(active ? WHITE : PETROL);
         b.setTypeface(fontMedium(c));
         b.setIncludeFontPadding(false);
-        b.setBackground(pressable(c, active ? PETROL : CARD, active ? 0 : BORDER_SOFT, 8));
+        b.setBackground(pressable(c, active ? PETROL : CARD, active ? 0 : BORDER_SOFT, 6));
         b.setMinHeight(dp(c, 44));
         b.setMinimumHeight(dp(c, 44));
         b.setPadding(dp(c, 4), dp(c, 6), dp(c, 4), dp(c, 6));
@@ -299,7 +299,7 @@ public class Ui {
         b.setTextColor(primary ? WHITE : PETROL);
         b.setTypeface(fontMedium(c));
         b.setIncludeFontPadding(false);
-        b.setBackground(pressable(c, primary ? PETROL : CARD, primary ? 0 : BORDER_SOFT, 8));
+        b.setBackground(pressable(c, primary ? PETROL : CARD, primary ? 0 : BORDER_SOFT, 6));
         b.setMinHeight(dp(c, 44));
         b.setMinimumHeight(dp(c, 44));
         b.setPadding(dp(c, 12), dp(c, 7), dp(c, 12), dp(c, 7));
@@ -322,7 +322,7 @@ public class Ui {
         b.setTextColor(PETROL);
         b.setTypeface(fontMedium(c));
         b.setIncludeFontPadding(false);
-        b.setBackground(pressable(c, CARD, BORDER_SOFT, 8));
+        b.setBackground(pressable(c, CARD, BORDER_SOFT, 6));
         b.setMinHeight(dp(c, 44));
         b.setMinimumHeight(dp(c, 44));
         b.setMinimumWidth(dp(c, 44));
@@ -360,7 +360,7 @@ public class Ui {
         e.setTypeface(fontRegular(c));
         e.setIncludeFontPadding(false);
         e.setInputType(inputType);
-        e.setBackground(round(c, CARD, BORDER_SOFT, 10));
+        e.setBackground(round(c, CARD, BORDER_SOFT, 6));
         e.setPadding(dp(c, 12), dp(c, 9), dp(c, 12), dp(c, 9));
         e.setMinHeight(dp(c, 46));
         boolean multiline = (inputType & InputType.TYPE_TEXT_FLAG_MULTI_LINE) != 0;
@@ -422,7 +422,7 @@ public class Ui {
     public static LinearLayout iconBox(Context c, int resId, int boxDp, int iconDp, int bgColor, int tint) {
         LinearLayout box = new LinearLayout(c);
         box.setGravity(Gravity.CENTER);
-        box.setBackground(round(c, bgColor, 0, 10));
+        box.setBackground(round(c, bgColor, 0, 6));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(c, boxDp), dp(c, boxDp));
         box.setLayoutParams(lp);
         box.addView(icon(c, resId, iconDp, tint));
@@ -433,7 +433,7 @@ public class Ui {
         Spinner sp = new Spinner(c);
         sp.setMinimumHeight(dp(c, 46));
         sp.setPadding(0, 0, 0, 0);
-        sp.setBackground(pressable(c, CARD, BORDER_SOFT, 10));
+        sp.setBackground(pressable(c, CARD, BORDER_SOFT, 6));
         return sp;
     }
 
@@ -516,7 +516,7 @@ public class Ui {
             setTextColor(TEXT);
             setTypeface(fontRegular(c));
             setIncludeFontPadding(false);
-            setBackground(round(c, CARD, BORDER_SOFT, 10));
+            setBackground(round(c, CARD, BORDER_SOFT, 6));
             setPadding(dp(c, 12), dp(c, 9), dp(c, 12), dp(c, 9));
             setMinHeight(dp(c, 46));
             setGravity(Gravity.CENTER_VERTICAL);
@@ -574,7 +574,7 @@ public class Ui {
             setTextColor(TEXT);
             setTypeface(fontRegular(c));
             setIncludeFontPadding(false);
-            setBackground(round(c, CARD, BORDER_SOFT, 10));
+            setBackground(round(c, CARD, BORDER_SOFT, 6));
             setPadding(dp(c, 12), dp(c, 9), dp(c, 12), dp(c, 9));
             setMinHeight(dp(c, 46));
             setGravity(Gravity.CENTER_VERTICAL);
@@ -824,7 +824,7 @@ public class Ui {
 
         HorizontalScrollView h = new HorizontalScrollView(c);
         h.setHorizontalScrollBarEnabled(true);
-        h.setBackground(round(c, CARD, BORDER, 8));
+        h.setBackground(round(c, CARD, BORDER, 6));
         h.addView(table);
         return h;
     }
