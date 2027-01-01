@@ -30,7 +30,9 @@ export async function verifySession(
   token: string,
 ): Promise<SessionPayload | null> {
   try {
-    const { payload } = await jwtVerify(token, getSecret());
+    const { payload } = await jwtVerify(token, getSecret(), {
+      algorithms: ["HS256"],
+    });
     const userId = String(payload.userId ?? "");
     // Sesi lama (sebelum migrasi UUID) memakai id angka — paksa login ulang.
     if (!isUuid(userId)) return null;

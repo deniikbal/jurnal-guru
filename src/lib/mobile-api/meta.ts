@@ -17,6 +17,12 @@ import {
 import { countTeachers } from "@/lib/queries";
 import { monthStartISO, todayISO } from "@/lib/format";
 import { signSession } from "@/lib/session-token";
+import {
+  clearLoginFailures,
+  isLoginLocked,
+  LOGIN_LOCK_MESSAGE,
+  recordLoginFailure,
+} from "@/lib/login-rate-limit";
 import { loginSchema, DAYS } from "@/lib/validations";
 import {
   ApiError,
@@ -42,16 +48,34 @@ export async function handleMetaRoutes(
     });
     if (!parsed.success) throw new ApiError(400, firstZodError(parsed.error));
     const email = parsed.data.email.toLowerCase();
+    const ip =
+      request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+      request.headers.get("x-real-ip") ||
+      "unknown";
+    if (
+      isLoginLocked(`mobile:ip:${ip}`) ||
+      isLoginLocked(`mobile:email:${email}`)
+    ) {
+      throw new ApiError(429, LOGIN_LOCK_MESSAGE);
+    }
     const [user] = await db
       .select()
       .from(users)
       .where(eq(users.email, email))
       .limit(1);
     if (!user || !user.isActive) {
+      recordLoginFailure(`mobile:ip:${ip}`);
+      recordLoginFailure(`mobile:email:${email}`);
       throw new ApiError(401, "Email atau password salah.");
     }
     const valid = await bcrypt.compare(parsed.data.password, user.passwordHash);
-    if (!valid) throw new ApiError(401, "Email atau password salah.");
+    if (!valid) {
+      recordLoginFailure(`mobile:ip:${ip}`);
+      recordLoginFailure(`mobile:email:${email}`);
+      throw new ApiError(401, "Email atau password salah.");
+    }
+    clearLoginFailures(`mobile:ip:${ip}`);
+    clearLoginFailures(`mobile:email:${email}`);
     const token = await signSession({
       userId: user.id,
       name: user.name,
