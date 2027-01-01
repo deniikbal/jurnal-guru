@@ -10,8 +10,8 @@ ROOT="$(cd "$(dirname "$0")" && pwd)"
 cd "$ROOT"
 
 APP_ID="id.my.bethari.jurnal"
-VERSION_CODE=25
-VERSION_NAME="3.1.1"
+VERSION_CODE="${VERSION_CODE:-26}"
+VERSION_NAME="${VERSION_NAME:-3.2.0}"
 BUILD="$ROOT/build/manual"
 OUT_DIR="$ROOT/releases"
 OUT="$OUT_DIR/jurnal-guru-$VERSION_NAME.apk"
@@ -42,6 +42,16 @@ sed "s|<manifest |<manifest package=\"$APP_ID\" |" app/src/main/AndroidManifest.
   --version-name "$VERSION_NAME" \
   --auto-add-overlay \
   "$BUILD/res.zip"
+
+echo "2b/6 generate BuildInfo.java"
+cat > "$BUILD/gen/BuildInfo.java" <<EOF
+package id.my.bethari.jurnal;
+
+public final class BuildInfo {
+    public static final int VERSION_CODE = $VERSION_CODE;
+    public static final String VERSION_NAME = "$VERSION_NAME";
+}
+EOF
 
 echo "3/6 compile Java"
 find app/src/main/java "$BUILD/gen" -name "*.java" > "$BUILD/sources.txt"
@@ -79,4 +89,31 @@ fi
 
 "$BT/apksigner" verify --verbose --print-certs "$OUT" | sed -n '1,8p'
 "$BT/aapt2" dump badging "$OUT" | grep -E "^(package|sdkVersion|targetSdkVersion|application-label|launchable-activity)" || true
+
+# Versi terbaru untuk pengecekan otomatis di aplikasi (file statis publik).
+LATEST_DIR="$ROOT/../public/downloads"
+mkdir -p "$LATEST_DIR"
+cp "$OUT" "$LATEST_DIR/jurnal-guru-latest.apk"
+SHA256=$(sha256sum "$OUT" | awk '{print $1}')
+SIZE=$(stat -c%s "$OUT")
+NOTES="${APK_NOTES:-Cek pembaruan otomatis saat aplikasi dibuka dan menu Cek pembaruan.}"
+APK_BASE_URL="${APK_BASE_URL:-https://jurnal.bethari.my.id}"
+python3 - "$LATEST_DIR/version.json" "$VERSION_CODE" "$VERSION_NAME" "$SHA256" "$SIZE" "$NOTES" "$APK_BASE_URL" <<'PY'
+import json, sys, datetime
+path, code, name, sha, size, notes, base = sys.argv[1:8]
+data = {
+    "versionCode": int(code),
+    "versionName": name,
+    "apkUrl": base.rstrip("/") + "/downloads/jurnal-guru-latest.apk",
+    "sha256": sha,
+    "sizeBytes": int(size),
+    "notes": notes,
+    "updatedAt": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+}
+with open(path, "w", encoding="utf-8") as f:
+    json.dump(data, f, ensure_ascii=False, indent=2)
+    f.write("\n")
+print("version.json:", path)
+PY
+
 ls -lh "$OUT"

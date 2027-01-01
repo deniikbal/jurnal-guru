@@ -50,6 +50,8 @@ public class MainActivity extends Activity {
         });
         buildRoot();
 
+        checkUpdateOnStart();
+
         if (api.isLoggedIn()) {
             showRoot(new DashboardScreen(this));
             verifySession();
@@ -349,12 +351,61 @@ public class MainActivity extends Activity {
         });
     }
 
+    /** Cek otomatis saat app dibuka; dialog hanya untuk versi yang belum ditolak. */
+    private void checkUpdateOnStart() {
+        final int dismissed = getSharedPreferences("jurnal_guru_update", MODE_PRIVATE)
+                .getInt("dismissedVersion", 0);
+        UpdateChecker.check(this, new UpdateChecker.Cb() {
+            @Override
+            public void onChecked(JSONObject info, String error) {
+                if (info == null) return;
+                int latest = info.optInt("versionCode", 0);
+                if (latest <= BuildInfo.VERSION_CODE || latest == dismissed) return;
+                UpdateChecker.showAvailable(MainActivity.this, info, true);
+            }
+        });
+    }
+
+    /** Cek manual lewat menu, selalu menampilkan hasilnya. */
+    public void checkUpdateNow() {
+        UpdateChecker.check(this, new UpdateChecker.Cb() {
+            @Override
+            public void onChecked(JSONObject info, String error) {
+                if (info == null) {
+                    toast("Tidak bisa mengecek pembaruan. Periksa koneksi internet.");
+                    return;
+                }
+                int latest = info.optInt("versionCode", 0);
+                if (latest > BuildInfo.VERSION_CODE) {
+                    UpdateChecker.showAvailable(MainActivity.this, info, false);
+                } else {
+                    new AlertDialog.Builder(MainActivity.this)
+                            .setTitle("Pembaruan")
+                            .setMessage("Aplikasi sudah terbaru: versi " + BuildInfo.VERSION_NAME + ".")
+                            .setPositiveButton("Oke", null)
+                            .show();
+                }
+            }
+        });
+    }
+
+    public void showAbout() {
+        new AlertDialog.Builder(this)
+                .setTitle("Tentang Jurnal Guru")
+                .setMessage("Jurnal Guru versi " + BuildInfo.VERSION_NAME
+                        + " (versionCode " + BuildInfo.VERSION_CODE + ").\n\n"
+                        + "Aplikasi untuk mencatat jadwal, jurnal harian, kehadiran, "
+                        + "penilaian, dan laporan guru.")
+                .setPositiveButton("Tutup", null)
+                .show();
+    }
+
     public void openMenu() {
         if (stack.isEmpty() || stack.get(stack.size() - 1) instanceof LoginScreen) return;
         final String[] labels = api.isAdmin()
                 ? new String[]{"Beranda", "Jadwal", "Kehadiran", "Jurnal", "Penilaian", "Siswa",
-                "Kelas", "Mapel", "Bobot Nilai", "Guru", "Laporan", "Keluar"}
-                : new String[]{"Beranda", "Jadwal", "Kehadiran", "Jurnal", "Penilaian", "Siswa", "Keluar"};
+                "Kelas", "Mapel", "Bobot Nilai", "Guru", "Laporan", "Cek pembaruan", "Tentang", "Keluar"}
+                : new String[]{"Beranda", "Jadwal", "Kehadiran", "Jurnal", "Penilaian", "Siswa", "Cek pembaruan", "Tentang", "Keluar"};
         final AlertDialog[] holder = new AlertDialog[1];
         LinearLayout box = Ui.column(this, 0);
         box.setPadding(dp(8), dp(2), dp(8), dp(2));
@@ -398,6 +449,10 @@ public class MainActivity extends Activity {
     private void openMenuLabel(String label) {
         if ("Beranda".equals(label)) {
             showRoot(new DashboardScreen(MainActivity.this));
+        } else if ("Cek pembaruan".equals(label)) {
+            checkUpdateNow();
+        } else if ("Tentang".equals(label)) {
+            showAbout();
         } else if ("Keluar".equals(label)) {
             confirmLogout();
         } else {
