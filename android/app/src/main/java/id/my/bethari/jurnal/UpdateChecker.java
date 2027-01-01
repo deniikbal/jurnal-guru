@@ -1,28 +1,27 @@
 package id.my.bethari.jurnal;
 
 import android.app.AlertDialog;
-import android.app.DownloadManager;
 import android.content.Context;
 import android.content.DialogInterface;
+import android.content.Intent;
 import android.net.Uri;
-import android.os.Environment;
 import android.os.Handler;
 import android.os.Looper;
+import android.widget.LinearLayout;
+import android.widget.ProgressBar;
+import android.widget.TextView;
 import android.widget.Toast;
 
 import org.json.JSONObject;
 
-import java.io.BufferedReader;
+import java.io.File;
+import java.io.FileOutputStream;
 import java.io.InputStream;
-import java.io.InputStreamReader;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 
-/**
- * Pengecekan pembaruan versi. Versi terbaru dibaca dari file statis
- * /downloads/version.json di server; APK diunduh lewat DownloadManager.
- */
 public class UpdateChecker {
     private static final String TAG = "JurnalUpdate";
     private static final String VERSION_URL =
@@ -30,7 +29,6 @@ public class UpdateChecker {
     private static final int TIMEOUT_MS = 8000;
 
     public interface Cb {
-        /** info null berarti pengecekan gagal atau tidak ada versi baru. */
         void onChecked(JSONObject info, String error);
     }
 
@@ -51,11 +49,16 @@ public class UpdateChecker {
                     int code = conn.getResponseCode();
                     if (code == 200) {
                         InputStream in = conn.getInputStream();
-                        String text = readAll(in);
-                        if (in != null) try { in.close(); } catch (Exception ignored) { }
+                        StringBuilder sb = new StringBuilder();
+                        byte[] buf = new byte[4096];
+                        int n;
+                        while ((n = in.read(buf)) > 0) {
+                            sb.append(new String(buf, 0, n, StandardCharsets.UTF_8));
+                        }
+                        in.close();
                         conn.disconnect();
-                        if (text != null && text.length() > 0) {
-                            info = new JSONObject(text);
+                        if (sb.length() > 0) {
+                            info = new JSONObject(sb.toString());
                         }
                     } else {
                         error = "HTTP " + code;
@@ -75,20 +78,6 @@ public class UpdateChecker {
         }).start();
     }
 
-    private static String readAll(InputStream in) throws Exception {
-        BufferedReader reader = new BufferedReader(
-                new InputStreamReader(in, StandardCharsets.UTF_8));
-        StringBuilder sb = new StringBuilder();
-        char[] buf = new char[4096];
-        int n;
-        while ((n = reader.read(buf)) > 0) {
-            sb.append(buf, 0, n);
-        }
-        reader.close();
-        return sb.toString();
-    }
-
-    /** Menampilkan dialog unduh bila ada versi lebih baru dari yang terpasang. */
     public static void showAvailable(final Context ctx, final JSONObject info, final boolean auto) {
         String name = info.optString("versionName", "versi baru");
         String notes = info.optString("notes", "");
@@ -104,10 +93,10 @@ public class UpdateChecker {
         new AlertDialog.Builder(ctx)
                 .setTitle("Pembaruan tersedia")
                 .setMessage(message.toString())
-                .setPositiveButton("Unduh", new DialogInterface.OnClickListener() {
+                .setPositiveButton("Pasang sekarang", new DialogInterface.OnClickListener() {
                     @Override
                     public void onClick(DialogInterface dialog, int which) {
-                        download(ctx, info);
+                        install(ctx, info);
                     }
                 })
                 .setNegativeButton("Nanti", new DialogInterface.OnClickListener() {
@@ -124,29 +113,121 @@ public class UpdateChecker {
                 .show();
     }
 
-    private static void download(final Context ctx, final JSONObject info) {
-        String url = info.optString("apkUrl", "");
+    private static void install(final Context ctx, final JSONObject info) {
+        final String url = info.optString("apkUrl", "");
+        final String expected = info.optString("sha256", "");
+        final String name = info.optString("versionName", BuildInfo.VERSION_NAME);
         if (url.length() == 0) {
             Toast.makeText(ctx, "Link unduh tidak tersedia.", Toast.LENGTH_LONG).show();
             return;
         }
-        String name = info.optString("versionName", BuildInfo.VERSION_NAME);
-        DownloadManager.Request req = new DownloadManager.Request(Uri.parse(url));
-        req.setTitle("Jurnal Guru " + name);
-        req.setDescription("Unduh aplikasi Jurnal Guru versi " + name + ".");
-        req.setMimeType("application/vnd.android.package-archive");
-        req.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
-        req.setDestinationInExternalPublicDir(
-                Environment.DIRECTORY_DOWNLOADS, "jurnal-guru-" + name + ".apk");
-        req.addRequestHeader("Accept", "*/*");
 
-        DownloadManager manager = (DownloadManager) ctx.getSystemService(Context.DOWNLOAD_SERVICE);
-        if (manager == null) {
-            Toast.makeText(ctx, "Unduh tidak bisa dimulai.", Toast.LENGTH_LONG).show();
-            return;
-        }
-        manager.enqueue(req);
-        Toast.makeText(ctx, "Unduh dimulai. Setelah selesai, buka berkas di folder Download dan izinkan instalasi.",
-                Toast.LENGTH_LONG).show();
+        final File target = new File(ctx.getCacheDir(), "update.apk");
+        try { if (target.exists()) target.delete(); } catch (Exception ignored) { }
+
+        LinearLayout box = new LinearLayout(ctx);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(Ui.dp(ctx, 24), Ui.dp(ctx, 8), Ui.dp(ctx, 24), Ui.dp(ctx, 8));
+        final ProgressBar bar = new ProgressBar(ctx, null, android.R.attr.progressBarStyleHorizontal);
+        bar.setMax(100);
+        bar.setProgress(0);
+        box.addView(bar);
+        final TextView msg = Ui.text(ctx, "Mengunduh versi " + name + " ... 0%", 14, Ui.MUTED, false);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        lp.topMargin = Ui.dp(ctx, 8);
+        box.addView(msg, lp);
+
+        final AlertDialog dialog = new AlertDialog.Builder(ctx)
+                .setTitle("Memasang pembaruan")
+                .setView(box)
+                .setCancelable(false)
+                .show();
+
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                boolean ok = false;
+                String err = null;
+                MessageDigest md = null;
+                try { md = MessageDigest.getInstance("SHA-256"); } catch (Exception ignored) { }
+                try {
+                    HttpURLConnection conn = (HttpURLConnection) new URL(url).openConnection();
+                    conn.setConnectTimeout(15000);
+                    conn.setReadTimeout(30000);
+                    conn.setRequestMethod("GET");
+                    conn.setInstanceFollowRedirects(true);
+                    int code = conn.getResponseCode();
+                    if (code != 200) {
+                        err = "HTTP " + code;
+                    } else {
+                        int total = conn.getContentLength();
+                        InputStream in = conn.getInputStream();
+                        FileOutputStream out = new FileOutputStream(target);
+                        byte[] buf = new byte[8192];
+                        int n;
+                        long done = 0;
+                        while ((n = in.read(buf)) > 0) {
+                            out.write(buf, 0, n);
+                            if (md != null) md.update(buf, 0, n);
+                            done += n;
+                            if (total > 0) {
+                                final int pct = (int) (done * 100L / total);
+                                new Handler(Looper.getMainLooper()).post(new Runnable() {
+                                    @Override
+                                    public void run() {
+                                        bar.setProgress(pct);
+                                        msg.setText("Mengunduh versi " + name + " ... " + pct + "%");
+                                    }
+                                });
+                            }
+                        }
+                        out.close();
+                        in.close();
+                        conn.disconnect();
+                        ok = true;
+                    }
+                } catch (Throwable t) {
+                    err = t.getMessage() == null ? t.toString() : t.getMessage();
+                }
+
+                if (ok && expected.length() > 0 && md != null) {
+                    StringBuilder hex = new StringBuilder();
+                    for (byte b : md.digest()) {
+                        String h = Integer.toHexString(0xFF & b);
+                        if (h.length() == 1) hex.append('0');
+                        hex.append(h);
+                    }
+                    if (!expected.equalsIgnoreCase(hex.toString())) {
+                        ok = false;
+                        err = "Hash tidak cocok, unduhan rusak.";
+                    }
+                }
+
+                final boolean okF = ok;
+                final String errF = err;
+                new Handler(Looper.getMainLooper()).post(new Runnable() {
+                    @Override
+                    public void run() {
+                        try { dialog.dismiss(); } catch (Exception ignored) { }
+                        if (!okF) {
+                            try { target.delete(); } catch (Exception ignored) { }
+                            Toast.makeText(ctx, "Gagal memasang: " + errF, Toast.LENGTH_LONG).show();
+                            return;
+                        }
+                        Uri uri = UpdateProvider.CONTENT_URI;
+                        Intent intent = new Intent(Intent.ACTION_INSTALL_PACKAGE);
+                        intent.setDataAndType(uri, "application/vnd.android.package-archive");
+                        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+                        intent.putExtra(Intent.EXTRA_NOT_UNKNOWN_SOURCE, true);
+                        try {
+                            ctx.startActivity(intent);
+                        } catch (Throwable t) {
+                            Toast.makeText(ctx, "Tidak bisa memasang otomatis. Aktifkan instalasi aplikasi asing untuk Jurnal Guru di pengaturan.", Toast.LENGTH_LONG).show();
+                        }
+                    }
+                });
+            }
+        }).start();
     }
 }
