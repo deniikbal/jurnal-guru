@@ -41,22 +41,22 @@ import java.util.Locale;
  */
 public class Ui {
     // Palet petrol hangat (tema asli DESIGN.md).
-    public static final int PETROL = 0xFF0F4F5C;
-    public static final int PAGE_BG = 0xFFF6F4EF;
-    public static final int TABLE_HEADER = 0xFFC8E3EA;
-    public static final int TEXT = 0xFF221F1B;
-    public static final int MUTED = 0xFF655D53;
-    public static final int BORDER = 0xFFDCD5C6;
+    public static final int PETROL = 0xFF246352;
+    public static final int PAGE_BG = 0xFFF1EFE9;
+    public static final int TABLE_HEADER = 0xFFD7E9E0;
+    public static final int TEXT = 0xFF171D2A;
+    public static final int MUTED = 0xFF565F67;
+    public static final int BORDER = 0xFFCAC5BB;
     public static final int CARD = 0xFFFFFFFF;
-    public static final int ROW_ALT = 0xFFFAF8F4;
-    public static final int MUTED_BG = 0xFFF0EDE6;
+    public static final int ROW_ALT = 0xFFF5F3EE;
+    public static final int MUTED_BG = 0xFFE8E5DD;
     public static final int DANGER = 0xFFB3261E;
     public static final int DANGER_BG = 0xFFFCE8E6;
     public static final int WHITE = 0xFFFFFFFF;
     public static final int HINT = 0xFF6F685E;
-    public static final int PETROL_DARK = 0xFF0A3A44;
-    public static final int PETROL_SOFT = 0xFFE4F0F2;
-    public static final int BORDER_SOFT = 0xFFE6DFD2;
+    public static final int PETROL_DARK = 0xFF1A4A3E;
+    public static final int PETROL_SOFT = 0xFFD5EEE1;
+    public static final int BORDER_SOFT = 0xFFE0DBD2;
     public static final int SUCCESS = 0xFF1B6E53;
     public static final int SUCCESS_BG = 0xFFE1F3EB;
     public static final int WARNING = 0xFF8A5A00;
