@@ -97,6 +97,7 @@ function ScheduleDialog({
   subjects,
   classes,
   teachers,
+  selfTeacherName,
 }: {
   editing: ScheduleItem | null;
   prefill: { hari: ScheduleDay; jamKe: number } | null;
@@ -105,6 +106,7 @@ function ScheduleDialog({
   subjects: ScheduleOption[];
   classes: ScheduleOption[];
   teachers: ScheduleOption[];
+  selfTeacherName: string | null;
 }) {
   const router = useRouter();
   const [state, formAction, pending] = useActionState(
@@ -262,31 +264,38 @@ function ScheduleDialog({
             </div>
           </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="teacherId">Guru (opsional)</Label>
-            <Select
-              name="teacherId"
-              defaultValue={editing?.teacherId ?? "none"}
-            >
-              <SelectTrigger id="teacherId" className="w-full">
-                <SelectValue placeholder="Tanpa guru" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="none">Tanpa guru</SelectItem>
-                {teachers.map((t) => (
-                  <SelectItem key={t.id} value={t.id}>
-                    {t.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            {teachers.length === 0 && (
-              <p className="text-xs text-muted-foreground">
-                Belum ada akun guru. Tambahkan guru di menu Guru jika ingin
-                menugaskan pengajar.
-              </p>
-            )}
-          </div>
+          {selfTeacherName ? (
+            <div className="space-y-2">
+              <Label>Guru</Label>
+              <p className="text-sm">{selfTeacherName} (Anda)</p>
+            </div>
+          ) : (
+            <div className="space-y-2">
+              <Label htmlFor="teacherId">Guru (opsional)</Label>
+              <Select
+                name="teacherId"
+                defaultValue={editing?.teacherId ?? "none"}
+              >
+                <SelectTrigger id="teacherId" className="w-full">
+                  <SelectValue placeholder="Tanpa guru" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="none">Tanpa guru</SelectItem>
+                  {teachers.map((t) => (
+                    <SelectItem key={t.id} value={t.id}>
+                      {t.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              {teachers.length === 0 && (
+                <p className="text-xs text-muted-foreground">
+                  Belum ada akun guru. Tambahkan guru di menu Guru jika ingin
+                  menugaskan pengajar.
+                </p>
+              )}
+            </div>
+          )}
 
           {missingMaster && (
             <p className="text-xs text-destructive">
@@ -322,6 +331,7 @@ export function SchedulesManager({
   classes,
   teachers,
   canManage,
+  selfTeacherName,
   defaultDay,
 }: {
   rows: ScheduleItem[];
@@ -329,6 +339,7 @@ export function SchedulesManager({
   classes: ScheduleOption[];
   teachers: ScheduleOption[];
   canManage: boolean;
+  selfTeacherName: string | null;
   defaultDay: ScheduleDay;
 }) {
   const router = useRouter();
@@ -598,6 +609,7 @@ export function SchedulesManager({
             subjects={subjects}
             classes={classes}
             teachers={teachers}
+            selfTeacherName={selfTeacherName}
           />
         </>
       )}

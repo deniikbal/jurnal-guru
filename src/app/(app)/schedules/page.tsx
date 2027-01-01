@@ -132,7 +132,8 @@ export default async function SchedulesPage({
         subjects={subjectOptions}
         classes={classOptions}
         teachers={teacherOptions}
-        canManage={isAdmin}
+        canManage
+        selfTeacherName={isAdmin ? null : session.name}
         defaultDay={defaultDay}
       />
     </div>

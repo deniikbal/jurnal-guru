@@ -2,7 +2,7 @@
 
 import { and, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
-import { requireAdmin } from "@/lib/auth";
+import { requireSession } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { classes, schedules, subjects, users } from "@/lib/db/schema";
 import { scheduleSchema } from "@/lib/validations";
@@ -13,7 +13,8 @@ export async function saveSchedule(
   _prev: ScheduleActionState,
   formData: FormData,
 ): Promise<ScheduleActionState> {
-  await requireAdmin();
+  const session = await requireSession();
+  const isAdmin = session.role === "admin";
 
   const parsed = scheduleSchema.safeParse({
     hari: formData.get("hari"),
@@ -30,12 +31,25 @@ export async function saveSchedule(
 
   const { hari, jamKe, jamMulai, jamSelesai, mapelId, classroomId } =
     parsed.data;
-  const teacherId =
-    parsed.data.teacherId && parsed.data.teacherId !== "none"
+  // Guru selalu tercatat sebagai pengajar jadwal yang ia buat.
+  const teacherId = isAdmin
+    ? parsed.data.teacherId && parsed.data.teacherId !== "none"
       ? parsed.data.teacherId
-      : null;
+      : null
+    : session.userId;
   const idRaw = formData.get("id");
   const id = idRaw ? String(idRaw) : null;
+
+  if (id && !isAdmin) {
+    const [existing] = await db
+      .select({ teacherId: schedules.teacherId })
+      .from(schedules)
+      .where(eq(schedules.id, id))
+      .limit(1);
+    if (!existing || existing.teacherId !== session.userId) {
+      return { error: "Anda hanya dapat mengubah jadwal sendiri." };
+    }
+  }
 
   const [mapel] = await db
     .select()
@@ -127,9 +141,20 @@ export async function saveSchedule(
 export async function deleteSchedule(
   id: string,
 ): Promise<{ ok?: boolean; error?: string }> {
-  await requireAdmin();
+  const session = await requireSession();
+  const isAdmin = session.role === "admin";
   try {
-    await db.delete(schedules).where(eq(schedules.id, id));
+    const deleted = await db
+      .delete(schedules)
+      .where(
+        isAdmin
+          ? eq(schedules.id, id)
+          : and(eq(schedules.id, id), eq(schedules.teacherId, session.userId)),
+      )
+      .returning({ id: schedules.id });
+    if (deleted.length === 0) {
+      return { error: "Jadwal tidak ditemukan atau bukan milik Anda." };
+    }
   } catch {
     return { error: "Gagal menghapus jadwal." };
   }
